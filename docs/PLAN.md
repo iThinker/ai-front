@@ -2,6 +2,17 @@
 
 Status: implementation started, 2026-11-08. See [progress](PROGRESS.md) for verified results and the next task.
 
+## Production iteration
+
+The release target is Unity Asset Store publication. The initial desktop preview is a checkpoint, not completion. Current work is split into narrow Terra assignments:
+
+1. Provider adapters: one uniform contract, isolated code and documentation per provider, capability-driven behavior, stream/cancel support.
+2. Companion: registry-driven UI, progressive replies, cancellation, consent and session-race qualification.
+3. Release engineering: standalone development bundle, Unity demo/export tooling, actual platform builds, automated checks and explicit manual test cases.
+4. Lead: concise [features](FEATURES.md), provider/release decisions, evidence review, checkpointing and coordination.
+
+The [Asset Store architecture gate](release/asset-store.md) must be resolved before submission: current rules prohibit executable dependencies. Other work continues without assuming that a source-only export or a separate download bypasses that restriction. New provider modes follow their official contracts; unsupported personal-account access remains clearly unavailable.
+
 ## Product decisions
 
 Build a Unity Package Manager package and a separate local desktop companion. The game supplies configuration and explicitly selected state; the companion owns chat UI, provider traffic, and credentials. There is no hosted project backend. Provider websites are a clearly labelled fallback, with no automatic context transfer.

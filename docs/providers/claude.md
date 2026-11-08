@@ -1,0 +1,9 @@
+# Claude / Anthropic
+
+Checked 2026-11-08.
+
+- **Consumer integration:** No documented third-party game flow using a Claude consumer subscription was established. Do not treat Claude API workload OAuth as consumer login. Claude plans and Console API usage are separate; eligible plans can provide separately claimed promotional API credits. [Billing distinction](https://support.claude.com/en/articles/9876003-why-is-claude-api-usage-billed-separately-from-my-paid-claude-plan), [subscriber credits](https://platform.claude.com/docs/en/about-claude/api-credits-for-subscribers).
+- **API alternative:** Claude Console API key, or supported workload credentials, calls `POST https://api.anthropic.com/v1/messages`. Official SDKs and API details are in the [API overview](https://platform.claude.com/docs/en/api/overview). Select an available model explicitly; validate current account availability rather than hardcoding a permanent default.
+- **Capabilities:** Messages supports SSE streaming and tool-use deltas. Supply conversation history; beta message threads offer limited server-side state. A local stream stop does not establish server-side cancellation or billing behavior. [Streaming](https://platform.claude.com/docs/en/build-with-claude/streaming), [messages](https://platform.claude.com/docs/en/build-with-claude/working-with-messages).
+- **Credentials/platforms:** Never distribute a shared secret in a game. Anthropic documents App Attest for genuine registered iOS/macOS installations and workload identity for supported cloud environments; neither is a general Unity consumer-login solution. [Authentication](https://platform.claude.com/docs/en/manage-claude/authentication).
+- **Fallback:** Open [Claude](https://claude.ai/) separately. Distribution permission and target-platform support require review.
