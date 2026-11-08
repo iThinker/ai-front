@@ -1,0 +1,6 @@
+- Be concise.
+- Avoid code duplication.
+- Avoid low value, duplicated tests.
+- Code should be self-documenting. 
+- Do not keep redundant comments repeating what can be easily inferred from the code itself.
+- Do not document code internals. Only public API shoudl be documented.
