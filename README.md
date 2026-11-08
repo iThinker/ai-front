@@ -1,12 +1,23 @@
 # Game Chat
 
-A Unity plugin for player-owned AI assistance, with a separate local chat companion. **Desktop development preview:** ChatGPT account integration is opt-in and subject to provider eligibility; Claude currently opens its official website. No hosted project backend, developer API key, or paid service is required for offline development.
+A Unity plugin for player-owned AI assistance, with a separate local chat companion. Production qualification is underway; this build is not yet ready for Asset Store submission. No hosted project backend, developer API key, or paid service is required for offline development.
 
-The game supplies optional guidance and read-only state. Players review and approve context sharing in the companion. Chat messages and provider credentials are absent from the Unity-facing API. See the [privacy boundary and limitations](SECURITY.md) before distributing a game.
+The game supplies optional guidance and read-only state. Players review and approve context sharing in the companion. Chat messages and provider credentials are absent from the Unity-facing API. See the [privacy boundary](SECURITY.md).
+
+## Features
+
+- One-action Unity launcher setup and runtime configuration.
+- Provider chooser with separate adapters and capability-aware behavior.
+- Player-approved guidance and game-state sharing.
+- Progressive replies, Stop, clear conversation and disconnect.
+- Account-specific model discovery and optional OS credential storage for supported integrations.
+- Local builds, offline provider/browser tests, demo scene and manual qualification guides.
+
+See the concise [feature status](docs/FEATURES.md), individual [provider guides](docs/providers/README.md), and [test evidence](docs/testing/README.md). Website access, native-host context access and direct integrated chat are documented as different modes.
 
 ## Try the preview
 
-1. Install Python 3.9+ and Unity 6. This sample uses Unity **6000.6.8f1**.
+1. Install a maintained Python release (3.13 recommended) and Unity 6. The core supports Python 3.9+; optional integrations may require newer Python. This sample uses Unity **6000.6.8f1**. An unsigned [standalone development build](docs/release/companion-packaging.md) can remove the Python prerequisite.
 2. From this checkout, prepare the local environment:
 
    ```sh
@@ -44,4 +55,4 @@ The first command runs offline Python tests and package syntax checks. The secon
 - [Development and continuation](docs/DEVELOPMENT.md): local setup, bounded scheduled work and known dependencies.
 - [Contribution guide](CONTRIBUTING.md) and [security/privacy](SECURITY.md).
 
-The preview has no production security guarantee, native in-game overlay, persistent credential vault, full translation set, MCP execution, or qualified mobile/Web/console support. ChatGPT eligibility for commercial game distribution and a supported personal-account Claude integration remain external release gates. No open-source distribution license has been selected yet.
+The release target is the **Unity Asset Store**. Its executable-dependency rule currently blocks the companion architecture; provider permissions and final device/account qualification also remain open. The [release acceptance plan](docs/release/asset-store.md) records the required evidence and a ready-to-send Unity architecture question. Publication and licensing remain owner actions.

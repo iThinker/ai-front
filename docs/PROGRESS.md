@@ -2,6 +2,19 @@
 
 Updated: 2026-11-08.
 
+## Active production iteration
+
+The owner explicitly requested continuing beyond the preview toward Unity Asset Store publication. This work is active; do not treat the older preview checkpoint below as completion.
+
+- Terra completed provider-specific documentation/adapters and a uniform registry, streaming/cancellation, registry-driven companion UI and optional OS vault. Latest integrated offline suite: **47 passing tests**; no real credentials/inference.
+- Built and smoke-tested an unsigned macOS arm64 standalone companion on Python 3.13.11. Rebuild after active source changes settle.
+- macOS Mono player and WebGL builds succeeded. Real browser/player qualification continues. Android/iOS modules absent; macOS IL2CPP module installation being investigated.
+- Browser automation and manual-dispatch-only cross-OS CI preparation are in progress. No remote jobs have been run.
+- [Asset Store §1.5.a](release/asset-store.md) blocks executable dependencies. Current companion architecture needs Unity acceptance or a requirement-compatible replacement; do not label source export store-compliant.
+- Pending owner clarification: which Muse product, and whether optional gamer-owned API keys are acceptable for providers without supported consumer login. Until answered, those adapters remain honest website/unavailable modes.
+
+Current Terra owners: `provider_architecture` (provider contracts/auth/vault/research), `provider_research` (server/UI/browser QA), `release_packaging` (Unity/platform/build/packaging). Lead owns coordination, root documentation and Git checkpoints. Follow up with these existing agents rather than respawning full-history agents.
+
 ## Implemented
 
 - [Research](REQUIREMENTS.md) covers all twelve requirements; [plan](PLAN.md) records milestones, bridge contract, alternatives and release gates.
