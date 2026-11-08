@@ -1,0 +1,20 @@
+{
+  "name": "com.ithinker.gamechat",
+  "version": "0.1.0-preview.1",
+  "displayName": "Game Chat",
+  "description": "A Unity launcher for an isolated local AI chat companion, with explicit official-website fallbacks.",
+  "unity": "6000.0",
+  "author": { "name": "Game Chat contributors" },
+  "dependencies": {
+    "com.unity.modules.imgui": "1.0.0",
+    "com.unity.modules.jsonserialize": "1.0.0",
+    "com.unity.modules.unitywebrequest": "1.0.0"
+  },
+  "samples": [
+    {
+      "displayName": "Minimal integration",
+      "description": "A launcher with runtime configuration and a small, explicitly selected game-state snapshot.",
+      "path": "Samples~/Minimal"
+    }
+  ]
+}

@@ -3,6 +3,6 @@
 *.jpg binary
 *.dll binary
 *.unity text
-*.asset text
-*.meta text
+*.asset text whitespace=-blank-at-eol
+*.meta text whitespace=-blank-at-eol
 

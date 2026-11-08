@@ -1,0 +1,6 @@
+{
+  "name": "IThinker.GameChat.Editor",
+  "rootNamespace": "IThinker.GameChat.Editor",
+  "references": ["IThinker.GameChat"],
+  "includePlatforms": ["Editor"]
+}

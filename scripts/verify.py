@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import subprocess
 import sys
+import tempfile
 import xml.etree.ElementTree as ET
 
 
@@ -39,7 +40,10 @@ def main():
     command = [editor, "-batchmode", "-nographics", "-projectPath",
                str(root / "samples/UnityGameChat"), "-runTests", "-testPlatform", "EditMode",
                "-testResults", str(report), "-logFile", str(results / "unity.log")]
-    completed = subprocess.run(command, cwd=root, timeout=900)
+    with tempfile.TemporaryDirectory(prefix="gamechat-", dir="/tmp" if sys.platform == "darwin" else None) as temporary:
+        environment = os.environ.copy()
+        environment["TMPDIR"] = temporary
+        completed = subprocess.run(command, cwd=root, timeout=900, env=environment)
     if completed.returncode or not report.exists():
         raise SystemExit("Unity verification failed or produced no results. Inspect .local/test-results/unity.log.")
     suite = ET.parse(report).getroot()

@@ -5,3 +5,7 @@
 - Do not keep redundant comments repeating what can be easily inferred from the code itself.
 - Do not document code internals. Only public API shoudl be documented.
 - Save intermediate results often so that it is easy to pick up and continue work where it was left.
+- Resume from [docs/PROGRESS.md](docs/PROGRESS.md); do not repeat completed exploration or verification without a reason.
+- Minimize token use: inspect focused diffs and relevant lines, summarize tool output, and reuse established interfaces and research.
+- Use Terra subagents for implementation and testing; keep the main session focused on planning, coordination, and review. Give agents compact handoffs and narrow file ownership instead of copying the full conversation.
+- Use offline provider fixtures by default. Live AI requests, paid services, and distribution licensing require explicit owner action.

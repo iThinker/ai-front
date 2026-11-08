@@ -15,6 +15,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 STATE_DIR = ROOT / ".local/resume"
 LABEL = "dev.ithinker.game-chat.continue"
+DEFAULT_MODEL = "gpt-6.1-terra"
 PLIST = Path.home() / "Library/LaunchAgents" / (LABEL + ".plist")
 PROMPT = """Continue the authorized game-chat-plugin project in this repository. Read
 AGENTS.md, docs/PLAN.md and docs/PROGRESS.md first. Complete ONE small, highest-value
@@ -52,7 +53,7 @@ def authenticated(binary):
     return result.returncode == 0 and "chatgpt" in status and "api key" not in status
 
 
-def run():
+def run(model=None):
     import fcntl
 
     with (STATE_DIR / "lock").open("w") as lock:
@@ -78,6 +79,7 @@ def run():
         save(state_file, state)
         command = [config["codex"], "--no-daemon", "-a", "never", "exec",
                    "--ignore-user-config", "--sandbox", "workspace-write",
+                   "--model", model or config.get("model") or DEFAULT_MODEL,
                    "-c", 'forced_login_method="chatgpt"', "-c", 'model_provider="openai"',
                    "-C", str(ROOT), "--color", "never", "--output-last-message",
                    str(STATE_DIR / "last-result.md"), "-"]
@@ -102,6 +104,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action", choices=("install", "run", "status", "stop", "uninstall"))
     parser.add_argument("--codex", default=shutil.which("codex"))
+    parser.add_argument("--model", help="Codex model (default: gpt-6.1-terra)")
     parser.add_argument("--interval-hours", type=int, default=6)
     parser.add_argument("--max-attempts", type=int, default=4)
     args = parser.parse_args()
@@ -117,6 +120,7 @@ def main():
         if PLIST.exists():
             raise SystemExit("A schedule already exists. Uninstall it before replacing it.")
         save(STATE_DIR / "config.json", {"codex": str(Path(args.codex).resolve()),
+                                       "model": args.model or DEFAULT_MODEL,
                                        "maxAttempts": args.max_attempts,
                                        "intervalHours": args.interval_hours})
         save(STATE_DIR / "state.json", {"attempts": 0})
@@ -136,7 +140,7 @@ def main():
         print("Scheduled every {} hours, at most {} attempts; not reset-aware. No immediate run.".format(
             args.interval_hours, args.max_attempts))
     elif args.action == "run":
-        run()
+        run(args.model)
     elif args.action in ("stop", "uninstall"):
         (STATE_DIR / "STOP").touch()
         if args.action == "uninstall" and PLIST.exists():

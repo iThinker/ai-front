@@ -1,0 +1,7 @@
+{
+  "dependencies": {
+    "com.ithinker.gamechat": "file:../../../Packages/com.ithinker.gamechat",
+    "com.unity.test-framework": "1.8.0"
+  },
+  "testables": ["com.ithinker.gamechat"]
+}

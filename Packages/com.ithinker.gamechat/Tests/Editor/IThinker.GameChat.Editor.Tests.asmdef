@@ -1,0 +1,7 @@
+{
+  "name": "IThinker.GameChat.Editor.Tests",
+  "rootNamespace": "IThinker.GameChat.Tests",
+  "references": ["IThinker.GameChat"],
+  "includePlatforms": ["Editor"],
+  "optionalUnityReferences": ["TestAssemblies"]
+}

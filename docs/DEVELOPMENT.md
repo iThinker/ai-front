@@ -16,7 +16,7 @@ The companion uses Python for the official provider SDK and a small browser UI. 
 
 Start with [progress](PROGRESS.md), then [plan](PLAN.md). Continue the smallest unblocked task, run focused checks, record actual results, and checkpoint it. Avoid redoing research or completed tests without a reason. Preserve the user's changes.
 
-The [continuation helper](../scripts/resume_work.py) can schedule up to four Codex invocations at least six hours apart using macOS `launchd`. It does not know provider reset times and cannot bypass a usage limit. Failed attempts count toward its cap. Your computer must be awake with your user logged in; a sleeping machine may run later. The helper uses the existing CLI's ChatGPT login, strips API-key environment overrides, forces the OpenAI/ChatGPT auth route, and never switches to paid API billing. Each invocation is limited to one task and one hour, with no subagents. There is no exact token budget available in this CLI workflow.
+The [continuation helper](../scripts/resume_work.py) can schedule up to four Codex invocations at least six hours apart using macOS `launchd`. It does not know provider reset times and cannot bypass a usage limit. Failed attempts count toward its cap. Your computer must be awake with your user logged in; a sleeping machine may run later. The helper uses the existing CLI's ChatGPT login, strips API-key environment overrides, forces the OpenAI/ChatGPT auth route, and never switches to paid API billing. Each invocation runs Terra directly, limited to one task and one hour with no additional subagents. Use `--model` to select another available model. There is no exact token budget available in this CLI workflow.
 
 ```sh
 python3 scripts/resume_work.py install --codex /absolute/path/to/codex

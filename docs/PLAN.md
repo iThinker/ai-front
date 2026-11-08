@@ -30,7 +30,7 @@ The first runnable deliverable is a desktop development preview, not a promise o
 1. Unity agent: P2/P5 and C# tests, only `Packages/` and `samples/`. Use the bridge contract below; no provider SDK or credentials inside Unity.
 2. Companion agent: P3/P6, only `companion/game_chat_companion/server.py`, `__main__.py`, `web/`, and server tests. Coordinate with the provider agent on its public Python interface.
 3. Provider agent: P4, only provider/auth Python modules, dependency manifest and provider tests. Never call live inference or log in unattended.
-4. Lead: P0/P1/P7/P8, docs, tooling, integration, review, fixes, checkpoints and push. Agents save changes frequently; lead owns Git commits.
+4. Lead: planning, research synthesis, coordination, review, checkpoints and push. Delegate implementation and verification to Terra with narrow handoffs. Agents save changes frequently; lead owns Git commits.
 
 ## Local bridge v1 (public integration contract)
 
