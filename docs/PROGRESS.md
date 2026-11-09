@@ -13,7 +13,7 @@ Updated: 2026-11-08. Product: reusable multi-engine SDK embedded by many indepen
 - Context is captured locally for review on open, then automatically refreshed before consented sends. Value-only changes retain approval and do not cancel an in-flight reply; new fields/types/guidance require review. Revoking stops automatic capture and clears context. Missing/invalid refresh aborts the send instead of using stale data. Screenshots are not required.
 - Review fixes cover decoded duplicate JSON keys, combined size/depth limits, bounded replies/history, request deadlines, main-thread callback handling, reentrant close and stale-event suppression.
 
-Next user-requested research, **after this checkpoint**: optional access to player-installed official AI CLIs while rendering chat in the game. Evaluate supported interfaces, account/billing mode, tool permissions, distribution terms and desktop-only constraints. Do not silently make external clients mandatory or borrow their tokens.
+The user-requested [CLI research](research/cli-access.md) was completed after the engine checkpoint. It covers Codex, Claude Code, Gemini CLI, Copilot and Qwen Code, with separate provider pages and official setup links. Claude Code's published unmodified-client hosting permission and Copilot's local-CLI SDK are promising; terms, funding and tool-isolation conditions must be respected. Codex's app-server authentication restriction is explicit; other unresolved interpretations are questions, not invented blanket prohibitions. Only Codex version/help was inspected locally; no CLI inference, login or credential access occurred. This is an optional desktop mode, not a mandatory dependency or implemented transport.
 
 ## Latest decisions and research
 
@@ -67,7 +67,7 @@ Fixed during review: unknown-provider validation bypass, stale vault restoration
 
 ## Next work
 
-1. Research the requested optional official-CLI path, without live inference, credential extraction or accidental API billing.
+1. Select and validate an optional official-CLI prototype using the documented interfaces and funding/tool controls. Do not perform live inference, credential extraction or accidental API billing. Keep setup opt-in and chat in-game.
 2. Select a provider-authorized user-entitlement transport for the source-only engine session contract; confirm multi-publisher registration and commercial terms. Owner handles provider registration, outreach and live use.
 3. Qualify real account/native callbacks and engine targets; Unreal requires an installed licensed editor before compilation claims. Continue UI accessibility/localization and new-platform testing against actual changed components.
 4. Evaluate the optional on-device system model path independently; it does not supply a personal cloud subscription or hosted assistant UI.

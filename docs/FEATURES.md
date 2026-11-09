@@ -13,6 +13,8 @@ The intended product is a reusable multi-engine plugin/SDK for independent game 
 
 ## Prototype evidence
 
+An [optional desktop-client transport](research/cli-access.md) is being researched separately. It would use a player-installed official client while keeping chat in-game; it is not implemented or a default dependency.
+
 Source-only engine integrations now provide in-game UI, automatic consented JSON context and injectable provider sessions. Offline fixtures exercise those paths; they are not live account integrations. The earlier companion is separate research infrastructure. See [engine status](engines/expansion.md), [provider research](providers/README.md) and [progress](PROGRESS.md) for actual qualification.
 
 Voice, screenshots, and write-capable game tools are outside the first release.

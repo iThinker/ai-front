@@ -1,0 +1,31 @@
+# Optional player-installed CLI access
+
+This user-requested desktop mode would use a player's installed official client while displaying chat and attaching approved JSON context inside the game. It is an optional transport for the reusable multi-engine SDK, not a mandatory helper or a developer-funded service.
+
+| Client | Useful interface | Main unresolved condition |
+| --- | --- | --- |
+| [Claude Code](../providers/claude-code.md) | Structured streaming/sessions; explicit permission to host the unmodified binary under conditions | General game-chat and multi-publisher use, authentication requirements and tool/config isolation |
+| [Copilot CLI/SDK](../providers/copilot-cli.md) | Official SDK can use an installed CLI, user login, streaming and sessions | Commercial game rights, subscription/overage identity and tool policy |
+| [Codex](../providers/codex-cli.md) | JSONL execution and app-server conversation/interrupt protocol | App-server authentication has a commercial restriction; CLI invocation does not automatically bypass it |
+| [Gemini CLI](../providers/gemini-cli.md) | Structured headless output, resume and experimental ACP | Direct backend access using borrowed CLI OAuth is prohibited; game-hosted CLI permission needs confirmation |
+| [Qwen Code and others](other-cli-options.md) | Some personal-login/headless interfaces exist | Coding-client entitlement is not automatically general game-chat permission |
+
+## Player flow
+
+1. Choose an optional desktop client and follow its official installation/sign-in instructions.
+2. Verify its actual executable/version and permitted player-owned funding mode. A desktop app does not necessarily install a CLI.
+3. Start an SDK-owned session through a documented structured protocol. Do not read or copy credential files.
+4. Send the message and approved JSON context as stdin/protocol data; render text in-game. Stop cancels only that session/process.
+
+## Before enabling a transport
+
+- Use argument-safe process launch, a neutral working directory and bounded messages/output/queues/deadlines. Never put context or credentials in command-line arguments or logs.
+- Track only this SDK/game's sessions; never resume an arbitrary latest user conversation.
+- Verify authentication precedence and funding. Unknown identity, developer credentials or unexpected API/provider fallback must fail closed.
+- Prove tool isolation for the exact version: no unapproved shell/files/browser/MCP, hooks, skills or extensions. Read-only sandboxing and a “do not use tools” prompt are insufficient.
+- Verify cancellation, terminal events, local transcript retention, telemetry and clear/disconnect behavior. The game process still receives text for its UI.
+- Confirm provider permission for general chat and downstream SDK publishers. This desktop process design does not establish mobile/Web/console support or marketplace acceptance of executable dependencies.
+
+Published restrictions and unresolved interpretation are different. Where a provider already permits hosting its client, do not invent a separate approval requirement; verify compliance with those conditions. Ask targeted questions where the terms do not settle the SDK's use. The explicit Codex authentication restriction remains relevant.
+
+No live CLI inference was performed. Local Codex version/help inspection confirmed command availability only. Provider pages contain setup links and limitations; the [outreach follow-up](../outreach/cli-access.md) is ready and unsent. These findings justify a gated prototype, not a production-enabled integration.

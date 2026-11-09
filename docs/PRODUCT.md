@@ -27,3 +27,5 @@ This is a reusable AI chat plugin/SDK for independent game developers, not a par
 Opening a provider website, sending the player to an external assistant, running an offline fixture, or compiling a source plugin is not a verified personal-account in-game integration. Research candidates, tested fixtures and live integrations must remain clearly distinguished.
 
 The earlier companion/MCP prototype is retained as research evidence, not a required shipping architecture. [Progress](PROGRESS.md) records current implementation and qualification; this brief takes precedence over historical plans.
+
+The owner also requested research into an **optional desktop mode using a player-installed official CLI**. This is an explicit additional option, not a reversal of the no-required-helper baseline. Chat and approved JSON context must remain in the game workflow, and funding remains with the player. See [CLI access research](research/cli-access.md); it is not enabled or approved for distribution yet.
