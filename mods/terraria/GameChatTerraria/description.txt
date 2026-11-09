@@ -1,0 +1,1 @@
+Single-player in-game chat showcase. Defaults to an offline fixture. Experimental CLI access is opt-in and not approved for production or distribution.

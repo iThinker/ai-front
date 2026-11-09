@@ -2,6 +2,8 @@
 
 This is a reusable AI chat plugin/SDK for independent game developers, not a particular game. Unity is the first engine integration; Godot, Unreal Engine and other engines are part of the same product. Distribution through an engine marketplace is a delivery channel, not the product's scope.
 
+Current priority: player-installed official CLI access and real-game showcase mods. Direct APIs, aggregators and on-device models remain researched alternatives. Outreach is deferred; keep existing drafts, but do not make sending them a routine task or a prerequisite for local development.
+
 ## Required player experience
 
 1. The player opens chat from inside a game.
@@ -12,7 +14,7 @@ This is a reusable AI chat plugin/SDK for independent game developers, not a par
 
 ## Product boundaries
 
-- No required companion executable, user-installed helper, developer-operated relay, shared billable key or manually entered user API key.
+- No SDK-operated companion/relay, shared billable key or manually entered user API key. The prioritized desktop CLI mode explicitly depends on a player-installed official provider client; do not silently install one or make that requirement universal across other transports.
 - A provider-designated **public, non-billable application/client identifier** may ship with a game for attribution. It must not grant billing, administrative or confidential-client privileges. A private app secret is not made safe merely by calling it an attribution key.
 - OAuth can issue a user credential internally. The decisive questions are whose entitlement it authorizes, who can incur charges, and whether the provider permits this distributed SDK use.
 - Prefer direct personal-provider integration. An intermediary or aggregator is not a default workaround; evaluate it separately, including whether it requires a new account or credits rather than the player's existing provider plan.
@@ -28,4 +30,4 @@ Opening a provider website, sending the player to an external assistant, running
 
 The earlier companion/MCP prototype is retained as research evidence, not a required shipping architecture. [Progress](PROGRESS.md) records current implementation and qualification; this brief takes precedence over historical plans.
 
-The owner also requested research into an **optional desktop mode using a player-installed official CLI**. This is an explicit additional option, not a reversal of the no-required-helper baseline. Chat and approved JSON context must remain in the game workflow, and funding remains with the player. See [CLI access research](research/cli-access.md); it is not enabled or approved for distribution yet.
+The **player-installed official CLI mode** now has experimental .NET and Java transport implementations and game showcases. Chat and approved JSON context stay in the game workflow, and funding must remain with the player. See [CLI access research](research/cli-access.md) and [showcases](showcase/README.md). Offline and executable-preflight tests do not establish live account behavior or production approval.

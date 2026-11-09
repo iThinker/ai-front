@@ -9,7 +9,7 @@ from pathlib import Path
 import tarfile
 
 root = Path(__file__).resolve().parents[1]
-package = root / "Packages/com.ithinker.gamechat"
+package = root / "engines/unity/com.ithinker.gamechat"
 out = root / ".local/unity-package/game-chat-source.tgz"
 out.parent.mkdir(parents=True, exist_ok=True)
 required = {"THIRD-PARTY-NOTICES.md", "THIRD-PARTY-NOTICES.md.meta", "package.json"}
@@ -51,7 +51,7 @@ report = {
     "license_field": metadata.get("license"),
     "license_notice_files": notices,
     "unity_dependencies": metadata.get("dependencies", {}),
-    "status": "Development candidate only; license, companion distribution and Asset Store acceptance require review.",
+    "status": "Development candidate only; license and Asset Store acceptance require review; the legacy companion is a separate prototype.",
 }
 (out.parent / "manifest.json").write_text(json.dumps(report, indent=2) + "\n")
 print("Validated source-only UPM candidate:", out)

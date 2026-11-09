@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <AssemblyName>GameChatTerraria</AssemblyName>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <BuildMod>false</BuildMod>
+    <OutputTmlReferences>false</OutputTmlReferences>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="GameChatTerraria/*.cs" />
+    <ProjectReference Include="../../transports/dotnet/GameChat.Cli/GameChat.Cli.csproj" />
+  </ItemGroup>
+  <Import Project="$(TmlReferenceDir)/tMLMod.targets" />
+</Project>

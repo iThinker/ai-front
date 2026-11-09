@@ -1,7 +1,7 @@
 {
   "dependencies": {
     "com.ithinker.gamechat": {
-      "version": "file:../../../Packages/com.ithinker.gamechat",
+      "version": "file:../../com.ithinker.gamechat",
       "depth": 0,
       "source": "local",
       "dependencies": {

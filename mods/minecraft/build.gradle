@@ -1,0 +1,30 @@
+plugins { id 'net.fabricmc.fabric-loom-remap' version "${loom_version}" }
+loom {
+    splitEnvironmentSourceSets()
+    mods { gamechat { sourceSet sourceSets.main; sourceSet sourceSets.client } }
+}
+dependencies {
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+    mappings loom.officialMojangMappings()
+    modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+}
+sourceSets.client.java.srcDir '../../transports/java/src/main/java'
+processResources { def modVersion = project.version; inputs.property 'version', modVersion; filesMatching('fabric.mod.json') { expand version: modVersion } }
+tasks.withType(JavaCompile).configureEach { options.release = 21 }
+sourceSets.test.compileClasspath += sourceSets.client.output + sourceSets.client.compileClasspath
+sourceSets.test.runtimeClasspath += sourceSets.client.output + sourceSets.client.runtimeClasspath
+tasks.register('controllerCheck', JavaExec) {
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.gamechat.cli.ControllerCheck'
+}
+tasks.named('test') { enabled = false }
+tasks.named('check') { dependsOn tasks.named('controllerCheck') }
+tasks.register('cliCheck', JavaExec) {
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.gamechat.cli.CliCheck'
+    environment 'ANTHROPIC_API_KEY', 'test-secret-must-not-be-inherited'
+}
+tasks.named('check') { dependsOn tasks.named('cliCheck') }

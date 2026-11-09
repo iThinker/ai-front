@@ -1,0 +1,188 @@
+using System;
+using System.IO;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Text.Json;
+using GameChat.Cli;
+using Microsoft.Xna.Framework;
+using Terraria;
+using Terraria.GameContent.UI.Elements;
+using Terraria.GameInput;
+using Terraria.UI;
+
+namespace GameChatTerraria;
+
+internal sealed class ChatPanel : UIState
+{
+    private const string Guidance = "Help the player understand the game. Do not perform game actions.";
+    private readonly ShowcaseController chat = new(new OfflineFixture(), Capture);
+    private UIText status, preview, response;
+    private UITextPanel<string> messageField, pathField;
+    private UIPanel panel;
+    private string message = "", path = "", reply = "", focused = "";
+    private bool cli;
+    private bool open;
+    private bool previewVisible;
+    private Task<CliCapability> preflight;
+    private CancellationTokenSource preflightCancellation;
+    private string selectedPath;
+    private string selectionStatus = "";
+
+    public override void OnInitialize()
+    {
+        panel = new UIPanel();
+        panel.Left.Set(20, 0); panel.Top.Set(80, 0);
+        panel.Width.Set(620, 0); panel.Height.Set(510, 0);
+        Append(panel);
+        Label("Game Chat — OFFLINE FIXTURE by default", 8, 4, 0.85f);
+        status = Label("Context sharing is off.", 8, 30, 0.7f);
+        preview = Label("Review shows current health and mana JSON and guidance.", 8, 55, 0.65f);
+        preview.Width.Set(585, 0); preview.IsWrapped = true;
+        response = Label("Reply appears here.", 8, 150, 0.7f);
+        response.Width.Set(585, 0); response.IsWrapped = true;
+        messageField = Button("Click to type message", 8, 270, 580, () => Focus("message"));
+        Button("Send", 8, 310, 90, Send);
+        Button("Stop", 105, 310, 90, () => chat.Stop());
+        Button("Clear", 202, 310, 90, () => { chat.Clear(); reply = ""; });
+        Button("Review", 299, 310, 90, Review);
+        Button("Share", 396, 310, 90, Share);
+        Button("Revoke", 493, 310, 90, Revoke);
+        pathField = Button("Click to enter absolute Claude CLI path", 8, 355, 580, () => Focus("path"));
+        Button("Use CLI (experimental)", 8, 395, 235, UseCli);
+        Button("Use offline fixture", 250, 395, 195, UseFixture);
+        Button("Close", 452, 395, 136, () => Terraria.ModLoader.ModContent.GetInstance<ChatSystem>().Close());
+        Label("CLI sends chat and approved context externally; terms and billing unverified.", 8, 445, 0.62f);
+    }
+
+    private UIText Label(string value, float x, float y, float scale)
+    {
+        var label = new UIText(value, scale);
+        label.Left.Set(x, 0); label.Top.Set(y, 0); panel.Append(label);
+        return label;
+    }
+
+    private UITextPanel<string> Button(string text, float x, float y, float width, Action action)
+    {
+        var button = new UITextPanel<string>(text, 0.7f);
+        button.Left.Set(x, 0); button.Top.Set(y, 0); button.Width.Set(width, 0); button.Height.Set(34, 0);
+        button.OnLeftClick += (_, _) => action();
+        panel.Append(button);
+        return button;
+    }
+
+    private static ContextSnapshot Capture()
+    {
+        Player p = Main.LocalPlayer;
+        return new ContextSnapshot(JsonSerializer.Serialize(new { health = p.statLife, healthMax = p.statLifeMax2, mana = p.statMana, manaMax = p.statManaMax2 }), Guidance);
+    }
+
+    internal void Open()
+    {
+        chat.Open();
+        open = true; selectionStatus = "";
+        reply = ""; focused = "";
+        Notice("Review shows current health and mana JSON and guidance.");
+    }
+
+    internal void Close()
+    {
+        open = false;
+        CancelPreflight();
+        chat.Close();
+        if (focused.Length != 0) PlayerInput.WritingText = false;
+        focused = ""; message = ""; reply = "";
+    }
+
+    private void Notice(string text) { previewVisible = false; preview.SetText(text); }
+
+    private void Focus(string field) { focused = field; Main.clrInput(); }
+    private void Review()
+    {
+        focused = "";
+        try {
+            var snapshot = chat.Preview();
+            preview.SetText(snapshot.Json.Replace(",", ",\n") + "\nGuidance: " + snapshot.Guidance);
+            previewVisible = true;
+        }
+        catch { Notice("Unable to capture context. Sharing remains off."); }
+    }
+    private void Share() { focused = ""; if (!previewVisible || !chat.Approve()) Notice("Review context before sharing."); }
+    private void Revoke() { focused = ""; chat.Revoke(); Notice("Context sharing revoked."); }
+    private void Send()
+    {
+        focused = "";
+        if (selectionStatus == "Checking CLI...") return;
+        if (chat.Send(message)) { message = ""; reply = ""; }
+        else Notice(chat.IsBusy ? "A reply is already in progress." : "Enter a message and review any context error.");
+    }
+    private void UseFixture() { CancelPreflight(); focused = ""; chat.Switch(new OfflineFixture()); chat.Open(); cli = false; reply = ""; selectionStatus = ""; Notice("Review context before sharing."); }
+    private void UseCli()
+    {
+        focused = "";
+        CancelPreflight();
+        selectionStatus = "";
+        if (!Path.IsPathFullyQualified(path) || !File.Exists(path)) { Notice("Enter an existing absolute CLI path."); return; }
+        selectedPath = path;
+        preflightCancellation = new CancellationTokenSource();
+        var token = preflightCancellation.Token;
+        var chosen = selectedPath;
+        chat.Switch(new OfflineFixture()); chat.Open(); cli = false; reply = "";
+        Notice("Checking the selected CLI; context sharing is off.");
+        selectionStatus = "Checking CLI...";
+        preflight = Task.Run(() => new ClaudeCodeSession(chosen).CheckAsync(token));
+    }
+
+    private void CancelPreflight()
+    {
+        var source = preflightCancellation;
+        var task = preflight;
+        preflight = null;
+        preflightCancellation = null;
+        if (source == null) return;
+        source.Cancel();
+        if (task == null || task.IsCompleted) source.Dispose();
+        else _ = task.ContinueWith(_ => source.Dispose(), TaskScheduler.Default);
+    }
+
+    private void PollPreflight()
+    {
+        if (preflight == null || !preflight.IsCompleted) return;
+        var result = preflight.IsCompletedSuccessfully ? preflight.Result : null;
+        var chosen = selectedPath;
+        CancelPreflight();
+        selectionStatus = "";
+        if (!open) return;
+        if (result?.Status != "experimental_unverified") {
+            Notice(result?.Status == "unsupported_cli" ? "CLI lacks required controls." : "CLI unavailable.");
+            return;
+        }
+        chat.Switch(new ClaudeCodeSession(chosen, experimentalOptIn: true));
+        chat.Open(); cli = true; reply = "";
+        Notice("CLI " + result.Version + ": billing and safety unverified.\nReview context before sharing.");
+    }
+
+    private static string Tail(string text) => text.Length <= 65 ? text : "…" + text.Substring(text.Length - 65);
+
+    public override void Update(GameTime gameTime)
+    {
+        base.Update(gameTime);
+        PollPreflight();
+        if (panel.IsMouseHovering) Main.LocalPlayer.mouseInterface = true;
+        if (focused.Length != 0) {
+            PlayerInput.WritingText = true;
+            Main.instance.HandleIME();
+            string value = Main.GetInputText(focused == "message" ? message : path);
+            if (value.Length > 512) value = value.Substring(0, 512);
+            if (focused == "message") message = value; else path = value;
+        }
+        chat.Drain(e => {
+            if (e.Kind == "delta" || e.Kind == "completed") reply += e.Text;
+            else if (e.Kind == "error") reply = e.Text;
+            if (reply.Length > 240) reply = reply.Substring(reply.Length - 240);
+        });
+        messageField.SetText(message.Length == 0 ? "Click to type message" : Tail(message));
+        pathField.SetText(path.Length == 0 ? "Click to enter absolute Claude CLI path" : Tail(path));
+        status.SetText((cli ? "EXPERIMENTAL CLI" : "OFFLINE FIXTURE") + " | Context " + (chat.HasConsent ? "sharing on" : "sharing off") + (chat.IsBusy ? " | Replying" : "") + (string.IsNullOrEmpty(chat.LastError) ? "" : " | " + chat.LastError) + (string.IsNullOrEmpty(selectionStatus) ? "" : " | " + selectionStatus));
+        response.SetText(reply.Length == 0 ? "Reply appears here." : reply);
+    }
+}

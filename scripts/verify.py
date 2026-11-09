@@ -19,7 +19,7 @@ def main():
     root = Path(__file__).resolve().parents[1]
     subprocess.run([sys.executable, "-m", "unittest", "discover", "-s", "companion/tests", "-v"],
                    cwd=root, check=True)
-    for folder in (root / "Packages", root / "samples/UnityGameChat/Packages"):
+    for folder in (root / "engines/unity/com.ithinker.gamechat", root / "engines/unity/example/Packages"):
         for pattern in ("*.json", "*.asmdef"):
             for path in folder.rglob(pattern):
                 json.loads(path.read_text())
@@ -38,7 +38,7 @@ def main():
     report = results / "unity-editmode.xml"
     report.unlink(missing_ok=True)
     command = [editor, "-batchmode", "-nographics", "-projectPath",
-               str(root / "samples/UnityGameChat"), "-runTests", "-testPlatform", "EditMode",
+               str(root / "engines/unity/example"), "-runTests", "-testPlatform", "EditMode",
                "-testResults", str(report), "-logFile", str(results / "unity.log")]
     with tempfile.TemporaryDirectory(prefix="gamechat-", dir="/tmp" if sys.platform == "darwin" else None) as temporary:
         environment = os.environ.copy()

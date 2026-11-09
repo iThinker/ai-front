@@ -1,0 +1,11 @@
+# Showcase manual verification
+
+Do not treat fixture, compilation, game launch and live inference as equivalent. Record game/loader/mod/OS versions and each result separately. Use a new single-player test world and the owner's legitimately installed game; no private saves, multiplayer, anti-cheat bypass or third-party account access. Installation, paid service, account login and live inference are owner actions.
+
+1. Build with the matching documented SDK and installed game references. Record missing dependencies or failures; never distribute game assemblies without rights. Install the mod through its loader and verify it loads and opens/closes its in-game panel.
+2. With the offline fixture, verify chat, streaming, stop, clear, disconnect and a provider-unavailable state. Verify focus, input and game responsiveness. Disable or remove the mod after testing if desired.
+3. Before consenting, verify no game context is sent; a local preview may be captured for review. Review the exact bounded JSON fields and guidance, grant consent, change a visible field, and verify automatic refresh on the next send. Closing or revoking stops capture; expanded schema requires new consent. Test malformed/missing state and ensure no stale snapshot is sent.
+4. With a test executable or fixture, verify process absence, startup failure, cancellation, exit and bounded output without blocking the game thread. A selected official CLI is optional; verify its documented authentication, tool restrictions and player-funded billing before any live use. Do not read or copy its credentials.
+5. Only after owner approval and provider eligibility confirmation, the owner installs/signs in to the official CLI and initiates a single live request in-game. Confirm the chosen account pays, no developer-funded fallback exists, Stop works, and disconnection/revocation works. Record behavior without credentials or transcripts. This step may be unavailable under provider terms; report it honestly.
+
+Default game-facing APIs must not expose tokens or transcripts. In-process host code can inspect memory, so do not promise isolation from a malicious game or mod. A custom UI with transcript access needs explicit disclosure.

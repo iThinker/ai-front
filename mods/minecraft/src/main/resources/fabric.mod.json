@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "id": "gamechat",
+  "version": "${version}",
+  "name": "Game Chat Offline Showcase",
+  "environment": "client",
+  "entrypoints": { "client": ["dev.gamechat.minecraft.GameChatMod"] },
+  "depends": { "fabricloader": ">=0.20.1", "minecraft": "~1.21.11", "java": ">=21", "fabric-api": "*" }
+}

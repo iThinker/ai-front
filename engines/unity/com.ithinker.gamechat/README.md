@@ -1,8 +1,12 @@
 # Game Chat for Unity
 
+## Installation
+
+In Unity Package Manager, install from disk by selecting [package.json](package.json), or install from Git URL using `https://github.com/iThinker/game_chat_plugin.git?path=/engines/unity/com.ithinker.gamechat` when the repository is accessible.
+
 ## In-game chat
 
-Choose **GameObject → Game Chat → In-Game Chat** to add an in-game panel. Inject an `IProviderSession` with `SetSession`; no production provider or authentication implementation is included, so the panel remains unavailable until a session is supplied. The [demo](../../samples/UnityGameChat/README.md) uses an offline fixture only.
+Choose **GameObject → Game Chat → In-Game Chat** to add an in-game panel. Inject an `IProviderSession` with `SetSession`; no production provider or authentication implementation is included, so the panel remains unavailable until a session is supplied. The [demo](../example/README.md) uses an offline fixture only.
 
 Subscribe to `panel.Chat.SnapshotRequested` to call `ReplaceContext` with a JSON object or array for initial preview and before each consented send; update it on state changes only while consent is active. After revocation, use Review context to capture a new preview. The panel attaches context and `Guidance` only after player consent. Value-only updates retain consent; changed field types, structure, guidance, or invalid JSON revoke it. Scope changes, invalid snapshots, consent changes, closing, disabling, and session changes cancel active requests and reject stale events. Value-only updates apply to the next request without interrupting a reply. Calls on `InGameChat` must run on Unity’s main thread. The chat controller queues provider callbacks onto that thread; custom integrations must call `Update()` on the main thread. No screenshots are captured.
 
@@ -21,7 +25,7 @@ ChatGPT account integration requires eligible provider access. Claude, Gemini, G
 3. Set the game identifier, name, guidance, and allowed providers in the Inspector.
 4. Start the repository's local companion, enter Play mode, and select **AI Chat → Open companion**.
 
-If the companion is unavailable, the launcher explains how to retry and offers an explicit official-website button. Website fallback does not transfer guidance or state. The companion's installation and execution instructions are in the repository [README](../../README.md).
+If the companion is unavailable, the launcher explains how to retry and offers an explicit official-website button. Website fallback does not transfer guidance or state. The companion's installation and execution instructions are in the [companion README](../../../companion/README.md).
 
 The preview launcher uses Unity IMGUI and has English labels. It provides configurable placement and dimensions, but is not a shipping game overlay. Controller navigation, screen-reader access, localization, and native overlay integration require further work. The companion opens in the system browser; launcher dimensions do not resize that window.
 

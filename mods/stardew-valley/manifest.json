@@ -1,0 +1,9 @@
+{
+  "Name": "Game Chat Showcase",
+  "Author": "Game Chat SDK",
+  "Version": "0.1.0",
+  "Description": "Single-player in-game chat showcase with optional context sharing.",
+  "UniqueID": "GameChat.StardewShowcase",
+  "EntryDll": "GameChat.Stardew.dll",
+  "MinimumApiVersion": "4.0.0"
+}

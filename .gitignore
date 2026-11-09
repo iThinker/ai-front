@@ -17,15 +17,17 @@ TestResults/
 [Ll]ibrary/
 [Tt]emp/
 [Oo]bj/
+[Bb]in/
+.gradle/
 [Bb]uilds/
 [Ll]ogs/
 UserSettings/
 MemoryCaptures/
 Recordings/
 .vs/
-*.csproj
-*.sln
-*.slnx
+/engines/unity/example/*.csproj
+/engines/unity/example/*.sln
+/engines/unity/example/*.slnx
 *.unitypackage
 
 

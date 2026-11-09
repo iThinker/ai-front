@@ -1,0 +1,7 @@
+# Java showcase transport
+
+The shared controller accepts game-thread snapshot capture and dispatches requests on a worker. `Offline` is a fixture only. The `ClaudeCode` adapter requires explicit opt-in and an absolute executable path. It runs a bounded version/help preflight and checks again before every request. Messages, consented context, and bounded in-memory completed conversation turns go on stdin; output is bounded stream JSON. History holds at most 20 turns and 64 KiB serialized JSON, evicting oldest completed turns; clearing or closing the chat discards it. Failed or cancelled replies and prior context snapshots are not retained. Stop and timeout kill the owned process tree. Environment inheritance is limited to OS essentials. No model, credential, API key or shared billing account is supplied.
+
+This adapter is **experimental and unverified for production or distribution**. Provider hosting terms, effective tool isolation, and funding require review; managed settings may still run hooks and player-owned funding cannot be guaranteed. The transport does not use `--bare` because that disables OAuth/keychain authentication. See the .NET transport README for the same policy and caveats. No live AI request has been made.
+
+Run offline fake-process and controller checks from `mods/minecraft` with `./gradlew build` under JDK 25. The game integration supplies Gson through Minecraft.

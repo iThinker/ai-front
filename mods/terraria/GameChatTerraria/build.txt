@@ -1,0 +1,5 @@
+displayName = Game Chat Terraria Showcase
+author = Game Chat
+version = 0.1
+dllReferences = GameChat.Cli
+side = Client

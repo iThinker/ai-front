@@ -18,7 +18,7 @@ Poe's documented subscription OAuth and OpenAI's eligible plan-usage flow are th
 4. The plugin sends that approved context with the conversation. Optional replacement snapshots are accepted only while chat is open and follow the sharing policy.
 5. Closing chat stops further context updates; cancellation, clear and disconnect remain available.
 
-The game does not need an MCP server. Model-initiated queries can be a future optional adapter capability. The current snapshot API is reusable; the network/UI/auth implementation must be migrated out of the companion before this flow is a shipped capability.
+The game does not need an MCP server. Model-initiated queries can be a future optional adapter capability. Source-only engine bindings now implement the in-game UI and consented snapshot flow with injectable sessions; an authorized production provider transport and authentication remain unimplemented.
 
 ## UI and privacy boundary
 

@@ -21,7 +21,7 @@ environment = os.environ.copy()
 environment.update(GAMECHAT_BUILD_TARGET=args.target, GAMECHAT_BUILD_PATH=str(output), GAMECHAT_BACKEND=args.backend)
 with tempfile.TemporaryDirectory(prefix="gamechat-", dir="/tmp" if sys.platform == "darwin" else None) as temporary:
     environment["TMPDIR"] = temporary
-    subprocess.run([args.unity_editor, "-batchmode", "-nographics", "-quit", "-projectPath", str(root / "samples/UnityGameChat"), "-executeMethod", "BuildDemo.Run", "-logFile", str(results / ("unity-build-" + args.target + "-" + args.backend + ".log"))], cwd=root, env=environment, check=True, timeout=1800)
+    subprocess.run([args.unity_editor, "-batchmode", "-nographics", "-quit", "-projectPath", str(root / "engines/unity/example"), "-executeMethod", "BuildDemo.Run", "-logFile", str(results / ("unity-build-" + args.target + "-" + args.backend + ".log"))], cwd=root, env=environment, check=True, timeout=1800)
 if not output.exists():
     raise SystemExit("Unity did not produce " + str(output))
 print("Built " + str(output))
