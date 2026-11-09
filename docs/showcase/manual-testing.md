@@ -1,6 +1,6 @@
 # Showcase manual verification
 
-Do not treat fixture, compilation, game launch and live inference as equivalent. Record game/loader/mod/OS versions and each result separately. Use a new single-player test world and the owner's legitimately installed game; no private saves, multiplayer, anti-cheat bypass or third-party account access. Installation, paid service, account login and live inference are owner actions.
+Do not treat fixture, compilation, game launch and live inference as equivalent. Record game/loader/mod/OS versions and each result separately. Use a new single-player test world and the owner's legitimately installed game; no private saves, multiplayer, anti-cheat bypass or third-party account access. Free tool installation and offline testing are authorized; account login, paid service and live inference require owner action.
 
 1. Build with the matching documented SDK and installed game references. Record missing dependencies or failures; never distribute game assemblies without rights. Install the mod through its loader and verify it loads and opens/closes its in-game panel.
 2. With the offline fixture, verify chat, streaming, stop, clear, disconnect and a provider-unavailable state. Verify focus, input and game responsiveness. Disable or remove the mod after testing if desired.

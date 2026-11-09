@@ -1,12 +1,12 @@
 # Unity Asset Store release
 
-Target: a tested, documented Unity SDK that a developer can publish through the Asset Store. The owner has rejected a required companion executable; the [in-game design](../research/in-game-architecture.md) is now the release direction. The current companion-based prototype is **not submission-ready**. This is an acceptance plan, not a claim of Unity approval.
+Target: a tested, documented Unity SDK that developers can obtain through the Asset Store. The current product priority is in-game chat through a player-installed official CLI. The historical SDK-operated companion is not required. **The CLI-dependent edition is not submission-ready under the published executable-dependency rule.** This is an acceptance plan, not a claim of Unity approval; the reusable SDK can have other distribution channels.
 
 ## Architecture decision required
 
-Unity's [submission guidelines](https://assetstore.unity.com/publishing/submission-guidelines), checked 2026-11-08, prohibit executable dependencies, including separately hosted downloads (§1.5.a). The isolated companion is such a dependency. Packaging it or moving it to another website does not resolve that restriction. Source-only export alone also does not establish compliance if the product still requires that executable.
+Unity's [submission guidelines](https://assetstore.unity.com/publishing/submission-guidelines), checked 2026-11-08, prohibit executable dependencies, including separately hosted downloads (§1.5.a). This affects the prioritized player-installed CLI mode as well as the historical companion. Packaging an executable separately, making it player-installed or exporting only source does not establish eligibility.
 
-The selected direction is to replace that architecture, not request an exception to ship the helper. In-process provider SDKs and OS frameworks remove the separately launched executable, while transcript isolation must be described accurately. A hosted relay remains outside scope. Native components and provider-owned browser surfaces still need normal platform and publishing review.
+Continue the CLI edition's runtime proof and prepare developer distribution through the repository/downloads, subject to licensing and provider conditions. For an Asset Store edition, qualify an in-process player-funded provider connection or OS framework, or obtain an explicit applicable exception/change to the rule. No such qualifying connection or exception is established yet. An OS model would be a separately disclosed local-provider option, not access to an existing cloud subscription. Transcript isolation must be described accurately. A hosted relay remains outside scope.
 
 Other submission obligations include disclosed external services/costs and credential handling, third-party notices, accurate platform claims, AI-assisted development disclosure, and validation with Unity's publishing tools. These are tracked below rather than described as completed.
 
@@ -14,7 +14,7 @@ Other submission obligations include disclosed external services/costs and crede
 
 | Gate | Required evidence |
 | --- | --- |
-| Distribution architecture | In-game integration without a required helper, documented privacy boundary and provider permission; normal Unity submission review |
+| Distribution architecture | In-game integration meeting the executable-dependency rule, documented privacy boundary and provider permission; normal Unity submission review |
 | Provider access | Approved distribution mode for every advertised integration; real-account results, not just mocks |
 | Package | Reproducible source artifact, sample scene, public API documentation, version/changelog, license decision and third-party notices |
 | Functionality | State/configuration, provider switching, streaming/cancel, disconnect, offline/quota and consent tests pass |
@@ -23,13 +23,7 @@ Other submission obligations include disclosed external services/costs and crede
 | UX | Keyboard/controller, IME, focus restoration, scaling and screen-reader checks on claimed targets |
 | Submission | Owner's publisher account/draft, official validator results, listing media and support details |
 
-Unity's [UPM validation guide](https://docs.unity.com/en-us/engine/6000.3/manual/assets-and-media/asset-store/publishing/upm/validate) describes Publisher Portal registration and the official tool workflow. Its current free-UPM limitation means the owner must choose the distribution route before a paid listing is prepared. Documentation currently differs on size limits; use the stricter 550 MB ceiling until the publishing tool confirms the applicable requirement.
-
-## Ready-to-send architecture question
-
-Recipient: Unity Asset Store publishing support. **Historical draft only; not sent.** This companion-specific question is no longer the preferred release route.
-
-> We are developing a Unity SDK for player-owned AI chat. Unity supplies game guidance and optional, player-approved state to a local companion. The companion holds provider credentials and renders chat in a browser outside the game process. We operate no hosted backend. We understand §1.5.a prohibits executable dependencies, including separately hosted ones. Is this architecture eligible for any supported Asset Store distribution path or written exception? If not, what constraints apply to source-distributed native components or provider-hosted browser integrations? We will not advertise or submit the companion-dependent SDK as compliant without confirmation.
+Unity's [UPM validation guide](https://docs.unity.com/en-us/engine/6000.3/manual/assets-and-media/asset-store/publishing/upm/validate) describes Publisher Portal registration and the official tool workflow. Confirm the applicable free/paid route before preparing a listing. The current submission guidelines specify 6 GB for submissions and 700 MB for UPM offerings; the source SDK is far below either limit.
 
 ## Owner-only steps
 

@@ -21,9 +21,10 @@ internal sealed class ChatPanel : UIState
     private UIPanel panel;
     private string message = "", path = "", reply = "", focused = "";
     private bool cli;
+    private bool cliSelectionPending;
     private bool open;
     private bool previewVisible;
-    private Task<CliCapability> preflight;
+    private Task<ClaudeReadiness> preflight;
     private CancellationTokenSource preflightCancellation;
     private string selectedPath;
     private string selectionStatus = "";
@@ -65,7 +66,7 @@ internal sealed class ChatPanel : UIState
     {
         var button = new UITextPanel<string>(text, 0.7f);
         button.Left.Set(x, 0); button.Top.Set(y, 0); button.Width.Set(width, 0); button.Height.Set(34, 0);
-        button.OnLeftClick += (_, _) => action();
+        button.OnLeftClick += (_, _) => { Blur(); action(); };
         panel.Append(button);
         return button;
     }
@@ -79,7 +80,7 @@ internal sealed class ChatPanel : UIState
     internal void Open()
     {
         chat.Open();
-        open = true; selectionStatus = "";
+        open = true; selectionStatus = cliSelectionPending ? "CLI unavailable" : "";
         reply = ""; focused = "";
         Notice("Review shows current health and mana JSON and guidance.");
     }
@@ -89,13 +90,14 @@ internal sealed class ChatPanel : UIState
         open = false;
         CancelPreflight();
         chat.Close();
-        if (focused.Length != 0) PlayerInput.WritingText = false;
-        focused = ""; message = ""; reply = "";
+        Blur();
+        message = ""; reply = "";
     }
 
     private void Notice(string text) { previewVisible = false; preview.SetText(text); }
 
     private void Focus(string field) { focused = field; Main.clrInput(); }
+    private void Blur() { if (focused.Length != 0) PlayerInput.WritingText = false; focused = ""; }
     private void Review()
     {
         focused = "";
@@ -111,25 +113,26 @@ internal sealed class ChatPanel : UIState
     private void Send()
     {
         focused = "";
-        if (selectionStatus == "Checking CLI...") return;
+        if (cliSelectionPending) { Notice("Select an available CLI or choose the offline fixture."); return; }
         if (chat.Send(message)) { message = ""; reply = ""; }
         else Notice(chat.IsBusy ? "A reply is already in progress." : "Enter a message and review any context error.");
     }
-    private void UseFixture() { CancelPreflight(); focused = ""; chat.Switch(new OfflineFixture()); chat.Open(); cli = false; reply = ""; selectionStatus = ""; Notice("Review context before sharing."); }
+    private void UseFixture() { CancelPreflight(); focused = ""; chat.Switch(new OfflineFixture()); chat.Open(); cli = false; cliSelectionPending = false; reply = ""; selectionStatus = ""; Notice("Review context before sharing."); }
     private void UseCli()
     {
         focused = "";
         CancelPreflight();
-        selectionStatus = "";
+        cliSelectionPending = true;
+        selectionStatus = "CLI unavailable";
+        chat.Switch(new OfflineFixture()); chat.Open(); cli = false; reply = "";
         if (!Path.IsPathFullyQualified(path) || !File.Exists(path)) { Notice("Enter an existing absolute CLI path."); return; }
         selectedPath = path;
         preflightCancellation = new CancellationTokenSource();
         var token = preflightCancellation.Token;
         var chosen = selectedPath;
-        chat.Switch(new OfflineFixture()); chat.Open(); cli = false; reply = "";
         Notice("Checking the selected CLI; context sharing is off.");
         selectionStatus = "Checking CLI...";
-        preflight = Task.Run(() => new ClaudeCodeSession(chosen).CheckAsync(token));
+        preflight = Task.Run(() => ClaudeReadinessCheck.CheckAsync(chosen, token));
     }
 
     private void CancelPreflight()
@@ -152,13 +155,21 @@ internal sealed class ChatPanel : UIState
         CancelPreflight();
         selectionStatus = "";
         if (!open) return;
-        if (result?.Status != "experimental_unverified") {
-            Notice(result?.Status == "unsupported_cli" ? "CLI lacks required controls." : "CLI unavailable.");
+        if (result?.Capability.Status != "experimental_unverified") {
+            selectionStatus = "CLI unavailable";
+            Notice(result?.Capability.Status == "unsupported_cli" ? "CLI lacks required controls." : "CLI unavailable.");
+            return;
+        }
+        if (result.LoggedIn != true) {
+            selectionStatus = "CLI unavailable";
+            Notice(result.LoggedIn == false
+                ? "CLI is logged out. Sign in separately, then select it again."
+                : "CLI login status unavailable. Check it separately, then select it again.");
             return;
         }
         chat.Switch(new ClaudeCodeSession(chosen, experimentalOptIn: true));
-        chat.Open(); cli = true; reply = "";
-        Notice("CLI " + result.Version + ": billing and safety unverified.\nReview context before sharing.");
+        chat.Open(); cli = true; cliSelectionPending = false; reply = "";
+        Notice("CLI " + result.Capability.Version + ": billing and safety unverified.\nReview context before sharing.");
     }
 
     private static string Tail(string text) => text.Length <= 65 ? text : "…" + text.Substring(text.Length - 65);

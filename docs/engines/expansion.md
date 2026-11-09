@@ -10,6 +10,6 @@ This is a feasibility survey, not a market-share ranking. No comparable current 
 | GameMaker | [Extensions](https://manual.gamemaker.io/monthly/en/The_Asset_Editors/Extensions.htm) | Candidate after a provider flow is validated; native extension options differ by target. |
 | Defold | [Native extensions](https://defold.com/manuals/extensions/) and Lua | Candidate; native builds use the configured build service, which sends extension code to it. |
 | Cocos Creator | [Native plugins](https://docs.cocos.com/creator/3.6/manual/en/advanced-topics/native-plugins/brief.html) | Candidate; validate JavaScript/native bindings and target-specific auth. |
-| Roblox | [In-experience HTTP](https://create.roblox.com/docs/cloud-services/http-service) | A hosted experience platform rather than a standalone engine distribution; server-side HTTP and platform constraints require separate investigation. |
+| Roblox | [Feasibility survey](roblox.md) | Published experiences cannot use the prioritized player-installed CLI through documented runtime APIs; player-funded account and transport remain unqualified. |
 
 No listed integration establishes a usable player subscription login or commercial distribution permission. Verify those per provider and target before investing in additional adapters.

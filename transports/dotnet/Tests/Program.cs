@@ -23,10 +23,12 @@ try
         return events;
     }
     void Assert(bool value, string label) { if (!value) throw new Exception(label); }
-    await File.WriteAllTextAsync(script, "#!/bin/sh\nif [ \"$1\" = --version ]; then echo 2.1.319; else echo --restricted; fi\n");
+    await File.WriteAllTextAsync(script, "#!/bin/sh\nif [ \"$1\" = auth ]; then touch \"$0.auth\"; fi\nif [ \"$1\" = --version ]; then echo 2.1.319; else echo --restricted; fi\n");
     File.SetUnixFileMode(script, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
     var capability = await new ClaudeCodeSession(script, true).CheckAsync();
     Assert(capability.Installed && capability.Status == "unsupported_cli", "missing flags");
+    var unsupportedReadiness = await ClaudeReadinessCheck.CheckAsync(script);
+    Assert(unsupportedReadiness.Capability.Status == "unsupported_cli" && unsupportedReadiness.LoggedIn == null && !File.Exists(script + ".auth"), "unsupported CLI does not check authentication");
     var rejected = new List<ChatEvent>();
     await new ClaudeCodeSession(script, true).SendAsync("unsupported", new ChatRequest("hello", 1), rejected.Add);
     Assert(rejected.Single().Text == "Installed CLI lacks required controls.", "unsupported preflight blocks request");
@@ -45,6 +47,22 @@ try
     await File.WriteAllTextAsync(script, "#!/bin/sh\necho '2.1.319 (Claude Code)'\n");
     capability = await CodexCompatibility.CheckAsync(script);
     Assert(!capability.Installed && capability.Status == "unavailable", "Codex diagnostic rejects other clients");
+    await File.WriteAllTextAsync(script, "#!/bin/sh\n" + preflight + "if [ \"$1 $2 $3\" = 'auth status --help' ]; then echo --json; exit; fi\n[ -z \"$ANTHROPIC_API_KEY\" ] || exit 9\necho '{\"loggedIn\":true,\"authMethod\":\"claude.ai\",\"email\":\"private\"}'\n");
+    Environment.SetEnvironmentVariable("ANTHROPIC_API_KEY", "secret");
+    var readiness = await ClaudeReadinessCheck.CheckAsync(script);
+    Assert(readiness.LoggedIn == true && readiness.AuthMode == "claude.ai", "readiness uses sanitized environment and whitelisted fields");
+    await File.WriteAllTextAsync(script, "#!/bin/sh\n" + preflight + "if [ \"$3\" = --help ]; then echo --json; exit; fi\necho '{\"loggedIn\":false,\"authMethod\":\"private\"}'\nexit 1\n");
+    readiness = await ClaudeReadinessCheck.CheckAsync(script);
+    Assert(readiness.LoggedIn == false && readiness.AuthMode == "unknown", "readiness accepts logged out status and redacts unknown mode");
+    await File.WriteAllTextAsync(script, "#!/bin/sh\n" + preflight + "if [ \"$3\" = --help ]; then echo --json; exit; fi\necho '{invalid'\necho secret >&2\n");
+    readiness = await ClaudeReadinessCheck.CheckAsync(script);
+    Assert(readiness.LoggedIn == null && readiness.AuthMode == "unknown", "malformed auth status fails closed");
+    await File.WriteAllTextAsync(script, "#!/bin/sh\n" + preflight + "if [ \"$3\" = --help ]; then echo --json; exit; fi\nsleep 20\n");
+    using (var readinessDeadline = new CancellationTokenSource(TimeSpan.FromMilliseconds(150)))
+    {
+        readiness = await ClaudeReadinessCheck.CheckAsync(script, readinessDeadline.Token);
+        Assert(readiness.LoggedIn == null && readiness.AuthMode == "unknown", "auth status respects deadline");
+    }
     var ok = await Run("cat >/dev/null\nprintf '%s' '{\"type\":\"stream_'; sleep .05; printf '%s\\n' 'event\",\"event\":{\"delta\":{\"type\":\"text_delta\",\"text\":\"hi\"}}}'\nprintf '%s\\n' '{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":false}'\n");
     Assert(ok.Count == 2 && ok[0].Text == "hi" && ok[1].Kind == "completed", "fragmented stream");
     var invalid = new List<ChatEvent>();

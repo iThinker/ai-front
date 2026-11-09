@@ -6,8 +6,8 @@ This is an example of the reusable Game Chat SDK in Terraria, not the product's 
 
 The source compiled without warnings against the official tModLoader v2026.09.3.1 release assemblies and .NET 8 SDK. The official headless builder also produced a local `GameChatTerraria.tmod` under `.local/showcase-artifacts/` containing the mod and shared transport. This local artifact is not committed and has **not been loaded or run in a game**. A legitimate local Terraria installation and compatible current stable [tModLoader](https://github.com/tModLoader/tModLoader) are required to build and run the mod in-game, as is a .NET SDK capable of building the transport's target framework. Check the installed tModLoader version against the [stable API](https://docs.tmodloader.net/docs/stable/) before adapting it. Follow the [official ExampleMod instructions](https://github.com/tModLoader/tModLoader/tree/stable/ExampleMod) to locate `ModSources` and build mods in-game.
 
-1. Build the shared library from the repository root: `dotnet build transports/dotnet/GameChat.Cli/GameChat.Cli.csproj -c Release`.
-2. Copy the [GameChatTerraria](GameChatTerraria) folder into the tModLoader `ModSources` directory. Create `GameChatTerraria/lib` there and copy the resulting `GameChat.Cli.dll` from the build output into it. The declared `dllReferences` follows the [tModLoader build format](https://github.com/tModLoader/tModLoader/wiki/build.txt). Do not copy Terraria or tModLoader binaries into this repository.
+1. Build the shared library from the repository root: `dotnet build transports/dotnet/GameChat.Cli/GameChat.Cli.csproj -c Release -f net8.0`.
+2. Copy the [GameChatTerraria](GameChatTerraria) folder into the tModLoader `ModSources` directory. Create `GameChatTerraria/lib` there and copy `GameChat.Cli.dll` from the `Release/net8.0` build output into it. The declared `dllReferences` follows the [tModLoader build format](https://github.com/tModLoader/tModLoader/wiki/build.txt). Do not copy Terraria or tModLoader binaries into this repository.
 3. In tModLoader, open Workshop → Develop Mods, build and reload Game Chat Terraria Showcase, enable it, and start a single-player world. Resolve any version-specific build errors against the installed stable API.
 
 Press **O** (rebindable under controls) to open or close chat. Type a message and select Send for the fixture response. Review displays the exact JSON snapshot and guidance. Share opts in; each subsequent send automatically captures current health, maximum health, mana and maximum mana. Revoke, close, world exit, or changing provider stops the active request and revokes sharing. Stop cancels a reply; Clear removes the displayed reply. No game command or gameplay write is exposed. The panel is English-only and its layout and accessibility remain unqualified.
@@ -21,6 +21,16 @@ dotnet build mods/terraria/Compile.csproj -p:TmlReferenceDir=/absolute/path/to/u
 ```
 
 This imports the release's `tMLMod.targets` and references the shared transport project; it checks compilation only, not tModLoader packaging, loading, UI or gameplay.
+
+To compile and package the local development artifact with the official headless builder, run `mods/terraria/build-package.sh /absolute/path/to/dotnet /absolute/path/to/tModLoader-release`. The first path must be a .NET 8 SDK executable. The script stages current sources and the .NET 8 transport in a temporary directory, writes the artifact to `.local/showcase-artifacts/`, and records the build and hash in `.local/test-results/terraria-package.log`.
+
+### Isolated local check
+
+To keep the test's mods, players and worlds separate from existing tModLoader saves, use an empty absolute directory with the official launcher's `-tmlsavedirectory` option. Place the compatible built `GameChatTerraria.tmod` in its `Mods` subdirectory and write `["GameChatTerraria"]` to `Mods/enabled.json`, then launch the client with that option. Create a new test character and world inside the isolated directory. The launcher may install its required .NET runtime.
+
+For this local checkout, `mods/terraria/prepare-isolated.sh` stages the built artifact in a marked `.local/terraria-smoke` profile and prints the Steam launch option. Install the free tModLoader through Steam, check that its version matches the artifact, and paste that option into tModLoader Properties → General → Launch Options before starting it through Steam. The script overwrites this profile's mod and enabled list on each run; it refuses an existing unmarked directory. Remove the launch option to return to the usual profile.
+
+The official v2026.09.3.1 dedicated server started with `-nosteam` and an isolated save directory and discovered this package. The mod is client-only, so the server does not load it; this check does not establish that the client, panel or game works.
 
 ## Manual checks after building
 

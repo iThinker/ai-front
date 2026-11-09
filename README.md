@@ -4,7 +4,7 @@ Game Chat is a reusable multi-engine plugin/SDK for independent game developers.
 
 Chat stays in the game and, with player consent, automatically includes selected structured JSON state. The current priority is a player-installed official CLI, without an SDK-operated relay or shared billable secret. Aggregators, direct account integration and local models remain alternatives; outreach is deferred.
 
-**Current status:** engine bindings, shared experimental CLI transports and three [game showcases](docs/showcase/README.md) are implemented. Terraria and Minecraft development mods build; Stardew needs the game's reference assemblies. No showcase has been played here and no live AI request has been sent. The earlier [companion](companion/README.md) is retained as research infrastructure. See [features](docs/FEATURES.md), [progress](docs/PROGRESS.md) and the [privacy boundary](SECURITY.md).
+**Current status:** engine bindings, shared experimental CLI transports and three [game showcases](docs/showcase/README.md) are implemented. Terraria and Minecraft development mods build; Stardew needs the game's reference assemblies. Terraria is the first owned-game test target: isolated server/package checks pass, but the client still needs its normal Steam launch. No showcase has been played here and no live AI request has been sent. The earlier [companion](companion/README.md) is retained as research infrastructure. See [features](docs/FEATURES.md), [progress](docs/PROGRESS.md) and the [privacy boundary](SECURITY.md).
 
 ## Layout
 

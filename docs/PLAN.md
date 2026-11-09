@@ -11,6 +11,16 @@ The [product brief](PRODUCT.md) is authoritative: a reusable multi-engine SDK, i
 
 Outreach is deferred. Retain existing drafts; do not repeatedly ask the owner to send them or make bespoke approval a prerequisite unless the applicable published rule requires it.
 
+## First proof and distribution path
+
+1. **Terraria on the owner's Mac:** use the installed Steam game, matching tModLoader and an isolated fresh profile. Prove the fixture panel, input, consent, cancellation and world exit in the actual client. The downloaded dedicated server starts; the direct client currently stops at Steam authentication. Computer control permission is also unavailable.
+2. **One player-funded connection:** complete Claude Code's own login, check readiness, then have the owner initiate a short live turn and a consented health/mana JSON turn. Confirm the account/allowance in the provider's own UI. A successful reply alone cannot prove funding or absence of managed tools/hooks.
+3. **Developer alpha:** fix the observed runtime findings, freeze one tested game/loader/client combination and produce an artifact with checksums and a verification record. Prepare a repository/download distribution after the owner selects licensing and provider distribution conditions are met. Do not label untested Windows/Linux builds as supported.
+4. **Reusable Unity integration:** reuse the validated transport contract in the Unity binding; qualify Unity's runtime/process compatibility rather than copying the showcase implementation. Then test Windows and Linux and expand the second provider only when its account/tool boundaries are established.
+5. **Marketplace track:** the CLI-dependent edition has a separate distribution problem: Unity's published rules prohibit executable dependencies, including separately downloaded ones. Git/source distribution does not confer Asset Store eligibility. An Asset Store edition needs a qualifying in-process player-funded connection or OS model, or a change/explicit exception to that rule. Preserve the shared UI/context contract across both paths. See [release requirements](release/asset-store.md).
+
+Roblox is a documented future target, not a candidate for this CLI proof: published experiences cannot launch the player's local executable, and server HTTP does not reach that player's localhost. Its AI moderation and account/funding requirements add separate work. See [Roblox feasibility](engines/roblox.md). No additional engine or mod scaffold is needed to answer the current end-to-end question.
+
 ## Repository boundaries
 
 - `engines/`: engine bindings and examples; Unity's UPM package and sample now live here with Godot and Unreal.
