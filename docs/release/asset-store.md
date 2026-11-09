@@ -8,6 +8,8 @@ Unity's [submission guidelines](https://assetstore.unity.com/publishing/submissi
 
 Continue the CLI edition's runtime proof and prepare developer distribution through the repository/downloads, subject to licensing and provider conditions. For an Asset Store edition, qualify an in-process player-funded provider connection or OS framework, or obtain an explicit applicable exception/change to the rule. No such qualifying connection or exception is established yet. An OS model would be a separately disclosed local-provider option, not access to an existing cloud subscription. Transcript isolation must be described accurately. A hosted relay remains outside scope.
 
+The [Copilot SDK's experimental in-process runtime](../providers/copilot-cli.md) is now a concrete candidate: native execution without a CLI child, a .NET Standard 2.0 binding and documented user-owned Free-tier usage. This removes one architectural mismatch in principle; Unity/native packaging, account/funding boundaries and submission eligibility are still unverified.
+
 Other submission obligations include disclosed external services/costs and credential handling, third-party notices, accurate platform claims, AI-assisted development disclosure, and validation with Unity's publishing tools. These are tracked below rather than described as completed.
 
 ## Release acceptance

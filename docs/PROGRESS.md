@@ -52,7 +52,7 @@ Terraria's new `build-package.sh` builds the shared .NET 8 library and invokes t
 - Direct provider and OS-model research remains available. [Outreach](outreach/README.md) is unsent and lower priority; do not resume an outreach campaign automatically.
 - [Roblox](engines/roblox.md): published experiences cannot launch a local CLI; Studio localhost support is creator-only. Server HTTP, third-party login/funding and mandated AI moderation require a different qualified connection. No runtime adapter is advertised.
 - [Asset Store](release/asset-store.md): the executable-dependency restriction also applies to the prioritized player-installed CLI edition. Prepare developer distribution separately; a marketplace edition still needs a qualifying architecture.
-- [Free personal CLI options](research/free-cli-options.md): Copilot Free includes CLI access; Antigravity and Kiro offer free personal-account paths. SDK entitlement and distributed game use still need qualification. Gemini's individual path moved to Antigravity; Qwen's previous free OAuth tier ended. Do not repeat their old free-tier claims.
+- [Free personal CLI options](research/free-cli-options.md): Copilot's official SDK FAQ points standard usage to Free-tier allowance and documents an experimental in-process native runtime with .NET Standard 2.0 support. This is the strongest next candidate for Unity without a CLI dependency; native loading/auth/funding isolation and game distribution remain unverified. Antigravity and Kiro offer additional free personal CLI paths. Gemini's individual path moved to Antigravity; Qwen's previous free OAuth tier ended. Do not repeat their old free-tier claims.
 
 ## Next concrete steps
 
