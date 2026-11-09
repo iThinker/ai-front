@@ -1,5 +1,15 @@
 # Game Chat for Unity
 
+## In-game chat
+
+Choose **GameObject → Game Chat → In-Game Chat** to add an in-game panel. Inject an `IProviderSession` with `SetSession`; no production provider or authentication implementation is included, so the panel remains unavailable until a session is supplied. The [demo](../../samples/UnityGameChat/README.md) uses an offline fixture only.
+
+Subscribe to `panel.Chat.SnapshotRequested` to call `ReplaceContext` with a JSON object or array for initial preview and before each consented send; update it on state changes only while consent is active. After revocation, use Review context to capture a new preview. The panel attaches context and `Guidance` only after player consent. Value-only updates retain consent; changed field types, structure, guidance, or invalid JSON revoke it. Scope changes, invalid snapshots, consent changes, closing, disabling, and session changes cancel active requests and reject stale events. Value-only updates apply to the next request without interrupting a reply. Calls on `InGameChat` must run on Unity’s main thread. The chat controller queues provider callbacks onto that thread; custom integrations must call `Update()` on the main thread. No screenshots are captured.
+
+## Legacy companion prototype
+
+The following describes the separate, older companion prototype. It is not needed for the in-game panel.
+
 A Unity 6 **desktop development preview**. The package adds an in-game launcher for a separate local companion. The companion owns chat UI and provider login. The launcher never receives chat messages, provider account identifiers, or provider tokens. There is no hosted Game Chat backend.
 
 ChatGPT account integration requires eligible provider access. Claude, Gemini, Grok and DeepSeek currently use official-website fallbacks; they do not receive game context. Muse is unavailable pending provider clarification. A website launch is not integrated chat.
@@ -7,7 +17,7 @@ ChatGPT account integration requires eligible provider access. Claude, Gemini, G
 ## Install and launch
 
 1. In Unity's Package Manager, choose **Install package from disk** and select this package's [package.json](package.json).
-2. Choose **GameObject → Game Chat → AI Chat Launcher**.
+2. Choose **GameObject → Game Chat → Legacy Companion Launcher (Prototype)**.
 3. Set the game identifier, name, guidance, and allowed providers in the Inspector.
 4. Start the repository's local companion, enter Play mode, and select **AI Chat → Open companion**.
 

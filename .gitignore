@@ -28,3 +28,10 @@ Recordings/
 *.slnx
 *.unitypackage
 
+
+# Godot editor cache and Unreal build output
+.godot/
+engines/unreal/**/Binaries/
+engines/unreal/**/Intermediate/
+engines/unreal/**/Saved/
+engines/unreal/**/DerivedDataCache/

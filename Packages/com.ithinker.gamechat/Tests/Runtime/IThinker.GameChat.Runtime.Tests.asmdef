@@ -1,0 +1,5 @@
+{
+  "name": "IThinker.GameChat.Runtime.Tests",
+  "references": ["IThinker.GameChat"],
+  "optionalUnityReferences": ["TestAssemblies"]
+}

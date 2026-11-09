@@ -1,8 +1,8 @@
 # Game Chat
 
-Game Chat aims to be a source-only Unity plugin for player-owned AI assistance. Players use their own eligible accounts or subscriptions; game developers do not provide API keys or pay for player requests. Provider access and distribution rights still need qualification.
+Game Chat aims to be a reusable multi-engine plugin/SDK for independent game developers, starting with Unity and planning for other engines. Players use their own eligible AI accounts or subscriptions; game developers and the SDK vendor do not pay for player requests. Provider access and distribution rights still need qualification. See the [product brief](docs/PRODUCT.md).
 
-The intended experience opens chat in the game and lets the game supply optional guidance and a read-only context snapshot when chat opens. Players can review and control context sharing. The release should not require a companion executable, a separate dependency download, or a project backend.
+The intended experience keeps chat in the game and, with explicit player consent, automatically supplies read-only structured JSON game context when chat opens. Players can review and control context sharing. The release should not require a companion executable, a separate dependency download, a developer-operated relay, or a shared billable secret.
 
 **Current status:** the existing implementation is an optional research prototype with a separate local companion. The intended source-only runtime and in-game login experience are not implemented yet and require migration. This build is not ready for Asset Store submission. See [feature goals and prototype evidence](docs/FEATURES.md), [progress](docs/PROGRESS.md), and the [privacy boundary](SECURITY.md).
 

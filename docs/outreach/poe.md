@@ -4,13 +4,13 @@
 
 **Route:** Post through the official creator [Discord contact route](https://creator.poe.com/docs/resources/how-to-contact-us); adapt the subject to the channel. This is a community route, not an email.
 
-**Subject:** Commercial native Unity use of Poe authorization
+**Subject:** Player account access for a reusable game SDK
 
 Hello,
 
-Poe documents OAuth for external applications. Can it be used by a commercially distributed Unity game and source plugin, and how do the API terms apply to that distribution? Please confirm native and mobile redirect registration and any required approval.
+Can Poe OAuth be used for commercial distribution of the following integration? We are building a reusable, multi-engine plugin/SDK for independent developers to integrate into many publishers’ games. Players sign in to their own accounts, their eligible plans fund usage, and chat stays in the game. With explicit consent, the game automatically supplies read-only structured JSON context when chat opens.
 
-We want the player to authorize their own eligible account or subscription and consume their existing entitlement, with no developer inference bill or developer-operated backend. Does your offering support a public client with PKCE, a native Unity/mobile SDK, or embedded chat for this use? Can it accept a player-consented, read-only game context snapshot when chat opens? Please confirm platform restrictions, commercial redistribution rights, and any relevant terms or approval process.
+Can this be distributed commercially using native public-client authorization across platforms? A public, non-billable client ID is fine; no shared billable secret or developer-operated relay. Please share platform restrictions, approval or partnership requirements, or a path to enable this capability.
 
 Thank you,
 [Name / organization]

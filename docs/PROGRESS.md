@@ -1,6 +1,19 @@
 # Progress and handoff
 
-Updated: 2026-11-08. Target: Unity Asset Store publication. Latest direction: an in-game Unity plugin using player account entitlements, with no required companion executable, own backend or developer-funded inference.
+Updated: 2026-11-08. Product: reusable multi-engine SDK embedded by many independent game developers. Unity is the first engine and Asset Store is an initial distribution channel, not the entire product scope. Read [PRODUCT.md](PRODUCT.md) first.
+
+## Current iteration checkpoint
+
+- Corrected all outreach to reusable multi-engine SDK distribution, many publishers/games, player-owned funding and automatic consented JSON context. Public non-billable client IDs are allowed; shared billable or confidential secrets are not. Drafts remain unsent.
+- Added [delegated-access research](research/delegated-access.md): Google/Meta/GitHub/Spotify analogies; public client IDs versus user credentials and billing; SDK-wide versus per-game registrations. Hugging Face is a conditional limited-credit candidate; Qwen/Kimi/Z.ai/MiniMax coding plans do not establish general game access.
+- Added source-only engine integrations following [one public contract](engines/contract.md). No new live provider integration, helper executable or website chat handoff is implied by these foundations.
+- **Unity:** new in-game panel/session, provider sign-in hook, offline fixture and default menu. **15 EditMode and 1 PlayMode tests passed** in Unity 6000.6.8f1. Uses Unity Newtonsoft JSON for strict parsing; notices/dependencies updated. Visual UI qualification remains separate.
+- **Godot:** addon/editor integration and offline demo imported and tested in Godot 4.7.2; focused contract/lifecycle/limit tests passed. Rendered demo inspected; explicitly labelled fixture. Provider events must arrive on the game thread.
+- **Unreal:** source-only runtime plugin, UMG widget and automation scenarios written. Descriptor/source checks passed. Unreal is absent; UHT, compilation and automation are **not run**.
+- Context is captured locally for review on open, then automatically refreshed before consented sends. Value-only changes retain approval and do not cancel an in-flight reply; new fields/types/guidance require review. Revoking stops automatic capture and clears context. Missing/invalid refresh aborts the send instead of using stale data. Screenshots are not required.
+- Review fixes cover decoded duplicate JSON keys, combined size/depth limits, bounded replies/history, request deadlines, main-thread callback handling, reentrant close and stale-event suppression.
+
+Next user-requested research, **after this checkpoint**: optional access to player-installed official AI CLIs while rendering chat in the game. Evaluate supported interfaces, account/billing mode, tool permissions, distribution terms and desktop-only constraints. Do not silently make external clients mandatory or borrow their tokens.
 
 ## Latest decisions and research
 
@@ -54,10 +67,10 @@ Fixed during review: unknown-provider validation bypass, stale vault restoration
 
 ## Next work
 
-1. Validate a native public-client design for Poe and request commercial/platform clarification; pursue OpenAI partner access in parallel. Owner handles account registration, outreach and live usage.
-2. Migrate the reusable snapshot, provider-interface and UI behavior into the intended Unity integration; do not describe the existing companion as already migrated. Preserve token/transcript restrictions in the public API and disclose limits of in-process isolation.
-3. Prototype an optional in-process Apple system-model bridge after reviewing platform packaging; use availability gating and no automatic downloads or cloud fallback.
-4. Qualify account callbacks, state sharing, credentials, localization, controller/IME/accessibility and target devices for the new implementation. Reuse prior evidence only where the tested component is unchanged.
+1. Research the requested optional official-CLI path, without live inference, credential extraction or accidental API billing.
+2. Select a provider-authorized user-entitlement transport for the source-only engine session contract; confirm multi-publisher registration and commercial terms. Owner handles provider registration, outreach and live use.
+3. Qualify real account/native callbacks and engine targets; Unreal requires an installed licensed editor before compilation claims. Continue UI accessibility/localization and new-platform testing against actual changed components.
+4. Evaluate the optional on-device system model path independently; it does not supply a personal cloud subscription or hosted assistant UI.
 
 ## Continuing efficiently
 

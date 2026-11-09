@@ -5,6 +5,7 @@ Checked 2026-11-08. Goal: in-game chat using a player's account or subscription,
 | Candidate | Personal inference entitlement | In-game path and remaining gate |
 | --- | --- | --- |
 | [Poe](../providers/poe.md) | Existing Poe subscription points; OAuth creates a user-owned API key | Direct text API and app-owned UI appear plausible; OAuth issues the user credential automatically. Confirm commercial terms and Unity auth. |
+| [Hugging Face](../providers/huggingface.md) | PRO includes $2/month general compute credits; free users must purchase credits | Public OAuth inference scope and direct HTTP; conditional on router token billing, commercial multi-game terms, and platform verification. |
 | [Puter](../providers/puter.md) | Puter allowance and user-funded usage, not underlying provider subscriptions | JavaScript text SDK; browser origin, native Unity integration, and commercial terms unverified. Third-party cloud. |
 | [Perplexity](../providers/perplexity.md) | Consumer subscription and developer API are separate | No documented subscription-backed delegated inference found. |
 | [Mistral](../providers/mistral.md) | API credits separate from subscriptions | No documented subscription-backed delegated inference found. |
@@ -13,3 +14,5 @@ Checked 2026-11-08. Goal: in-game chat using a player's account or subscription,
 | [Muse](../providers/muse.md) | Unknown | Identify the product before researching its entitlement. |
 
 None of the candidates above is confirmed for commercial Unity distribution under every stated constraint. Player consent for inference does not automatically authorize disclosure of game context.
+
+See [delegated access](delegated-access.md) for public client IDs, independent game registrations and non-AI comparisons.

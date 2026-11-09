@@ -1,0 +1,10 @@
+{
+  "FileVersion": 3,
+  "Version": 1,
+  "VersionName": "0.1.0",
+  "FriendlyName": "Game Chat",
+  "Description": "In-game chat starter with an injected provider session",
+  "Category": "UI",
+  "CanContainContent": false,
+  "Modules": [{"Name": "GameChat", "Type": "Runtime", "LoadingPhase": "Default"}]
+}

@@ -5,7 +5,7 @@ namespace IThinker.GameChat.Editor
 {
     internal static class GameChatMenu
     {
-        [MenuItem("GameObject/Game Chat/AI Chat Launcher", false, 10)]
+        [MenuItem("GameObject/Game Chat/Legacy Companion Launcher (Prototype)", false, 100)]
         private static void CreateLauncher(MenuCommand command)
         {
             var gameObject = new GameObject("AI Chat Launcher");

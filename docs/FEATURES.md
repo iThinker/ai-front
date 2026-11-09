@@ -1,18 +1,18 @@
 # Features
 
-The intended product is a source-only Unity plugin that lets players use their own eligible AI accounts or subscriptions. Availability depends on provider access and distribution rights; the game developer does not fund requests or supply an API key.
+The intended product is a reusable multi-engine plugin/SDK for independent game developers, starting with Unity and planning for other engines. Players use their own eligible AI accounts or subscriptions. Availability depends on provider access and distribution rights; neither game developers nor the SDK vendor fund player requests. See the [product brief](PRODUCT.md).
 
 ## Product capabilities
 
 - Open an in-game chat and choose an available provider and account-supported model.
 - Sign in with the player's account, manage the connection, and clear a conversation.
-- Let the game supply guidance and a read-only context snapshot when chat opens. Show players what will be shared and let them control sharing.
+- With explicit player consent, automatically supply read-only structured JSON game context when chat opens. Show players what will be shared and let them control sharing; screenshots are not required.
 - Stream replies, stop generation, retain unsent drafts, and explain connection or entitlement errors.
 - Offer optional account persistence and accessible, localized controls on qualified platforms.
-- Run without a required companion executable, separate dependency download, project backend, or developer-funded AI service.
+- Run without a required companion executable, separate dependency download, developer-operated relay, or shared billable secret. Public non-billable client identifiers may be used.
 
 ## Prototype evidence
 
-The current implementation is a research prototype with a separate local companion. It demonstrates a subset of these capabilities using offline fixtures; it is not the intended release architecture. Account, provider rights, platform, and distribution qualification remain open. See [provider research](providers/README.md), [test evidence](testing/README.md), and [progress](PROGRESS.md) for actual support and remaining work.
+Source-only engine integrations now provide in-game UI, automatic consented JSON context and injectable provider sessions. Offline fixtures exercise those paths; they are not live account integrations. The earlier companion is separate research infrastructure. See [engine status](engines/expansion.md), [provider research](providers/README.md) and [progress](PROGRESS.md) for actual qualification.
 
 Voice, screenshots, and write-capable game tools are outside the first release.

@@ -1,6 +1,6 @@
 # Provider outreach drafts
 
-All drafts are unsent. Routes link to published provider instructions; support and community routes are not necessarily partnership channels. The owner must choose whether to submit them.
+All drafts are unsent. They describe the reusable multi-engine SDK in the [product brief](../PRODUCT.md). Routes link to published provider instructions; support and community routes are not necessarily partnership channels. The owner must choose whether to submit them.
 
 - [Anthropic / Claude](anthropic.md)
 - [Google / Gemini](gemini.md)

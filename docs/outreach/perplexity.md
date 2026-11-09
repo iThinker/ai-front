@@ -4,15 +4,13 @@
 
 **Route:** Email support@perplexity.ai, listed on the [official plan page](https://www.perplexity.ai/help-center/en/articles/11187416-which-perplexity-subscription-plan-is-right-for-you).
 
-**Subject:** Perplexity subscription access in a Unity game
+**Subject:** Player account access for a reusable game SDK
 
 Hello,
 
-Is there a supported or planned way for a Unity game to use a player’s existing Perplexity subscription, distinct from separately funded developer API credits? If partner access exists, please direct us to the appropriate team.
+Is there a supported or planned way to use a player’s Perplexity subscription? We are building a reusable, multi-engine plugin/SDK for independent developers to integrate into many publishers’ games. Players sign in to their own accounts, their eligible plans fund usage, and chat stays in the game. With explicit consent, the game automatically supplies read-only structured JSON context when chat opens.
 
-If this access is not available, would you offer subscription-backed OAuth or an SDK for this use?
-
-We want the player to authorize their own eligible account or subscription and consume their existing entitlement, with no developer inference bill or developer-operated backend. Does your offering support a public client with PKCE, a native Unity/mobile SDK, or embedded chat for this use? Can it accept a player-consented, read-only game context snapshot when chat opens? Please confirm platform restrictions, commercial redistribution rights, and any relevant terms or approval process.
+Can this be distributed commercially using native public-client authorization across platforms? A public, non-billable client ID is fine; no shared billable secret or developer-operated relay. Please share platform restrictions, approval or partnership requirements, or a path to enable this capability.
 
 Thank you,
 [Name / organization]

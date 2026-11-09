@@ -4,15 +4,13 @@
 
 **Route:** Support messenger: sign in and choose Get help, or use the Help Center messenger. Access and escalation depend on account plan. [Official instructions](https://support.claude.com/en/articles/9015913-how-to-get-support).
 
-**Subject:** Claude subscription access for a Unity game
+**Subject:** Player account access for a reusable game SDK
 
 Hello,
 
-We understand your current policy prohibits third-party apps from using Claude.ai plan credentials. Is there an approved partner program or planned exception for a commercially distributed Unity game and source plugin?
+Is an approved partner path or new capability available for Claude subscription access? Our reusable multi-engine SDK lets many independent developers add in-game chat to their games. Players sign in to their own accounts and their eligible plans fund usage. With explicit consent, games automatically supply read-only structured JSON context while chat is open.
 
-If this access is not available, would you offer subscription-backed OAuth or an SDK for this use?
-
-We want the player to authorize their own eligible account or subscription and consume their existing entitlement, with no developer inference bill or developer-operated backend. Does your offering support a public client with PKCE, a native Unity/mobile SDK, or embedded chat for this use? Can it accept a player-consented, read-only game context snapshot when chat opens? Please confirm platform restrictions, commercial redistribution rights, and any relevant terms or approval process.
+Can we distribute this commercially with native public-client authorization across platforms? A public, non-billable client ID is fine; no shared billable secret or developer-operated relay. Please share platform restrictions and approval requirements or a path to enable this capability.
 
 Thank you,
 [Name / organization]

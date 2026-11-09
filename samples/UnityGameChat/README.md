@@ -1,15 +1,7 @@
-# Unity Game Chat sample
+# Unity in-game chat sample
 
-Open this folder in Unity **6000.6.8f1** or a compatible Unity 6 editor. The [manifest](Packages/manifest.json) references the repository's local Game Chat package and enables its EditMode tests.
+Open this project in Unity 6000.6 or later and run the demo scene. The in-game panel uses an **offline fixture**, not a real AI provider. Advance the checkpoint and opt in to share the current JSON snapshot and guidance. No inference or sign-in occurs.
 
-Choose **GameObject → Game Chat → AI Chat Launcher**, enter Play mode, and click **AI Chat**. Start the local companion using the repository [instructions](../../README.md), then choose **Open companion**. Without the companion, use the explicit website fallback; it sends no game context.
+For an integration, add `InGameChatPanel`, inject an `IProviderSession`, and supply bounded JSON on `Chat.SnapshotRequested` (opening, review, and before consented sends) and when state changes while consent is active. Value-only updates retain consent; field/type or guidance changes require renewed consent. Consent defaults off; the panel passes context and guidance only after opt-in. A production provider session and its authorized personal-account flow must be supplied separately. No provider implementation or commercial entitlement is included.
 
-For runtime configuration and a state snapshot, import the package's **Minimal integration** sample through Package Manager and add `GameChatExample` to an empty GameObject instead of creating a separate launcher.
-
-Run the package's tests through **Window → General → Test Runner → EditMode**. This project contains no paid assets, provider credentials, model names, or live-inference tests.
-
-## Loopback smoke check
-
-With the companion running, Unity batch mode can call `-executeMethod CompanionSmokeCheck.Run` to verify that this project's HTTP settings permit the local bridge. The command exits with a nonzero code if the companion cannot be reached. This check makes no AI request.
-
-Open `Assets/Scenes/GameChatDemo.unity` and enter Play mode to try the configured provider chooser and advance its sample checkpoint. The demo shares no state with a provider without explicit companion consent. Offline builds can be created with `python3 scripts/qa_unity.py StandaloneOSX --backend Mono` or `python3 scripts/qa_unity.py WebGL` from the repository root. The WebGL build demonstrates compilation only; the local companion bridge is desktop-only.
+The older companion launcher remains a prototype and is not required for this sample.

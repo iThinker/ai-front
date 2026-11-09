@@ -1,5 +1,8 @@
 {
   "name": "IThinker.GameChat",
   "rootNamespace": "IThinker.GameChat",
-  "autoReferenced": true
+  "autoReferenced": true,
+  "references": [
+    "Unity.Newtonsoft.Json"
+  ]
 }
