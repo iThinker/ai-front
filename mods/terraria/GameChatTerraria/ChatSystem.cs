@@ -11,6 +11,7 @@ namespace GameChatTerraria;
 public sealed class ChatSystem : ModSystem
 {
     private UserInterface ui;
+    private UserInterface launcherUi;
     private ChatPanel panel;
     private bool open;
 
@@ -19,6 +20,10 @@ public sealed class ChatSystem : ModSystem
         panel = new ChatPanel();
         panel.Activate();
         ui = new UserInterface();
+        var launcher = new ChatLauncher(Toggle);
+        launcher.Activate();
+        launcherUi = new UserInterface();
+        launcherUi.SetState(launcher);
     }
 
     internal void Toggle()
@@ -40,21 +45,22 @@ public sealed class ChatSystem : ModSystem
     }
 
     public override void OnWorldUnload() => Close();
-    public override void Unload() { Close(); ui = null; panel = null; }
+    public override void Unload() { Close(); ui = null; launcherUi = null; panel = null; }
 
     public override void UpdateUI(GameTime gameTime)
     {
-        if (!open) return;
         if (Main.gameMenu || Main.netMode != NetmodeID.SinglePlayer) { Close(); return; }
-        ui.Update(gameTime);
+        launcherUi.Update(gameTime);
+        if (open) ui.Update(gameTime);
     }
 
     public override void ModifyInterfaceLayers(List<GameInterfaceLayer> layers)
     {
         int index = layers.FindIndex(layer => layer.Name == "Vanilla: Mouse Text");
-        if (index >= 0 && open)
+        if (index >= 0 && !Main.gameMenu && Main.netMode == NetmodeID.SinglePlayer)
             layers.Insert(index, new LegacyGameInterfaceLayer("Game Chat: panel", () => {
-                ui.Draw(Main.spriteBatch, new GameTime());
+                launcherUi.Draw(Main.spriteBatch, new GameTime());
+                if (open) ui.Draw(Main.spriteBatch, new GameTime());
                 return true;
             }, InterfaceScaleType.UI));
     }

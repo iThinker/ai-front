@@ -7,7 +7,8 @@ This user-requested desktop mode would use a player's installed official client 
 | [Claude Code](../providers/claude-code.md) | Structured streaming/sessions; explicit permission to host the unmodified binary under conditions | General game-chat and multi-publisher use, authentication requirements and tool/config isolation |
 | [Copilot CLI/SDK](../providers/copilot-cli.md) | Official SDK can use an installed CLI, user login, streaming and sessions | Commercial game rights, subscription/overage identity and tool policy |
 | [Codex](../providers/codex-cli.md) | JSONL execution and app-server conversation/interrupt protocol | App-server authentication has a commercial restriction; CLI invocation does not automatically bypass it |
-| [Gemini CLI](../providers/gemini-cli.md) | Structured headless output, resume and experimental ACP | Direct backend access using borrowed CLI OAuth is prohibited; game-hosted CLI permission needs confirmation |
+| [Antigravity and other free options](free-cli-options.md) | Personal-account CLI candidates with headless interfaces | Account funding, tool isolation and permission for game-hosted SDK use remain unresolved |
+| [Gemini CLI](../providers/gemini-cli.md) | Structured headless output, resume and experimental ACP | Individual free/Google AI plans moved to Antigravity in June 2026 |
 | [Qwen Code and others](other-cli-options.md) | Some personal-login/headless interfaces exist | Coding-client entitlement is not automatically general game-chat permission |
 
 ## Player flow

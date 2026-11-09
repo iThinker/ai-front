@@ -1,20 +1,12 @@
 # Codex CLI: optional desktop research
 
-Status: **research only; not qualified for distribution or enabled in the SDK**. This optional mode would let a player install and configure the official Codex CLI while the game displays the conversation and supplies explicitly consented JSON state. It is separate from the SDK's no-required-helper baseline and does not establish support on mobile, web or consoles. [Official install and platform instructions](https://learn.chatgpt.com/docs/codex/cli) cover macOS, Linux and Windows; platform and packaging behavior still require qualification.
+Status: **experimental .NET adapter, not qualified for distribution or production**. A player installs and signs into the official CLI; chat and approved JSON context stay in the game workflow. This desktop mode does not establish support on mobile, web or consoles. See [official installation instructions](https://learn.chatgpt.com/docs/codex/cli).
 
-## Interface capabilities
+## Interface and local checks
 
-[Codex app-server](https://learn.chatgpt.com/docs/app-server) is a documented local client protocol: launch `codex app-server --listen stdio://`, send newline-delimited JSON-RPC `initialize`/`initialized`, create or resume a thread, start a turn with chat and approved state, render `item/agentMessage/delta`, and use `turn/interrupt` for Stop. Check `turn/completed` status; preserve the thread ID for `thread/resume`. Model selection should use supported defaults or `model/list`, never a bundled model name; a catalog alone does not prove entitlement.
+`CodexSession` uses [non-interactive JSONL](https://learn.chatgpt.com/docs/non-interactive-mode), sends bounded messages, approved context and completed history on stdin, and renders the completed agent message in the game. Each request uses a new ephemeral process; Stop kills it. The adapter does not select a model. It checks CLI capability and recognizes the CLI's ChatGPT login status before every request, rejects API-key and unknown modes, strips API-key environment variables and sets `forced_login_method=chatgpt`. The [configuration reference](https://learn.chatgpt.com/docs/config-file/config-reference) describes this login restriction. No credentials are copied or read by the SDK. Login status does not prove plan eligibility or exact funding.
 
-For comparison, [non-interactive mode](https://learn.chatgpt.com/docs/non-interactive-mode) documents `codex exec --json` JSONL events and `codex exec resume <SESSION_ID>`. These are illustrative commands, not executed tests. JSONL includes agent/tool events; incremental text streaming and cancellation semantics need verification for this mode. App-server is the more appropriate candidate for an embedded interactive UI.
-
-The local binary reported `codex-cli 0.163.0`; read-only version and help inspection confirmed `--json`, `resume`, `--ephemeral`, `--ignore-user-config`, and sandbox choices. No login, inference or account inspection was performed. CLI versions and available features may differ.
-
-## Security and funding gates
-
-[Authentication](https://learn.chatgpt.com/docs/auth) supports both ChatGPT subscription and usage-billed API keys. An eventual adapter must positively establish the permitted player plan mode before each request and fail closed on unknown, changed, API-key or other modes, with no API-billing fallback. Do not extract or copy CLI credentials. Whether a permitted integration can reliably establish that mode without prohibited authentication endpoints is unresolved.
-
-Read-only sandboxing is **not tool disablement**: Codex can still execute commands and read files. No supported complete tool-disable guarantee was established. Before implementation, establish enforceable isolation, no unapproved filesystem/network access, and protection against inherited project/user configuration, MCP servers, instructions and hooks. `--ignore-user-config` alone is not proof of isolation. Confirm retention and deletion of local threads and transcripts, context boundaries, revocation and cancellation behavior.
+The adapter ignores user configuration, starts in an empty temporary directory, requests a read-only sandbox, disables approvals, web search and selected tool, agent, plugin and hook features, and aborts on reported tool events. The CLI may run tools before reporting them; these controls do **not** establish complete effective isolation from managed policy, MCP, hooks, file reads or network activity. No live inference has been verified. Local offline fixtures and a read-only installed CLI check verify process handling and reported login only. A real player account test requires explicit owner authorization and must not be described as distribution approval.
 
 ## Distribution condition
 

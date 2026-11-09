@@ -20,11 +20,12 @@ internal sealed class ChatPanel : UIState
     private UITextPanel<string> messageField, pathField;
     private UIPanel panel;
     private string message = "", path = "", reply = "", focused = "";
-    private bool cli;
+    private string provider = "OFFLINE FIXTURE";
     private bool cliSelectionPending;
     private bool open;
     private bool previewVisible;
-    private Task<ClaudeReadiness> preflight;
+    private Task<(CliCapability Capability, bool? LoggedIn, string AuthMode)> preflight;
+    private string selectedProvider;
     private CancellationTokenSource preflightCancellation;
     private string selectedPath;
     private string selectionStatus = "";
@@ -48,10 +49,11 @@ internal sealed class ChatPanel : UIState
         Button("Review", 299, 310, 90, Review);
         Button("Share", 396, 310, 90, Share);
         Button("Revoke", 493, 310, 90, Revoke);
-        pathField = Button("Click to enter absolute Claude CLI path", 8, 355, 580, () => Focus("path"));
-        Button("Use CLI (experimental)", 8, 395, 235, UseCli);
-        Button("Use offline fixture", 250, 395, 195, UseFixture);
-        Button("Close", 452, 395, 136, () => Terraria.ModLoader.ModContent.GetInstance<ChatSystem>().Close());
+        pathField = Button("Click to enter absolute provider CLI path", 8, 355, 580, () => Focus("path"));
+        Button("Use Codex", 8, 395, 140, () => UseCli("Codex"));
+        Button("Use Claude", 155, 395, 140, () => UseCli("Claude"));
+        Button("Use fixture", 302, 395, 140, UseFixture);
+        Button("Close", 449, 395, 139, () => Terraria.ModLoader.ModContent.GetInstance<ChatSystem>().Close());
         Label("CLI sends chat and approved context externally; terms and billing unverified.", 8, 445, 0.62f);
     }
 
@@ -80,6 +82,7 @@ internal sealed class ChatPanel : UIState
     internal void Open()
     {
         chat.Open();
+        if (path.Length == 0) path = Terraria.ModLoader.ModContent.GetInstance<ClientConfig>().CodexExecutablePath ?? "";
         open = true; selectionStatus = cliSelectionPending ? "CLI unavailable" : "";
         reply = ""; focused = "";
         Notice("Review shows current health and mana JSON and guidance.");
@@ -117,14 +120,15 @@ internal sealed class ChatPanel : UIState
         if (chat.Send(message)) { message = ""; reply = ""; }
         else Notice(chat.IsBusy ? "A reply is already in progress." : "Enter a message and review any context error.");
     }
-    private void UseFixture() { CancelPreflight(); focused = ""; chat.Switch(new OfflineFixture()); chat.Open(); cli = false; cliSelectionPending = false; reply = ""; selectionStatus = ""; Notice("Review context before sharing."); }
-    private void UseCli()
+    private void UseFixture() { CancelPreflight(); focused = ""; chat.Switch(new OfflineFixture()); chat.Open(); provider = "OFFLINE FIXTURE"; cliSelectionPending = false; reply = ""; selectionStatus = ""; Notice("Review context before sharing."); }
+    private void UseCli(string choice)
     {
         focused = "";
         CancelPreflight();
         cliSelectionPending = true;
-        selectionStatus = "CLI unavailable";
-        chat.Switch(new OfflineFixture()); chat.Open(); cli = false; reply = "";
+        selectedProvider = choice;
+        selectionStatus = choice + " unavailable";
+        chat.Switch(new OfflineFixture()); chat.Open(); provider = "NO PROVIDER"; reply = "";
         if (!Path.IsPathFullyQualified(path) || !File.Exists(path)) { Notice("Enter an existing absolute CLI path."); return; }
         selectedPath = path;
         preflightCancellation = new CancellationTokenSource();
@@ -132,7 +136,14 @@ internal sealed class ChatPanel : UIState
         var chosen = selectedPath;
         Notice("Checking the selected CLI; context sharing is off.");
         selectionStatus = "Checking CLI...";
-        preflight = Task.Run(() => ClaudeReadinessCheck.CheckAsync(chosen, token));
+        preflight = Task.Run(async () => {
+            if (choice == "Codex") {
+                var result = await CodexReadinessCheck.CheckAsync(chosen, token);
+                return (result.Capability, result.LoggedIn, result.AuthMode);
+            }
+            var resultClaude = await ClaudeReadinessCheck.CheckAsync(chosen, token);
+            return (resultClaude.Capability, resultClaude.LoggedIn, resultClaude.AuthMode);
+        });
     }
 
     private void CancelPreflight()
@@ -150,25 +161,28 @@ internal sealed class ChatPanel : UIState
     private void PollPreflight()
     {
         if (preflight == null || !preflight.IsCompleted) return;
-        var result = preflight.IsCompletedSuccessfully ? preflight.Result : null;
+        var result = preflight.IsCompletedSuccessfully ? preflight.Result : default;
         var chosen = selectedPath;
         CancelPreflight();
         selectionStatus = "";
         if (!open) return;
-        if (result?.Capability.Status != "experimental_unverified") {
+        if (result.Capability?.Status != "experimental_unverified") {
             selectionStatus = "CLI unavailable";
-            Notice(result?.Capability.Status == "unsupported_cli" ? "CLI lacks required controls." : "CLI unavailable.");
+            Notice(result.Capability?.Status == "unsupported_cli" ? "CLI lacks required controls." : "CLI unavailable.");
             return;
         }
-        if (result.LoggedIn != true) {
+        if (result.LoggedIn != true || (selectedProvider == "Codex" && result.AuthMode != "chatgpt")) {
             selectionStatus = "CLI unavailable";
             Notice(result.LoggedIn == false
                 ? "CLI is logged out. Sign in separately, then select it again."
-                : "CLI login status unavailable. Check it separately, then select it again.");
+                : result.AuthMode == "api_key" && selectedProvider == "Codex"
+                    ? "Codex requires a ChatGPT login; API key mode is unavailable."
+                    : "CLI login status unavailable. Check it separately, then select it again.");
             return;
         }
-        chat.Switch(new ClaudeCodeSession(chosen, experimentalOptIn: true));
-        chat.Open(); cli = true; cliSelectionPending = false; reply = "";
+        if (selectedProvider == "Codex") chat.Switch(new CodexSession(chosen, experimentalOptIn: true));
+        else chat.Switch(new ClaudeCodeSession(chosen, experimentalOptIn: true));
+        chat.Open(); provider = "EXPERIMENTAL " + selectedProvider.ToUpperInvariant(); cliSelectionPending = false; reply = "";
         Notice("CLI " + result.Capability.Version + ": billing and safety unverified.\nReview context before sharing.");
     }
 
@@ -192,8 +206,8 @@ internal sealed class ChatPanel : UIState
             if (reply.Length > 240) reply = reply.Substring(reply.Length - 240);
         });
         messageField.SetText(message.Length == 0 ? "Click to type message" : Tail(message));
-        pathField.SetText(path.Length == 0 ? "Click to enter absolute Claude CLI path" : Tail(path));
-        status.SetText((cli ? "EXPERIMENTAL CLI" : "OFFLINE FIXTURE") + " | Context " + (chat.HasConsent ? "sharing on" : "sharing off") + (chat.IsBusy ? " | Replying" : "") + (string.IsNullOrEmpty(chat.LastError) ? "" : " | " + chat.LastError) + (string.IsNullOrEmpty(selectionStatus) ? "" : " | " + selectionStatus));
+        pathField.SetText(path.Length == 0 ? "Click to enter absolute provider CLI path" : Tail(path));
+        status.SetText(provider + " | Context " + (chat.HasConsent ? "sharing on" : "sharing off") + (chat.IsBusy ? " | Replying" : "") + (string.IsNullOrEmpty(chat.LastError) ? "" : " | " + chat.LastError) + (string.IsNullOrEmpty(selectionStatus) ? "" : " | " + selectionStatus));
         response.SetText(reply.Length == 0 ? "Reply appears here." : reply);
     }
 }

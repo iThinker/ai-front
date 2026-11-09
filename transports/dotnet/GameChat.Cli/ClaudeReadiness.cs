@@ -39,12 +39,12 @@ public static class ClaudeReadinessCheck
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeout.CancelAfter(TimeSpan.FromSeconds(5));
         timeout.Token.ThrowIfCancellationRequested();
-        using var process = ClaudeCodeSession.Start(executable, args);
-        using var kill = timeout.Token.Register(() => ClaudeCodeSession.Kill(process));
+        using var process = CliProcess.Start(executable, args);
+        using var kill = timeout.Token.Register(() => CliProcess.Kill(process));
         try
         {
             process.StandardInput.Close();
-            var stderr = ClaudeCodeSession.DrainAsync(process.StandardError, timeout.Token);
+            var stderr = CliProcess.DrainAsync(process.StandardError, timeout.Token);
             var output = new StringBuilder();
             var buffer = new char[4096];
             int count;
@@ -57,6 +57,6 @@ public static class ClaudeReadinessCheck
             await stderr;
             return (output.ToString(), process.ExitCode);
         }
-        finally { ClaudeCodeSession.Kill(process); }
+        finally { CliProcess.Kill(process); }
     }
 }

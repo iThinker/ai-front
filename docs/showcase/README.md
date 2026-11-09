@@ -5,7 +5,7 @@ These mods demonstrate the reusable SDK in existing games; they are not separate
 | Game | Implementation and verified result | Still required |
 | --- | --- | --- |
 | [Stardew Valley / SMAPI](../../mods/stardew-valley/README.md) | In-game menu, automatic approved JSON context and shared .NET controller. NuGet restore and project checks passed. | Installed game/SMAPI and `GamePath` to compile; then loading/UI/gameplay and account tests |
-| [Terraria / tModLoader](../../mods/terraria/README.md) | First owned-game target. Official-reference compile and packaging pass with zero warnings/errors; isolated server discovers the package. | Normal Steam client launch, actual mod loading/UI, lifecycle and live account tests |
+| [Terraria / tModLoader](../../mods/terraria/README.md) | First owned-game target. Compile/package pass with zero warnings/errors; Steam client log confirms mod loading. Visible chat button and Codex/Claude choices implemented. | Reproduce reported O failure, verify new button/configuration after reload, lifecycle and live account tests |
 | [Minecraft Java / Fabric](../../mods/minecraft/README.md) | Java 1.21.11 mod builds; controller/fake-process checks pass; packaged JAR verified. Private single-player only. | Owned matching game, Fabric Loader/API, UI/gameplay and live account tests |
 
 Installable development artifacts are local under `.local/showcase-artifacts/`. They contain this project's code, not game binaries. Do not treat a compiled package as a gameplay test or enable the CLI by default when distributing a test build.

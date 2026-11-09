@@ -1,1 +1,4 @@
 Mods.GameChatTerraria.Keybinds.ToggleChat.DisplayName: Toggle Game Chat
+Mods.GameChatTerraria.Configs.ClientConfig.DisplayName: Game Chat Client
+Mods.GameChatTerraria.Configs.ClientConfig.CodexExecutablePath.Label: Codex executable path
+Mods.GameChatTerraria.Configs.ClientConfig.CodexExecutablePath.Tooltip: Optional absolute path to the player-installed Codex CLI. Selecting Codex in chat still requires a readiness check.

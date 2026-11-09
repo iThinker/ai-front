@@ -60,9 +60,9 @@ public sealed class ClaudeCodeSession : IChatSession
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeout.CancelAfter(TimeSpan.FromSeconds(5));
-        using var process = Start(executable, new[] { argument });
-        using var kill = timeout.Token.Register(() => Kill(process));
-        var stderr = DrainAsync(process.StandardError, timeout.Token);
+        using var process = CliProcess.Start(executable, new[] { argument });
+        using var kill = timeout.Token.Register(() => CliProcess.Kill(process));
+        var stderr = CliProcess.DrainAsync(process.StandardError, timeout.Token);
         try
         {
             var output = new StringBuilder();
@@ -78,7 +78,7 @@ public sealed class ClaudeCodeSession : IChatSession
             if (process.ExitCode != 0) throw new InvalidOperationException();
             return output.ToString();
         }
-        finally { Kill(process); }
+        finally { CliProcess.Kill(process); }
     }
 
     public void Cancel(string requestId) { if (active.TryGetValue(requestId, out var source)) { try { source.Cancel(); } catch (ObjectDisposedException) { } } }
@@ -88,20 +88,10 @@ public sealed class ClaudeCodeSession : IChatSession
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(onEvent);
         if (!optedIn) { onEvent(new(requestId, "error", "Experimental CLI transport is not enabled.")); return; }
-        if (string.IsNullOrEmpty(requestId) || string.IsNullOrWhiteSpace(request.Message) || Encoding.UTF8.GetByteCount(request.Message) > 16384 || Encoding.UTF8.GetByteCount((request.ContextJson ?? "") + (request.Guidance ?? "")) > 16384)
-        { onEvent(new(requestId, "error", "Invalid or oversized request.")); return; }
-        try
-        {
-            if (request.ContextJson != null)
-                ShowcaseController.Scope(new ContextSnapshot(request.ContextJson, request.Guidance ?? ""));
-        }
-        catch (Exception ex) when (ex is JsonException or ArgumentException) { onEvent(new(requestId, "error", "Invalid context JSON.")); return; }
-        var history = request.History?.ToArray() ?? Array.Empty<ChatTurn>();
-        if (history.Length > 20 || history.Any(turn => turn == null || turn.User == null || turn.Assistant == null) ||
-            history.Sum(turn => (long)Encoding.UTF8.GetByteCount(turn.User) + Encoding.UTF8.GetByteCount(turn.Assistant)) > 65536 || HistorySize(history) > 65536)
-        { onEvent(new(requestId, "error", "Invalid or oversized history.")); return; }
-        using var source = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        source.CancelAfter(TimeSpan.FromSeconds(120));
+        var (payload, validationError) = CliProcess.BuildPayload(requestId, request);
+        if (validationError != null) { onEvent(new(requestId, "error", validationError)); return; }
+        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(120));
+        using var source = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, deadline.Token);
         if (!active.TryAdd(requestId, source)) { onEvent(new(requestId, "error", "Request already active.")); return; }
         Process? process = null;
         var terminal = false;
@@ -117,36 +107,35 @@ public sealed class ClaudeCodeSession : IChatSession
                 onEvent(new(requestId, "error", capability.Status == "unsupported_cli" ? "Installed CLI lacks required controls." : "CLI installation check failed."));
                 return;
             }
-            process = Start(executable, arguments);
-            using var kill = source.Token.Register(() => Kill(process));
-            var stderr = DrainAsync(process.StandardError, source.Token);
-            var payload = JsonSerializer.Serialize(new { message = request.Message, context_revision = request.ContextRevision, context = request.ContextJson == null ? (JsonElement?)null : JsonSerializer.Deserialize<JsonElement>(request.ContextJson), guidance = request.Guidance, history = history.Length == 0 ? null : WireHistory(history) }, new JsonSerializerOptions { DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull });
-            await process.StandardInput.WriteAsync(payload.AsMemory(), source.Token);
+            process = CliProcess.Start(executable, arguments);
+            using var kill = source.Token.Register(() => CliProcess.Kill(process));
+            var stderr = CliProcess.DrainAsync(process.StandardError, source.Token);
+            await process.StandardInput.WriteAsync(payload!.AsMemory(), source.Token);
             process.StandardInput.Close();
             while (true)
             {
-                var line = await ReadLineBoundedAsync(process.StandardOutput, 131072, source.Token);
+                var line = await CliProcess.ReadLineBoundedAsync(process.StandardOutput, 131072, source.Token);
                 if (line == null) break;
                 using var json = JsonDocument.Parse(line);
                 var root = json.RootElement;
-                var type = Get(root, "type");
+                var type = CliProcess.Get(root, "type");
                 if (type == "stream_event" && root.TryGetProperty("event", out var ev))
                 {
-                    if (ev.TryGetProperty("content_block", out var block) && Get(block, "type") == "tool_use") throw new InvalidOperationException();
-                    if (ev.TryGetProperty("delta", out var delta) && Get(delta, "type") == "text_delta")
+                    if (ev.TryGetProperty("content_block", out var block) && CliProcess.Get(block, "type") == "tool_use") throw new InvalidOperationException();
+                    if (ev.TryGetProperty("delta", out var delta) && CliProcess.Get(delta, "type") == "text_delta")
                     {
-                        var value = Get(delta, "text");
+                        var value = CliProcess.Get(delta, "text");
                         emitted += Encoding.UTF8.GetByteCount(value);
                         if (emitted > 65536) throw new InvalidOperationException();
                         source.Token.ThrowIfCancellationRequested();
                         onEvent(new(requestId, "delta", value));
                     }
                 }
-                if (type == "assistant" && root.TryGetProperty("message", out var message) && message.TryGetProperty("content", out var content) && content.ValueKind == JsonValueKind.Array && content.EnumerateArray().Any(x => Get(x, "type") == "tool_use")) throw new InvalidOperationException();
+                if (type == "assistant" && root.TryGetProperty("message", out var message) && message.TryGetProperty("content", out var content) && content.ValueKind == JsonValueKind.Array && content.EnumerateArray().Any(x => CliProcess.Get(x, "type") == "tool_use")) throw new InvalidOperationException();
                 if (type == "result")
                 {
-                    if (Get(root, "subtype") != "success" || (root.TryGetProperty("is_error", out var error) && error.ValueKind == JsonValueKind.True)) throw new InvalidOperationException();
-                    finalText = emitted == 0 ? Get(root, "result") : "";
+                    if (CliProcess.Get(root, "subtype") != "success" || (root.TryGetProperty("is_error", out var error) && error.ValueKind == JsonValueKind.True)) throw new InvalidOperationException();
+                    finalText = emitted == 0 ? CliProcess.Get(root, "result") : "";
                     if (Encoding.UTF8.GetByteCount(finalText) > 65536) throw new InvalidOperationException();
                     terminal = true;
                 }
@@ -157,24 +146,38 @@ public sealed class ClaudeCodeSession : IChatSession
             source.Token.ThrowIfCancellationRequested();
             onEvent(new(requestId, "completed", finalText));
         }
-        catch (OperationCanceledException) { onEvent(new(requestId, cancellationToken.IsCancellationRequested || source.IsCancellationRequested ? "cancelled" : "error")); }
+        catch (OperationCanceledException) { onEvent(deadline.IsCancellationRequested && !cancellationToken.IsCancellationRequested ? new(requestId, "error", "CLI request timed out.") : new(requestId, "cancelled")); }
         catch { onEvent(new(requestId, "error", "CLI request failed.")); }
-        finally { if (process != null) { Kill(process); process.Dispose(); } active.TryRemove(requestId, out _); }
+        finally { if (process != null) { CliProcess.Kill(process); process.Dispose(); } active.TryRemove(requestId, out _); }
     }
 
-    static object[] WireHistory(IEnumerable<ChatTurn> history) => history.Select(turn => (object)new { user = turn.User, assistant = turn.Assistant }).ToArray();
-    internal static int HistorySize(IEnumerable<ChatTurn> history) => JsonSerializer.SerializeToUtf8Bytes(WireHistory(history)).Length;
+}
 
-    internal static Process Start(string executable, IEnumerable<string> args)
+internal static class CliProcess
+{
+    internal static object[] WireHistory(IEnumerable<ChatTurn> history) => history.Select(turn => (object)new { user = turn.User, assistant = turn.Assistant }).ToArray();
+    internal static int HistorySize(IEnumerable<ChatTurn> history) => JsonSerializer.SerializeToUtf8Bytes(WireHistory(history)).Length;
+    internal static (string? Payload, string? Error) BuildPayload(string requestId, ChatRequest request)
     {
-        var info = new ProcessStartInfo(executable) { UseShellExecute = false, RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true, WorkingDirectory = Path.GetTempPath(), CreateNoWindow = true };
+        if (string.IsNullOrEmpty(requestId) || string.IsNullOrWhiteSpace(request.Message) || Encoding.UTF8.GetByteCount(request.Message) > 16384 || Encoding.UTF8.GetByteCount((request.ContextJson ?? "") + (request.Guidance ?? "")) > 16384)
+            return (null, "Invalid or oversized request.");
+        try { if (request.ContextJson != null) ShowcaseController.Scope(new ContextSnapshot(request.ContextJson, request.Guidance ?? "")); }
+        catch (Exception ex) when (ex is JsonException or ArgumentException) { return (null, "Invalid context JSON."); }
+        var history = request.History?.ToArray() ?? Array.Empty<ChatTurn>();
+        if (history.Length > 20 || history.Any(turn => turn == null || turn.User == null || turn.Assistant == null) || history.Sum(turn => (long)Encoding.UTF8.GetByteCount(turn.User) + Encoding.UTF8.GetByteCount(turn.Assistant)) > 65536 || HistorySize(history) > 65536)
+            return (null, "Invalid or oversized history.");
+        return (JsonSerializer.Serialize(new { message = request.Message, context_revision = request.ContextRevision, context = request.ContextJson == null ? (JsonElement?)null : JsonSerializer.Deserialize<JsonElement>(request.ContextJson), guidance = request.Guidance, history = history.Length == 0 ? null : WireHistory(history) }, new JsonSerializerOptions { DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull }), null);
+    }
+    internal static Process Start(string executable, IEnumerable<string> args, string? workingDirectory = null)
+    {
+        var info = new ProcessStartInfo(executable) { UseShellExecute = false, RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true, WorkingDirectory = workingDirectory ?? Path.GetTempPath(), CreateNoWindow = true };
         foreach (var arg in args) info.ArgumentList.Add(arg);
         var inherited = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "PATH", "HOME", "USER", "LOGNAME", "TMPDIR", "TMP", "TEMP", "SYSTEMROOT", "WINDIR", "APPDATA", "LOCALAPPDATA", "USERPROFILE", "LANG", "LC_ALL" };
         foreach (var key in info.Environment.Keys.ToArray())
             if (!inherited.Contains(key)) info.Environment.Remove(key);
         return Process.Start(info) ?? throw new InvalidOperationException();
     }
-    static string Get(JsonElement value, string name) => value.ValueKind == JsonValueKind.Object && value.TryGetProperty(name, out var child) && child.ValueKind == JsonValueKind.String ? child.GetString() ?? "" : "";
+    internal static string Get(JsonElement value, string name) => value.ValueKind == JsonValueKind.Object && value.TryGetProperty(name, out var child) && child.ValueKind == JsonValueKind.String ? child.GetString() ?? "" : "";
     internal static void Kill(Process process) { try { if (!process.HasExited) process.Kill(true); } catch { } }
     internal static async Task DrainAsync(StreamReader reader, CancellationToken token) { var buffer = new char[4096]; while (await reader.ReadAsync(buffer, token) != 0) { } }
     internal static async Task<string?> ReadLineBoundedAsync(StreamReader reader, int limit, CancellationToken token)
@@ -196,14 +199,14 @@ public static class CodexCompatibility
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             timeout.CancelAfter(TimeSpan.FromSeconds(5));
             timeout.Token.ThrowIfCancellationRequested();
-            using var process = ClaudeCodeSession.Start(executable, new[] { "--version" });
-            using var kill = timeout.Token.Register(() => ClaudeCodeSession.Kill(process));
+            using var process = CliProcess.Start(executable, new[] { "--version" });
+            using var kill = timeout.Token.Register(() => CliProcess.Kill(process));
             try
             {
                 process.StandardInput.Close();
-                var stderr = ClaudeCodeSession.DrainAsync(process.StandardError, timeout.Token);
-                var first = await ClaudeCodeSession.ReadLineBoundedAsync(process.StandardOutput, 1024, timeout.Token) ?? "";
-                var stdout = ClaudeCodeSession.DrainAsync(process.StandardOutput, timeout.Token);
+                var stderr = CliProcess.DrainAsync(process.StandardError, timeout.Token);
+                var first = await CliProcess.ReadLineBoundedAsync(process.StandardOutput, 1024, timeout.Token) ?? "";
+                var stdout = CliProcess.DrainAsync(process.StandardOutput, timeout.Token);
                 await process.WaitForExitAsync(timeout.Token);
                 await Task.WhenAll(stdout, stderr);
                 var match = System.Text.RegularExpressions.Regex.Match(first, @"^codex-cli (\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)\s*$");
@@ -211,7 +214,7 @@ public static class CodexCompatibility
                     ? new(true, match.Groups[1].Value, "unverified_tool_isolation")
                     : new(false, "", "unavailable");
             }
-            finally { ClaudeCodeSession.Kill(process); }
+            finally { CliProcess.Kill(process); }
         }
         catch { return new(false, "", "unavailable"); }
     }

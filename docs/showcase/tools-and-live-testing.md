@@ -1,24 +1,17 @@
 # Tools and live testing
 
-The first end-to-end target is the owner's installed Steam copy of Terraria. Development tools, official tModLoader references and an inspected Claude Code binary are available locally. No live inference request has been sent. The product remains a reusable multi-engine SDK; this game supplies the first runtime acceptance test.
+The first end-to-end target is the owner's Steam Terraria/tModLoader installation with Codex. The tModLoader client log confirms that the earlier mod loaded in the isolated profile; it does not verify its controls. The installed Codex CLI reports a ChatGPT login. The owner has no Claude subscription, so Claude is optional and is not the setup path. No live inference request has been sent. The product remains a reusable multi-engine SDK.
 
 ## Owner setup
 
-1. Install the free [tModLoader Steam app](https://store.steampowered.com/app/1281930/tModLoader/) alongside Terraria, and keep Steam signed in. Terraria is installed on this machine; tModLoader's Steam installation was not found. Use the [Terraria guide](../../mods/terraria/README.md) to stage the development mod in an isolated test profile and launch it. A direct downloaded-client attempt stopped at Steam authentication before mod loading; a dedicated-server start does not exercise this client-only mod.
-2. **Claude Desktop and Claude Code have separate login state.** The read-only CLI check reported logged out. There is no hosted backend to deploy: the mod starts the player-selected official CLI locally. Sign in from a terminal:
+1. Restart **tModLoader through Steam**, using its existing launch option `-tmlsavedirectory "/Users/romant/Documents/Work/game_chat_plugin/.local/terraria-smoke"`. The rebuilt mod is already staged in that profile. Launching vanilla Terraria will not load it. Reloading/restarting is necessary after replacing a mod file.
+2. Enter a single-player world. Click the **AI Chat** button near the lower-left corner, or use **O**. Neither opens in the main menu or multiplayer. If the button is absent, check Workshop → Manage Mods for Game Chat Terraria Showcase and verify the active profile. The hotkey is editable under Controls → Keybindings → Toggle Game Chat.
+3. Test the **offline fixture** first: message entry, reply, Stop, Clear, Review/Share/Revoke and close/reopen. The button is a new fallback for the reported O failure; its runtime behavior has not yet been visually verified.
+4. Choose **Use Codex**. The installed CLI path is prefilled in the isolated profile's client mod settings; other machines can set their own absolute path under this mod's configuration. No credentials are stored in these settings. There is no hosted backend: the mod launches the selected official CLI locally. The diagnostic recognizes this machine's ChatGPT login; missing/unknown/API-key login modes block Codex sends.
+5. When ready to use your account allowance, send `Reply with exactly GAMECHAT_OK.` with sharing off. Then Review → Share and ask `What are my current and maximum health and mana? Use only the attached state.` Confirm the reply matches the preview. Change an in-game value, send again, revoke, and verify the [manual checklist](manual-testing.md). Automated live tests require explicit owner authorization; the diagnostics program's `codex --live` option sends two synthetic requests and is never enabled by default.
 
-   ```sh
-   cd /Users/romant/Documents/Work/game_chat_plugin
-   .local/tools/claude-inspect/claude auth login
-   ```
+Computer Use currently fails with macOS ScreenCaptureKit error `-3811`, preventing automated Steam/menu/UI actions. Keep the display unlocked and allow the session host's Screen & System Audio Recording and Accessibility permissions to enable that testing. Headless checks and log inspection remain possible. Do not grant any provider account access to the SDK itself.
 
-   Use your personal Claude subscription account. This is a local inspected binary, not a system-wide installation. Its official checksum and macOS signature were verified. The SDK does not run login or read/copy its credential storage. Readiness checks ask the CLI for status and retain only a login boolean and whitelisted auth mode. Check the provider's account and usage settings before enabling live inference.
-3. First load the mod in a fresh private test world using **offline fixture mode**. Check UI, context review/revocation, cancellation, resizing and close/reopen. Avoid valuable saves for initial validation.
-4. In the chat panel, enter `/Users/romant/Documents/Work/game_chat_plugin/.local/tools/claude-inspect/claude` as the executable path and select the experimental CLI. Missing or unknown login state leaves Send disabled with guidance. Sign in outside the game and reselect to check again. Do not select Claude Desktop's app bundle.
-5. Only when ready to use your account's allowance, send `Reply with exactly GAMECHAT_OK.` with sharing off. Then Review → Share and ask `What are my current and maximum health and mana? Use only the attached state.` Confirm the reply matches the preview. Change an in-game value, send again, revoke, and verify the [manual checklist](manual-testing.md). The player initiates live requests; automated live tests need explicit owner authorization.
-
-Computer Use currently reports missing permissions, preventing automated Steam/menu/UI actions. Headless checks and log inspection remain possible. Enable computer control if you want the agent to operate the local game; otherwise use the manual steps above. Do not grant any provider account access to the SDK itself.
-
-Codex is present and has a read-only compatibility diagnostic. It is not enabled as a chat backend because the complete effective tool/managed-policy boundary remains unverified; this is a qualification gap, not a claim that the CLI cannot chat. Gemini and other clients do not need to be installed for the first showcase.
+Claude is an optional experimental choice for players with an eligible Claude Code account; Claude Desktop login alone does not provide that entitlement. No Claude purchase is required for the Codex path. [Free CLI candidates](../research/free-cli-options.md) are researched separately; no additional provider installation is needed for this test.
 
 Version/help preflight checks advertised flags only. They do not prove actual player billing, absence of managed hooks, provider distribution rights or game compatibility. The SDK supplies no developer billing credential and will not silently switch to another provider.

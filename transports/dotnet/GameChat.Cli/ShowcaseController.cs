@@ -143,7 +143,7 @@ public sealed class ShowcaseController
             {
                 var turn = new ChatTurn(currentMessage, reply.ToString());
                 history.Enqueue(turn);
-                while (history.Count > 20 || ClaudeCodeSession.HistorySize(history) > 65536) history.Dequeue();
+                while (history.Count > 20 || CliProcess.HistorySize(history) > 65536) history.Dequeue();
             }
             if (e.Kind != "delta") { currentMessage = null; reply.Clear(); }
             if (e.Kind == "error") LastError = e.Text ?? "";
