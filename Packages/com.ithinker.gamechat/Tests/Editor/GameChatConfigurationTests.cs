@@ -66,8 +66,30 @@ namespace IThinker.GameChat.Tests
                 AllowedProviders = new[] { (GameChatProvider)99 }
             };
             Assert.Throws<ArgumentException>(() => GameChatPayload.Create(configuration, null));
+            configuration.AllowedProviders = new[] { GameChatProvider.Muse };
+            Assert.Throws<ArgumentException>(() => GameChatPayload.Create(configuration, null));
             configuration.AllowedProviders = new[] { GameChatProvider.Claude, GameChatProvider.Claude };
             Assert.Throws<ArgumentException>(() => GameChatPayload.Create(configuration, null));
+        }
+
+        [Test]
+        public void ProviderAllowlistSupportsWebsiteFallbacksAndRejectsExcludedProviders()
+        {
+            var providers = new[] { GameChatProvider.Gemini, GameChatProvider.Grok, GameChatProvider.DeepSeek };
+            var payload = GameChatPayload.Create(new GameChatConfiguration { AllowedProviders = providers }, null);
+            var decoded = JsonUtility.FromJson<DecodedPayload>(Encoding.UTF8.GetString(payload.Body));
+            Assert.That(decoded.allowedProviders, Is.EqualTo(new[] { "gemini", "grok", "deepseek" }));
+            var gameObject = new GameObject("Game Chat provider test");
+            try
+            {
+                var launcher = gameObject.AddComponent<GameChatLauncher>();
+                launcher.Configure(new GameChatConfiguration { AllowedProviders = providers });
+                launcher.OpenChat(GameChatProvider.Grok);
+                Assert.That(launcher.SelectedProvider, Is.EqualTo(GameChatProvider.Grok));
+                Assert.Throws<ArgumentException>(() => launcher.OpenChat(GameChatProvider.ChatGpt));
+                Assert.Throws<ArgumentException>(() => launcher.OpenChat(GameChatProvider.Muse));
+            }
+            finally { UnityEngine.Object.DestroyImmediate(gameObject); }
         }
 
         [TestCase(float.NaN)]

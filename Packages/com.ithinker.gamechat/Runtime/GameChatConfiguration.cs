@@ -6,7 +6,11 @@ namespace IThinker.GameChat
     public enum GameChatProvider
     {
         ChatGpt,
-        Claude
+        Claude,
+        Gemini,
+        Grok,
+        DeepSeek,
+        Muse
     }
 
     /// <summary>The screen anchor for the launcher's default UI.</summary>

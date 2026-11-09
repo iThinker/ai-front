@@ -2,7 +2,7 @@
 
 A Unity 6 **desktop development preview**. The package adds an in-game launcher for a separate local companion. The companion owns chat UI and provider login. The launcher never receives chat messages, provider account identifiers, or provider tokens. There is no hosted Game Chat backend.
 
-ChatGPT account integration requires eligible provider access. Claude is currently an explicit link to its official website; it does not receive game context. A website launch is not integrated chat.
+ChatGPT account integration requires eligible provider access. Claude, Gemini, Grok and DeepSeek currently use official-website fallbacks; they do not receive game context. Muse is unavailable pending provider clarification. A website launch is not integrated chat.
 
 ## Install and launch
 
@@ -41,7 +41,7 @@ Implement `IGameStateProvider.CaptureSnapshot()` to return an `IReadOnlyDictiona
 
 `OpenChat()` opens the selected provider; `OpenChat(GameChatProvider)` selects an allowed provider and requests the companion window. Unsupported platforms show an unavailable message. `Show()` and `Hide()` control the provider chooser. `SelectedProvider`, `IsVisible`, and `Status` are read-only presentation properties. Disabling the component cancels outstanding requests and attempts to revoke its local game session.
 
-Limits: game ID and display name 128 characters; guidance 16,384; locale 35; one or two unique providers; at most 32 state entries; state keys 64 and values 2,048 characters; complete encoded request 64 KiB. Game ID, display name, locale, and state keys must not be blank. Dimensions must be finite, width 280–4,096 and height 260–4,096 pixels; the launcher clamps rendering to the screen. C# character limits count UTF-16 code units.
+Limits: game ID and display name 128 characters; guidance 16,384; locale 35; one to five unique available providers; at most 32 state entries; state keys 64 and values 2,048 characters; complete encoded request 64 KiB. Game ID, display name, locale, and state keys must not be blank. Dimensions must be finite, width 280–4,096 and height 260–4,096 pixels; the launcher clamps rendering to the screen. C# character limits count UTF-16 code units.
 
 Import **Minimal integration** from this package's Samples tab for a concrete state provider.
 

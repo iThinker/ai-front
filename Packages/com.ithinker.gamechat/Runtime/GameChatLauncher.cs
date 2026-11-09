@@ -216,8 +216,8 @@ namespace IThinker.GameChat
                 if (GUILayout.Button(label)) SelectedProvider = provider;
             }
             GUILayout.EndHorizontal();
-            if (SelectedProvider == GameChatProvider.Claude)
-                GUILayout.Label("Claude supports official-website access only in this preview.", bodyStyle);
+            if (SelectedProvider != GameChatProvider.ChatGpt)
+                GUILayout.Label("This provider supports official-website access only in this preview.", bodyStyle);
             GUILayout.Space(8);
             GUILayout.Label(Status, bodyStyle);
             var previousEnabled = GUI.enabled;
@@ -232,9 +232,14 @@ namespace IThinker.GameChat
             }
             GUI.enabled = previousEnabled;
             GUILayout.Space(8);
-            GUILayout.Label("Website fallback: uses your browser account. Game guidance and state are not transferred.", bodyStyle);
-            if (GUILayout.Button("Open official " + GameChatPayload.ProviderName(SelectedProvider) + " website"))
-                Application.OpenURL(GameChatPayload.Website(SelectedProvider));
+            GUILayout.Label("Website fallback uses your browser account. Game guidance and state are not transferred.", bodyStyle);
+            if (SelectedProvider == GameChatProvider.ChatGpt || SelectedProvider == GameChatProvider.Claude)
+            {
+                if (GUILayout.Button("Open official " + GameChatPayload.ProviderName(SelectedProvider) + " website"))
+                    Application.OpenURL(GameChatPayload.Website(SelectedProvider));
+            }
+            else
+                GUILayout.Label("Open the companion to choose the official website.", bodyStyle);
             GUILayout.Label("Never paste account tokens or API keys into the game.", bodyStyle);
             GUILayout.EndScrollView();
             GUILayout.EndArea();

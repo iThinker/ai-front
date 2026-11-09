@@ -5,7 +5,7 @@ Research checked 2026-11-08. Provider access and preview contracts can change; r
 | # | Requirement | Finding and implementation decision |
 | --- | --- | --- |
 | 1 | Unity first; other engines later | A UPM package talks to a versioned local bridge. Future Godot/Unreal adapters can reuse that public contract. Start with Unity 6 desktop. |
-| 2 | ChatGPT and Claude, gamer can switch | Both appear in the chooser. ChatGPT has an eligible local-app API path; Claude is explicitly an external-site fallback. This is not two equivalent embedded integrations. |
+| 2 | ChatGPT and Claude, gamer can switch | Shared provider interface and chooser. ChatGPT has an eligible local-app API path; Claude has optional player-approved context access from Claude Desktop through local MCP plus website fallback. These are distinct modes. See individual provider guides. |
 | 3 | Gamer personal accounts | ChatGPT plan usage now has a documented public-client OAuth flow. Paid game distribution needs confirmation. Claude.ai login inside third-party products is prohibited by current Anthropic guidance. No developer-key mode in v1. |
 | 4 | Conversation hidden from game by default | Default chat UI lives outside Unity. The bridge has no messages/accounts read API. A future custom game UI must explicitly disclose that the game receives conversation text. |
 | 5 | Auth tokens stay enclosed | No provider credentials cross the Unity public API. Tokens are memory-only in the development companion. Absolute secrecy from hostile software sharing the user's OS identity is not achievable with an ordinary plugin/process. |
@@ -13,7 +13,7 @@ Research checked 2026-11-08. Provider access and preview contracts can change; r
 | 7 | Every Unity OS/platform | An eventual compatibility goal, not a credible first-release guarantee. Use platform adapters, capability reporting and unavailable states. Desktop qualification first; mobile, Web, consoles and XR have distinct UI/auth constraints. |
 | 8 | Official APIs/SDKs; no hosted backend | Use the official OpenAI Python SDK and documented OAuth endpoints in a local companion. Browser fallback uses official provider sites. The loopback server is a local process, not a hosted message relay. |
 | 9 | No embedded model/settings names | The ChatGPT account model catalog supplies IDs and labels. Require selection from discovery; preserve server order, send no guessed tuning settings. If discovery fails, disable send and retry. API versions/auth constants still require maintenance. |
-| 10 | MCP or game-state access | Start with a bounded, read-only snapshot interface. Hosted MCP is unsupported on this ChatGPT route. A cloud connector generally cannot reach a player's loopback endpoint. Later add a local authenticated tool adapter, not a public tunnel by default. |
+| 10 | MCP or game-state access | Bounded read-only snapshots and an optional scoped Claude Desktop MCP connector are implemented. Hosted MCP is unsupported on the ChatGPT plan route. Cloud connectors generally cannot reach player loopback; no public tunnel is enabled. |
 | 11 | Developer base guidance | Runtime text sent as provider instructions only after context consent; state stays a separate data item. Guidance is not confidential, and cannot guarantee model behavior or spoiler avoidance. |
 | 12 | Runtime provider/UI/locale config | Runtime allowlist, launcher size/placement, locale, display name, guidance and snapshots. Companion uses a responsive browser window. OS window placement and full translations are separate work; locale metadata alone is not localization. |
 
@@ -33,7 +33,7 @@ Research checked 2026-11-08. Provider access and preview contracts can change; r
 
 Consent with a current context preview; no default transcript persistence; logout and clear chat; no automatic request replay after quota/network failures; separate histories per game/provider; bounded input and output; actionable auth/quota errors; readable keyboard-accessible UI; fail closed when a platform or provider capability is missing.
 
-Production additions after feasibility: cancel/stop generation, controller and screen-reader testing, native overlay, OS credential vault, explicit account switching, installer/update channel, stronger local pairing, age/store-policy handling, localization, and state query tools. No real-time voice, write-capable tools, screenshot capture, or multiplayer omniscience in the first scope.
+Streaming/Stop, the optional OS vault and scoped state queries are now implemented and automatically tested. Remaining qualification includes controller/screen-reader/IME behavior, localization, installation/update, account switching, and platform/store constraints. No real-time voice, write-capable tools, screenshot capture, or multiplayer omniscience in the first scope.
 
 ## Distribution choices
 

@@ -14,6 +14,6 @@ indent_size = 2
 [*.md]
 trim_trailing_whitespace = false
 
-[*.{asset,meta}]
+[*.{asset,meta,unity}]
 trim_trailing_whitespace = false
 

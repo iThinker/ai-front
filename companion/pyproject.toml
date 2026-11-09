@@ -7,10 +7,14 @@ name = "game-chat-companion"
 version = "0.1.0"
 description = "Local, isolated chat companion for game engine integrations"
 requires-python = ">=3.9"
-dependencies = ["openai>=2,<3", "PyJWT[crypto]>=2.10,<3"]
+dependencies = ["openai>=2,<3", "PyJWT[crypto]>=2.10,<3", "keyring>=25,<26"]
+
+[project.optional-dependencies]
+claude-desktop = ["mcp>=2,<3"]
 
 [project.scripts]
 game-chat-companion = "game_chat_companion.__main__:main"
+game-chat-claude-context = "game_chat_companion.claude_mcp:main"
 
 [tool.setuptools.packages.find]
 where = ["."]

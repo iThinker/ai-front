@@ -32,8 +32,8 @@ namespace IThinker.GameChat
             ValidateDimension(source.Height, 260, nameof(source.Height));
 
             var providers = source.AllowedProviders;
-            if (providers == null || providers.Length == 0 || providers.Length > 2)
-                throw new ArgumentException("Choose one or two supported providers.", nameof(source));
+            if (providers == null || providers.Length == 0 || providers.Length > 5)
+                throw new ArgumentException("Choose one to five available providers.", nameof(source));
             var seen = new HashSet<GameChatProvider>();
             foreach (var provider in providers)
             {
@@ -105,13 +105,17 @@ namespace IThinker.GameChat
             {
                 case GameChatProvider.ChatGpt: return "chatgpt";
                 case GameChatProvider.Claude: return "claude";
+                case GameChatProvider.Gemini: return "gemini";
+                case GameChatProvider.Grok: return "grok";
+                case GameChatProvider.DeepSeek: return "deepseek";
                 default: throw new ArgumentException("Unknown provider.", nameof(provider));
             }
         }
 
         internal static string ProviderName(GameChatProvider provider)
         {
-            return provider == GameChatProvider.ChatGpt ? "ChatGPT" : "Claude";
+            ProviderId(provider);
+            return provider == GameChatProvider.ChatGpt ? "ChatGPT" : provider.ToString();
         }
 
         internal static string Website(GameChatProvider provider)

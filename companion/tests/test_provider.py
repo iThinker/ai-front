@@ -4,6 +4,7 @@ from types import SimpleNamespace
 from unittest.mock import Mock
 
 from game_chat_companion.providers import ProviderError, ProviderManager
+from game_chat_companion.adapters.base import CancellationToken
 from game_chat_companion.oauth import RESOURCE
 
 
@@ -70,6 +71,62 @@ class ProviderTests(unittest.TestCase):
                     self.manager.send(self.messages, "future-choice")
                 self.assertEqual(error.exception.code, code)
                 self.assertNotIn("private", str(error.exception))
+
+    def test_stream_reports_deltas_only_until_success_or_failure(self):
+        self.stream([event("response.output_text.delta", delta="hello"), event("response.completed")])
+        self.assertEqual(list(self.manager.stream_reply(self.messages, "future-choice")),
+                         [{"type": "delta", "text": "hello"}, {"type": "completed"}])
+        self.stream([event("response.output_text.delta", delta="partial"), event("response.incomplete")])
+        response = self.manager.stream_reply(self.messages, "future-choice")
+        self.assertEqual(next(response), {"type": "delta", "text": "partial"})
+        with self.assertRaises(ProviderError) as error:
+            next(response)
+        self.assertEqual(error.exception.code, "response_incomplete")
+
+    def test_cancellation_before_and_during_stream_closes_it(self):
+        token = CancellationToken()
+        token.cancel()
+        with self.assertRaises(ProviderError) as error:
+            list(self.manager.stream_reply(self.messages, "future-choice", cancellation=token))
+        self.assertEqual(error.exception.code, "response_cancelled")
+        self.factory.assert_not_called()
+
+        class Stream:
+            def __init__(self):
+                self.closed = False
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                self.close()
+
+            def __iter__(self):
+                yield event("response.output_text.delta", delta="partial")
+                if self.closed:
+                    raise OSError("private network details")
+                yield event("response.completed")
+
+            def close(self):
+                self.closed = True
+
+        stream = Stream()
+        self.client.responses.create.return_value = stream
+        token = CancellationToken()
+        response = self.manager.stream_reply(self.messages, "future-choice", cancellation=token)
+        self.assertEqual(next(response)["text"], "partial")
+        token.cancel()
+        self.assertTrue(stream.closed)
+        with self.assertRaises(ProviderError) as error:
+            next(response)
+        self.assertEqual(error.exception.code, "response_cancelled")
+        self.assertNotIn("private", str(error.exception))
+
+    def test_response_limit_counts_utf8_bytes(self):
+        self.stream([event("response.output_text.delta", delta="é" * 65537)])
+        with self.assertRaises(ProviderError) as error:
+            list(self.manager.stream_reply(self.messages, "future-choice"))
+        self.assertEqual(error.exception.code, "response_too_large")
 
     def test_api_error_with_unstructured_body_is_sanitized_and_not_retried(self):
         exception = RuntimeError("private-token and conversation")

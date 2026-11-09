@@ -12,7 +12,7 @@
     <header>
       <p class="eyebrow">Game Chat · Desktop development preview</p>
       <h1 id="game-name">Your game companion</h1>
-      <p>Chat stays outside the game. Your account credentials and conversation are kept in this companion's memory.</p>
+      <p>Chat stays outside the game. Conversation history stays in this companion’s memory.</p>
     </header>
 
     <div id="error" role="alert" hidden></div>
@@ -24,12 +24,13 @@
         <select id="provider"></select>
         <p id="provider-status"></p>
         <div class="actions">
-          <button id="login" type="button" data-oai-siwc-button hidden>Continue with ChatGPT</button>
+          <button id="login" type="button" hidden>Continue with ChatGPT</button>
           <a id="authorize" target="_blank" rel="noopener noreferrer" hidden>Complete sign-in with ChatGPT</a>
           <button id="logout" type="button" hidden>Sign out and clear chats</button>
           <button id="website" type="button">Open official website</button>
-          <a id="usage" href="https://chatgpt.com/settings/usage" target="_blank" rel="noopener noreferrer" hidden>ChatGPT usage settings</a>
+          <a id="usage" target="_blank" rel="noopener noreferrer" hidden>Usage settings</a>
         </div>
+        <label id="remember-control" class="checkbox" hidden><input id="remember" type="checkbox"> Remember sign-in securely on this device</label>
         <div id="model-controls" hidden>
           <label for="model">Model from your account</label>
           <div class="actions">
@@ -52,6 +53,17 @@
         <p class="muted">Off by default. Review the preview before enabling. A changed snapshot or provider clears your choice. Existing replies may still contain previously shared context; clear chat to reset local history. Data already sent is subject to that provider's policies.</p>
       </section>
 
+      <section id="context-pairing" class="panel" aria-label="Local context connection" hidden>
+        <h2>Local context connection</h2>
+        <p>A local application requests read-only access. Match the code shown in that application and review the exact information below before approving. Access expires after two minutes and is revoked when the game context or chat is cleared.</p>
+        <label for="pairing">Request code</label>
+        <select id="pairing"></select>
+        <h3>Information to share</h3>
+        <pre id="pairing-preview"></pre>
+        <label class="checkbox"><input id="pairing-consent" type="checkbox"> I approve sharing this information with the application displaying this code</label>
+        <button id="approve-context" type="button">Approve this request</button>
+      </section>
+
       <section id="conversation" class="panel" aria-label="Conversation" hidden>
         <div class="actions conversation-heading">
           <h2>Conversation</h2>
@@ -64,6 +76,7 @@
           <textarea id="message" rows="3" maxlength="8192" placeholder="What would you like help with?" required></textarea>
           <div class="actions">
             <button id="send" type="submit">Send message</button>
+            <button id="stop" type="button" hidden>Stop</button>
             <span id="sending" role="status" hidden>Waiting for the provider…</span>
           </div>
         </form>

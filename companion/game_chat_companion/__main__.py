@@ -21,7 +21,7 @@ def main() -> int:
         print("Cannot bind the companion port. Stop the other companion or choose another --port.", file=sys.stderr)
         return 1
     print("Game Chat companion ready at %s. Open chat from the Unity launcher." % server.origin, flush=True)
-    print("Credentials and conversations are memory-only. Press Ctrl+C to stop.", flush=True)
+    print("Conversations stay in memory. Sign-in is saved only if you opt in. Press Ctrl+C to stop.", flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:

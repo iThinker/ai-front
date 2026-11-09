@@ -11,3 +11,5 @@ Run the package's tests through **Window → General → Test Runner → EditMod
 ## Loopback smoke check
 
 With the companion running, Unity batch mode can call `-executeMethod CompanionSmokeCheck.Run` to verify that this project's HTTP settings permit the local bridge. The command exits with a nonzero code if the companion cannot be reached. This check makes no AI request.
+
+Open `Assets/Scenes/GameChatDemo.unity` and enter Play mode to try the configured provider chooser and advance its sample checkpoint. The demo shares no state with a provider without explicit companion consent. Offline builds can be created with `python3 scripts/qa_unity.py StandaloneOSX --backend Mono` or `python3 scripts/qa_unity.py WebGL` from the repository root. The WebGL build demonstrates compilation only; the local companion bridge is desktop-only.

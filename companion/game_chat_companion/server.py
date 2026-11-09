@@ -11,14 +11,17 @@ from pathlib import Path
 from typing import Any, Callable, Dict, List
 from urllib.parse import parse_qs, urlencode, urlsplit
 
+from .adapters.base import CancellationToken, ProviderError
+
 
 MAX_BODY = 65536
 MAX_SESSIONS = 32
 MAX_HISTORY_MESSAGES = 40
 MAX_HISTORY_BYTES = 98304
 SESSION_LIFETIME = 8 * 60 * 60
-PROVIDERS = ("chatgpt", "claude")
-PROVIDER_SITES = {"chatgpt": "https://chatgpt.com/", "claude": "https://claude.ai/"}
+PAIRING_LIFETIME = 120
+MAX_PAIRINGS = 16
+PAIRING_ROUTE = re.compile(r"^/v1/context-pairings/([A-Za-z0-9_-]{32})/snapshot$")
 WEB_ROOT = Path(__file__).parent / "web"
 SESSION_ROUTE = re.compile(r"^/v1/(game-sessions|ui)/([A-Za-z0-9_-]{32})(?:/([a-z-]+))?$")
 
@@ -48,7 +51,7 @@ def bounded_string(value: Any, maximum: int, name: str, empty: bool = False) -> 
                 "%s contains invalid Unicode." % name)
 
 
-def validate_configuration(value: Any) -> Dict[str, Any]:
+def validate_configuration(value: Any, providers: set) -> Dict[str, Any]:
     fields(value, {"protocolVersion", "gameId", "displayName", "guidance",
                    "allowedProviders", "locale", "state"})
     require(type(value["protocolVersion"]) is int and value["protocolVersion"] == 1,
@@ -56,11 +59,11 @@ def validate_configuration(value: Any) -> Dict[str, Any]:
     for name, maximum, empty in (("gameId", 128, False), ("displayName", 128, False),
                                  ("guidance", 16384, True), ("locale", 35, False)):
         bounded_string(value[name], maximum, name, empty)
-    providers = value["allowedProviders"]
-    require(isinstance(providers, list) and 1 <= len(providers) <= len(PROVIDERS),
+    allowed = value["allowedProviders"]
+    require(isinstance(allowed, list) and 1 <= len(allowed) <= len(providers),
             "Select at least one supported provider.")
-    require(all(isinstance(item, str) and item in PROVIDERS for item in providers)
-            and len(set(providers)) == len(providers), "Provider allowlist is invalid.")
+    require(all(isinstance(item, str) and item in providers for item in allowed)
+            and len(set(allowed)) == len(allowed), "Provider allowlist is invalid.")
     state = value["state"]
     require(isinstance(state, dict) and len(state) <= 32, "Game state exceeds 32 entries.")
     for key, item in state.items():
@@ -86,7 +89,8 @@ class Session:
     generation: int = 0
     updated: float = field(default_factory=time.monotonic)
     last_open: float = float("-inf")
-    histories: Dict[str, List[dict]] = field(default_factory=lambda: {key: [] for key in PROVIDERS})
+    histories: Dict[str, List[dict]] = field(default_factory=dict)
+    job: Any = None
     sending: bool = False
     alive: bool = True
     lock: Any = field(default_factory=threading.RLock)
@@ -108,6 +112,7 @@ class CompanionServer(ThreadingHTTPServer):
         self.provider = provider
         self.browser_open = browser_open
         self.sessions: Dict[str, Session] = {}
+        self.pairings: Dict[str, dict] = {}
         self.sessions_lock = threading.RLock()
         super().__init__(address, Handler)
         self.origin = "http://127.0.0.1:%d" % self.server_port
@@ -122,7 +127,7 @@ class CompanionServer(ThreadingHTTPServer):
             if len(self.sessions) >= MAX_SESSIONS:
                 raise RequestError(429, "session_limit", "Close an existing game session and retry.")
             session_id = secrets.token_urlsafe(24)
-            session = Session(configuration)
+            session = Session(configuration, histories={key: [] for key in self.provider.status()})
             self.sessions[session_id] = session
             return session_id, session
 
@@ -133,14 +138,20 @@ class CompanionServer(ThreadingHTTPServer):
                 with session.lock:
                     session.alive = False
                     session.generation += 1
-                    session.histories = {key: [] for key in PROVIDERS}
+                    if session.job:
+                        session.job["token"].cancel()
+                        session.job = None
+                    session.histories = {key: [] for key in session.histories}
 
     def clear_histories(self) -> None:
         with self.sessions_lock:
             for session in self.sessions.values():
                 with session.lock:
                     session.generation += 1
-                    session.histories = {key: [] for key in PROVIDERS}
+                    if session.job:
+                        session.job["token"].cancel()
+                        session.job = None
+                    session.histories = {key: [] for key in session.histories}
 
     def server_close(self) -> None:
         with self.sessions_lock:
@@ -200,10 +211,20 @@ class Handler(BaseHTTPRequestHandler):
             if path.path == "/health" and self.command == "GET":
                 self.json_response({"protocolVersion": 1, "ready": True})
                 return
+            if path.path == "/providers" and self.command == "GET":
+                providers = self.server.provider.status()
+                self.json_response({"providers": [{key: item.get(key) for key in ("id", "label", "mode", "site")}
+                                                  for item in providers.values()]})
+                return
+            if path.path.startswith("/v1/context-pairings"):
+                if origin is not None or self.command != "POST":
+                    raise RequestError(403, "invalid_origin", "Context pairing requires a local client.")
+                self.pairing_request(path.path)
+                return
             if path.path.startswith("/v1/game-sessions") and origin is not None:
                 raise RequestError(403, "invalid_origin", "Browser requests cannot use the game bridge.")
             if path.path == "/v1/game-sessions" and self.command == "POST":
-                session_id, session = self.server.create_session(validate_configuration(self.read_json()))
+                session_id, session = self.server.create_session(validate_configuration(self.read_json(), set(self.server.provider.status())))
                 self.json_response({"sessionId": session_id, "updateToken": session.update_token}, 201)
                 return
             match = SESSION_ROUTE.fullmatch(path.path)
@@ -229,6 +250,46 @@ class Handler(BaseHTTPRequestHandler):
                 self.json_response({"error": {"code": "internal_error",
                                              "message": "The companion could not complete the request. Retry or restart it."}}, 500)
 
+    def pairing_request(self, path):
+        data = self.read_json()
+        with self.server.sessions_lock:
+            now = time.monotonic()
+            for pairing_id, pairing in list(self.server.pairings.items()):
+                if pairing["expires"] <= now:
+                    del self.server.pairings[pairing_id]
+            if path == "/v1/context-pairings":
+                fields(data, {"provider"})
+                require(isinstance(data["provider"], str) and data["provider"] in self.server.provider.status(), "Unknown provider.")
+                if len(self.server.pairings) >= MAX_PAIRINGS:
+                    raise RequestError(429, "pairing_limit", "Too many pairing requests. Try again shortly.")
+                pairing_id = secrets.token_urlsafe(24)
+                token = secrets.token_urlsafe(32)
+                self.server.pairings[pairing_id] = {"provider": data["provider"], "token": token,
+                    "expires": now + PAIRING_LIFETIME, "session": None, "code": "%08d" % secrets.randbelow(100000000)}
+                self.json_response({"pairingId": pairing_id, "token": token, "code": self.server.pairings[pairing_id]["code"]}, 201)
+                return
+            match = PAIRING_ROUTE.fullmatch(path)
+            if not match:
+                raise RequestError(404, "not_found", "The requested route does not exist.")
+            fields(data, set())
+            pairing = self.server.pairings.get(match.group(1))
+            authorization = self.headers.get_all("Authorization", [])
+            if not pairing or len(authorization) != 1 or not hmac.compare_digest(
+                    authorization[0].encode("utf-8"), ("Bearer " + pairing["token"]).encode("utf-8")):
+                raise RequestError(401, "pairing_expired", "The context grant is invalid or expired.")
+            session = pairing["session"]
+            if session is None:
+                raise RequestError(409, "pairing_pending", "Approve this request in the game companion after reviewing the context.")
+            with session.lock:
+                if (not session.alive or pairing["revision"] != session.revision
+                        or pairing["generation"] != session.generation
+                        or pairing["provider"] not in session.configuration["allowedProviders"]):
+                    del self.server.pairings[match.group(1)]
+                    raise RequestError(401, "pairing_expired", "The context grant is invalid or expired.")
+                config = session.configuration
+                self.json_response({"displayName": config["displayName"], "guidance": config["guidance"],
+                                    "state": config["state"], "revision": session.revision})
+
     def authorize_session(self, session_id: str, ui: bool) -> Session:
         with self.server.sessions_lock:
             session = self.server.sessions.get(session_id)
@@ -246,15 +307,18 @@ class Handler(BaseHTTPRequestHandler):
         if self.command == "DELETE" and action is None:
             self.server.remove_session(session_id)
         elif self.command == "PUT" and action is None:
-            configuration = validate_configuration(self.read_json())
+            configuration = validate_configuration(self.read_json(), set(self.server.provider.status()))
             with session.lock:
                 require(configuration["gameId"] == session.configuration["gameId"], "A session cannot change game identity.")
                 removed = set(session.configuration["allowedProviders"]) - set(configuration["allowedProviders"])
                 if removed:
                     session.generation += 1
+                    if session.job:
+                        session.job["token"].cancel()
+                        session.job = None
                 session.configuration = configuration
                 session.revision += 1
-                for provider in PROVIDERS:
+                for provider in session.histories:
                     if provider not in configuration["allowedProviders"]:
                         session.histories[provider] = []
         elif self.command == "POST" and action == "open":
@@ -277,7 +341,7 @@ class Handler(BaseHTTPRequestHandler):
     def allowed_provider(self, session: Session, provider: Any) -> None:
         if not session.alive:
             raise RequestError(401, "session_expired", "This game session has closed. Open chat from the game again.")
-        require(isinstance(provider, str) and provider in PROVIDERS, "Unknown provider.")
+        require(isinstance(provider, str) and provider in self.server.provider.status(), "Unknown provider.")
         if provider not in session.configuration["allowedProviders"]:
             raise RequestError(403, "provider_disabled", "This provider is no longer allowed by the game.")
 
@@ -289,24 +353,50 @@ class Handler(BaseHTTPRequestHandler):
                 result = {"configuration": session.configuration, "revision": session.revision,
                           "histories": {key: list(value) for key, value in session.histories.items()},
                           "sending": session.sending}
+            with self.server.sessions_lock:
+                now = time.monotonic()
+                result["pendingContext"] = [{"pairingId": key, "provider": pairing["provider"], "code": pairing["code"]}
+                    for key, pairing in self.server.pairings.items()
+                    if pairing["session"] is None and pairing["expires"] > now
+                    and pairing["provider"] in result["configuration"]["allowedProviders"]]
             result["providers"] = self.server.provider.status()
             self.json_response(result)
+        elif action == "approve-context":
+            fields(data, {"pairingId", "contextRevision"})
+            require(isinstance(data["pairingId"], str), "Pairing is invalid.")
+            with self.server.sessions_lock:
+                pairing = self.server.pairings.get(data["pairingId"])
+                if not pairing or pairing["expires"] <= time.monotonic() or pairing["session"] is not None:
+                    raise RequestError(409, "pairing_expired", "This pairing request expired or was already approved.")
+                with session.lock:
+                    self.allowed_provider(session, pairing["provider"])
+                    if type(data["contextRevision"]) is not int or data["contextRevision"] != session.revision:
+                        raise RequestError(409, "context_changed", "Game context changed. Review it and approve again.")
+                    pairing.update(session=session, revision=session.revision, generation=session.generation)
+            self.json_response({"ok": True})
         elif action == "login":
             fields(data, {"provider"})
             with session.lock:
                 self.allowed_provider(session, data["provider"])
-            require(data["provider"] == "chatgpt", "This provider does not support companion sign-in.")
-            self.json_response({"url": self.server.provider.begin_login()})
+            self.json_response({"url": self.server.provider.begin_login(data["provider"])})
         elif action == "models":
             fields(data, {"provider"})
             with session.lock:
                 self.allowed_provider(session, data["provider"])
-            require(data["provider"] == "chatgpt", "This provider does not support model discovery.")
-            self.json_response({"models": self.server.provider.list_models()})
+            self.json_response({"models": self.server.provider.list_models(data["provider"])})
+        elif action == "remember":
+            fields(data, {"provider", "enabled"})
+            require(type(data["enabled"]) is bool, "Remember-session choice must be a boolean.")
+            with session.lock:
+                self.allowed_provider(session, data["provider"])
+            self.json_response(self.server.provider.set_remember_session(data["enabled"], provider_id=data["provider"]))
         elif action == "logout":
-            fields(data, set())
-            result = self.server.provider.logout()
+            fields(data, set(), {"provider"})
+            provider = data.get("provider", "chatgpt")
+            with session.lock:
+                self.allowed_provider(session, provider)
             self.server.clear_histories()
+            result = self.server.provider.logout(provider)
             self.json_response(result)
         elif action == "clear":
             fields(data, {"provider"})
@@ -314,28 +404,52 @@ class Handler(BaseHTTPRequestHandler):
                 self.allowed_provider(session, data["provider"])
                 session.histories[data["provider"]] = []
                 session.generation += 1
+                if session.job:
+                    session.job["token"].cancel()
+                    session.job = None
             self.json_response({"ok": True})
         elif action == "website":
             fields(data, {"provider"})
             with session.lock:
                 self.allowed_provider(session, data["provider"])
-            opened = self.server.browser_open(PROVIDER_SITES[data["provider"]])
+            site = self.server.provider.status()[data["provider"]].get("site")
+            if not site:
+                raise RequestError(403, "website_unavailable", "The provider website is unavailable.")
+            opened = self.server.browser_open(site)
             if not opened:
                 raise RequestError(503, "browser_unavailable", "The provider website could not be opened.")
             self.json_response({"ok": True})
         elif action == "send":
             self.send_message(session, data)
+        elif action == "start":
+            self.start_message(session, data)
+        elif action == "poll":
+            fields(data, {"job"})
+            with session.lock:
+                job = session.job
+                if not job or data["job"] != job["id"]:
+                    raise RequestError(409, "response_cancelled", "The reply was stopped or cleared.")
+                result = {key: job[key] for key in ("text", "done", "error")}
+            self.json_response(result)
+        elif action == "stop":
+            fields(data, {"job"})
+            with session.lock:
+                job = session.job
+                if job and job["id"] == data["job"]:
+                    session.generation += 1
+                    job["token"].cancel()
+                    session.job = None
+            self.json_response({"ok": True})
         else:
             raise RequestError(404, "not_found", "The requested UI operation does not exist.")
 
-    def send_message(self, session: Session, data: dict) -> None:
+    def prepare_message(self, session: Session, data: dict):
         fields(data, {"provider", "message", "model", "shareContext"}, {"contextRevision"})
         bounded_string(data["message"], 8192, "Message")
         bounded_string(data["model"], 256, "Model")
         require(type(data["shareContext"]) is bool, "Context-sharing choice must be a boolean.")
         with session.lock:
             self.allowed_provider(session, data["provider"])
-            require(data["provider"] == "chatgpt", "Use the official website for this provider.")
             if session.sending:
                 raise RequestError(409, "send_in_progress", "Wait for the current reply before sending another message.")
             if data["shareContext"] and (type(data.get("contextRevision")) is not int
@@ -358,21 +472,72 @@ class Handler(BaseHTTPRequestHandler):
             messages.append(new_message)
             generation = session.generation
             session.sending = True
+        return history, new_message, messages, instructions, generation
+
+    def finish_message(self, session, data, history, new_message, generation, reply):
+        bounded_string(reply, MAX_HISTORY_BYTES, "Provider reply")
+        completed_history = history + [new_message, {"role": "assistant", "content": reply}]
+        if len(json.dumps(completed_history, ensure_ascii=False).encode("utf-8")) > MAX_HISTORY_BYTES:
+            raise RequestError(409, "history_full", "The reply exceeds the local conversation limit. Clear chat or ask for a shorter answer.")
+        with session.lock:
+            if not session.alive or session.generation != generation:
+                raise RequestError(409, "conversation_cleared", "The conversation was cleared while the provider was replying.")
+            self.allowed_provider(session, data["provider"])
+            session.histories[data["provider"]] = completed_history
+
+    def send_message(self, session, data):
+        history, new_message, messages, instructions, generation = self.prepare_message(session, data)
         try:
-            reply = self.server.provider.send(messages, data["model"], instructions=instructions)
-            bounded_string(reply, MAX_HISTORY_BYTES, "Provider reply")
-            completed_history = history + [new_message, {"role": "assistant", "content": reply}]
-            if len(json.dumps(completed_history, ensure_ascii=False).encode("utf-8")) > MAX_HISTORY_BYTES:
-                raise RequestError(409, "history_full", "The reply exceeds the local conversation limit. Clear chat or ask for a shorter answer.")
-            with session.lock:
-                if not session.alive or session.generation != generation:
-                    raise RequestError(409, "conversation_cleared", "The conversation was cleared while the provider was replying.")
-                self.allowed_provider(session, data["provider"])
-                session.histories[data["provider"]] = completed_history
+            reply = self.server.provider.send(messages, data["model"], instructions=instructions, provider_id=data["provider"])
+            self.finish_message(session, data, history, new_message, generation, reply)
             self.json_response({"reply": reply})
         finally:
             with session.lock:
                 session.sending = False
+
+    def start_message(self, session, data):
+        history, new_message, messages, instructions, generation = self.prepare_message(session, data)
+        job = {"id": secrets.token_urlsafe(24), "token": CancellationToken(), "text": "", "done": False, "error": None}
+        with session.lock:
+            if not session.alive or session.generation != generation:
+                session.sending = False
+                raise RequestError(409, "conversation_cleared", "The conversation was cleared before the reply started.")
+            session.job = job
+
+        def run():
+            try:
+                completed = False
+                for event in self.server.provider.stream_reply(messages, data["model"], instructions=instructions,
+                                                               provider_id=data["provider"], cancellation=job["token"]):
+                    with session.lock:
+                        if session.job is not job or session.generation != generation:
+                            return
+                        if event["type"] == "delta":
+                            job["text"] += event["text"]
+                            if len(job["text"].encode("utf-8")) > MAX_HISTORY_BYTES:
+                                raise RequestError(409, "history_full", "The reply exceeds the local conversation limit.")
+                        elif event["type"] == "completed":
+                            completed = True
+                if not completed:
+                    raise RequestError(502, "incomplete_response", "The provider did not complete the reply.")
+                with session.lock:
+                    if session.job is job:
+                        self.finish_message(session, data, history, new_message, generation, job["text"])
+                        job["done"] = True
+            except Exception as error:
+                with session.lock:
+                    if session.job is job:
+                        if isinstance(error, RequestError) or isinstance(error, ProviderError):
+                            job["error"] = {"code": error.code, "message": error.message}
+                        else:
+                            job["error"] = {"code": "provider_error", "message": "The provider could not complete the reply."}
+                        job["done"] = True
+            finally:
+                with session.lock:
+                    session.sending = False
+
+        threading.Thread(target=run, daemon=True).start()
+        self.json_response({"job": job["id"]})
 
     def auth_callback(self, query: str) -> None:
         require(len(query) <= 8192, "The authorization callback is too large.")
