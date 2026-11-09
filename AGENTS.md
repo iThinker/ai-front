@@ -10,3 +10,4 @@
 - Minimize token use: inspect focused diffs and relevant lines, summarize tool output, and reuse established interfaces and research.
 - Use Terra subagents for implementation and testing; keep the main session focused on planning, coordination, and review. Give agents compact handoffs and narrow file ownership instead of copying the full conversation.
 - Use offline provider fixtures by default. Live AI requests, paid services, and distribution licensing require explicit owner action.
+- The owner has authorized live Codex tests using their existing ChatGPT login. Do not ask again for these tests; use focused requests and no API-key fallback. This does not authorize purchases or live requests to other providers.

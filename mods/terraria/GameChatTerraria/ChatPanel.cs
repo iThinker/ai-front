@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using System.Text.Json;
 using GameChat.Cli;
 using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using Terraria.GameContent.UI.Elements;
 using Terraria.GameInput;
@@ -99,7 +100,7 @@ internal sealed class ChatPanel : UIState
 
     private void Notice(string text) { previewVisible = false; preview.SetText(text); }
 
-    private void Focus(string field) { focused = field; Main.clrInput(); }
+    private void Focus(string field) { focused = field; Main.clrInput(); PlayerInput.WritingText = true; }
     private void Blur() { if (focused.Length != 0) PlayerInput.WritingText = false; focused = ""; }
     private void Review()
     {
@@ -193,21 +194,31 @@ internal sealed class ChatPanel : UIState
         base.Update(gameTime);
         PollPreflight();
         if (panel.IsMouseHovering) Main.LocalPlayer.mouseInterface = true;
-        if (focused.Length != 0) {
-            PlayerInput.WritingText = true;
-            Main.instance.HandleIME();
-            string value = Main.GetInputText(focused == "message" ? message : path);
-            if (value.Length > 512) value = value.Substring(0, 512);
-            if (focused == "message") message = value; else path = value;
-        }
+        if (focused.Length != 0) PlayerInput.WritingText = true;
         chat.Drain(e => {
             if (e.Kind == "delta" || e.Kind == "completed") reply += e.Text;
             else if (e.Kind == "error") reply = e.Text;
             if (reply.Length > 240) reply = reply.Substring(reply.Length - 240);
         });
-        messageField.SetText(message.Length == 0 ? "Click to type message" : Tail(message));
-        pathField.SetText(path.Length == 0 ? "Click to enter absolute provider CLI path" : Tail(path));
         status.SetText(provider + " | Context " + (chat.HasConsent ? "sharing on" : "sharing off") + (chat.IsBusy ? " | Replying" : "") + (string.IsNullOrEmpty(chat.LastError) ? "" : " | " + chat.LastError) + (string.IsNullOrEmpty(selectionStatus) ? "" : " | " + selectionStatus));
         response.SetText(reply.Length == 0 ? "Reply appears here." : reply);
     }
+    protected override void DrawSelf(SpriteBatch spriteBatch)
+    {
+        if (focused.Length != 0) {
+            PlayerInput.WritingText = true;
+            Main.instance.HandleIME();
+            string value = Main.GetInputText(focused == "message" ? message : path);
+            if (value.Length > 512) {
+                int length = char.IsHighSurrogate(value[511]) && char.IsLowSurrogate(value[512]) ? 511 : 512;
+                value = value.Substring(0, length);
+            }
+            if (focused == "message") message = value; else path = value;
+            if (Main.inputTextEscape || Main.inputTextEnter) Blur();
+        }
+        messageField.SetText(message.Length == 0 && focused != "message" ? "Click to type message" : Tail(message) + (focused == "message" ? "|" : ""));
+        pathField.SetText(path.Length == 0 && focused != "path" ? "Click to enter absolute provider CLI path" : Tail(path) + (focused == "path" ? "|" : ""));
+        base.DrawSelf(spriteBatch);
+    }
+
 }
