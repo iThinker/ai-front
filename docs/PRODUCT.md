@@ -9,8 +9,8 @@ Current priority: player-installed official CLI access and real-game showcase mo
 1. The player opens chat from inside a game.
 2. They connect their own eligible AI provider account. Provider-approved authentication must return to the game; an external website or assistant app is not the chat experience we are building.
 3. They chat inside the game, using their own provider entitlement. Neither the SDK vendor nor the game developer funds inference.
-4. After the player enables context sharing, the game automatically supplies selected structured JSON state and developer guidance while chat is open. No screenshot, OCR or MCP server is required.
-5. They can switch supported providers, stop a reply, clear chat, disconnect and revoke context sharing.
+4. Game context is on by default. Opening chat prepares selected read-only game state and developer guidance; messages include fresh context automatically. Players do not review JSON, approve schemas or enable sharing. JSON remains an internal transport format; no screenshot, OCR or MCP server is required.
+5. They can switch supported providers, stop a reply, clear chat and disconnect. The chat focuses typing, shows when a reply is pending, and pauses single-player gameplay where the host supports it.
 
 ## Product boundaries
 
@@ -19,7 +19,7 @@ Current priority: player-installed official CLI access and real-game showcase mo
 - OAuth can issue a user credential internally. The decisive questions are whose entitlement it authorizes, who can incur charges, and whether the provider permits this distributed SDK use.
 - Prefer direct personal-provider integration. An intermediary or aggregator is not a default workaround; evaluate it separately, including whether it requires a new account or credits rather than the player's existing provider plan.
 - Provider documentation must cover SDK distribution across many unrelated publishers/games, native authentication, permitted UI, quota ownership and commercial use. One app's approval does not automatically cover every game embedding the SDK.
-- The game selects bounded, read-only JSON fields. Context sharing is explicit, updates are automatic within the approved scope, and closing/revoking chat stops updates. Scope expansion requires fresh consent. Screenshots are not the primary representation.
+- The game selects bounded, read-only state. Context is automatic in the default player flow; no sharing toggle or JSON review is required. Closing chat stops capture. Failed or invalid capture must not send stale state. A future context-disable feature is deferred. Screenshots are not the primary representation.
 - Tokens and transcripts are not exposed through the default game-facing API. Document the limits of in-process isolation; do not equate it with protection against a malicious host inspecting memory. A deliberate custom-UI mode must disclose transcript access.
 - Features stay provider-neutral. Provider-specific behavior, evidence and restrictions belong in separate adapter documentation. Engine-specific bindings share the same public behavior and data contract.
 - Model choices come from provider capabilities or supported defaults, not bundled model names. Missing entitlement or platform support produces an honest unavailable state, not a silent billable fallback.

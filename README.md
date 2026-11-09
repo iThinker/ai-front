@@ -2,7 +2,7 @@
 
 Game Chat is a reusable multi-engine plugin/SDK for independent game developers. Players use their own eligible AI accounts or subscriptions; game developers and the SDK vendor do not fund player requests. Provider access and distribution still need qualification. See the [product brief](docs/PRODUCT.md).
 
-Chat stays in the game and, with player consent, automatically includes selected structured JSON state. The current priority is a player-installed official CLI, without an SDK-operated relay or shared billable secret. Aggregators, direct account integration and local models remain alternatives; outreach is deferred.
+Chat stays in the game and automatically includes selected read-only game state, with no player-facing JSON review. The current priority is a player-installed official CLI, without an SDK-operated relay or shared billable secret. Aggregators, direct account integration and local models remain alternatives; outreach is deferred.
 
 **Current status:** engine bindings, shared experimental CLI transports and three [game showcases](docs/showcase/README.md) are implemented. Terraria and Minecraft development mods build; Stardew needs the game's reference assemblies. Four live Codex checks pass using the owner's ChatGPT login, including JSON context and conversation history. Terraria's client log confirms mod loading; its reported text-entry failure has a staged fix, but gameplay/input verification remains open. No showcase has been played by the agent. The earlier [companion](companion/README.md) is retained as research infrastructure. See [features](docs/FEATURES.md), [progress](docs/PROGRESS.md) and the [privacy boundary](SECURITY.md).
 

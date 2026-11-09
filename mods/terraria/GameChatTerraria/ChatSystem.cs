@@ -1,5 +1,8 @@
+using System;
 using System.Collections.Generic;
+using System.Reflection;
 using Microsoft.Xna.Framework;
+using MonoMod.RuntimeDetour;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
@@ -14,9 +17,13 @@ public sealed class ChatSystem : ModSystem
     private UserInterface launcherUi;
     private ChatPanel panel;
     private bool open;
+    private Hook pauseHook;
 
     public override void Load()
     {
+        var canPauseGame = typeof(Main).GetMethod("CanPauseGame", BindingFlags.NonPublic | BindingFlags.Static)
+            ?? throw new MissingMethodException(typeof(Main).FullName, "CanPauseGame");
+        pauseHook = new Hook(canPauseGame, (Func<Func<bool>, bool>)CanPauseGame);
         panel = new ChatPanel();
         panel.Activate();
         ui = new UserInterface();
@@ -27,6 +34,10 @@ public sealed class ChatSystem : ModSystem
     }
 
     internal bool IsOpen => open;
+    internal bool IsGamePaused => open && Main.gamePaused;
+
+    private bool CanPauseGame(Func<bool> original) =>
+        original() || (open && !Main.gameMenu && Main.netMode == NetmodeID.SinglePlayer);
 
     internal void Toggle()
     {
@@ -48,7 +59,7 @@ public sealed class ChatSystem : ModSystem
     }
 
     public override void OnWorldUnload() => Close();
-    public override void Unload() { Close(); ui = null; launcherUi = null; panel = null; }
+    public override void Unload() { Close(); pauseHook?.Dispose(); pauseHook = null; ui = null; launcherUi = null; panel = null; }
 
     public override void PostUpdateInput()
     {

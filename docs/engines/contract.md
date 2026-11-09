@@ -1,6 +1,12 @@
 # Engine integration contract
 
-This source-level contract is shared semantically across engines; it is not a binary ABI or provider implementation. The game provides a session and a minimal JSON object or array snapshot with optional guidance. No companion or game-developer inference key is required by this interface. A real provider must independently support the player's entitlement and approved client flow; none is included here.
+This source-level contract is shared semantically across engines; it is not a binary ABI or provider implementation. The game provides a session and a minimal JSON object or array snapshot with optional guidance. No companion or game-developer inference key is required by this interface. Provider adapters independently qualify player entitlement and client behavior.
+
+## Current player flow
+
+Context is automatic by default: capture locally on open and refresh before every send. A failed or invalid capture blocks that request; no stale snapshot or automatic retry is allowed. Opening does not initiate inference, and closing stops capture. Players do not review JSON or approve field schemas. Terraria uses the shared controller's automatic-context mode. Other source engine examples still implement the earlier explicit-sharing flow below and require UX alignment; this compatibility description is not the desired default experience.
+
+## Legacy explicit-sharing API
 
 - `is_available() -> bool`: whether the injected session can send now. The base session is unavailable.
 - `auth_state() -> string`: provider-defined status such as `unavailable`, `signed_out`, or `ready`; availability is separate. This boundary does not implement sign-in.

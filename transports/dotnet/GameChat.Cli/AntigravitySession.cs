@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.ComponentModel;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -27,13 +28,18 @@ public sealed class AntigravitySession : IChatSession
         {
             var (output, _, versionExit) = await CodexReadinessCheck.InspectAsync(executable, ["--version"], cancellationToken);
             var version = output.Trim();
-            if (versionExit != 0 || !Regex.IsMatch(version, @"^\d+\.\d+\.\d+$") || !Version.TryParse(version, out var parsed)) return new(false, "", "unavailable");
-            var (help, _, helpExit) = await CodexReadinessCheck.InspectAsync(executable, ["--help"], cancellationToken);
+            if (versionExit != 0 || !Regex.IsMatch(version, @"^\d+\.\d+\.\d+$") || !Version.TryParse(version, out var parsed)) return new(false, "", "invalid_cli_version");
+            var (help, helpError, helpExit) = await CodexReadinessCheck.InspectAsync(executable, ["--help"], cancellationToken);
+            if (helpExit != 0) return new(true, version, "cli_help_failed");
+            help += "\n" + helpError;
             string[] required = ["--input-format", "--output-format", "--disable-slash-commands", "--settings"];
-            var supported = parsed >= new Version(1, 5, 3) && helpExit == 0 && required.All(flag => Regex.IsMatch(help, Regex.Escape(flag) + @"(?![\w-])"));
+            var supported = parsed >= new Version(1, 5, 3) && required.All(flag => Regex.IsMatch(help, Regex.Escape(flag) + @"(?![\w-])"));
             return new(true, version, supported ? "experimental_unverified" : "unsupported_cli");
         }
-        catch { return new(false, "", "unavailable"); }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
+        catch (OperationCanceledException) { return new(false, "", "cli_timed_out"); }
+        catch (Win32Exception ex) when (ex.NativeErrorCode == 2) { return new(false, "", "cli_not_found"); }
+        catch { return new(false, "", "cli_start_failed"); }
     }
 
     public void Cancel(string requestId) { if (active.TryGetValue(requestId, out var source)) { try { source.Cancel(); } catch (ObjectDisposedException) { } } }

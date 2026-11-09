@@ -16,4 +16,6 @@ The empty-input startup exited successfully without revealing authentication sta
 
 Session settings request strict permissions and wildcard denies for file, URL, command and MCP actions, disable slash commands, set history size to zero and leave `modelProvider` empty. The CLI reported strict mode during empty-input initialization; neither deny enforcement nor provider-side funding has been verified. Tool events may occur after an action has already run, so rejecting them does not prevent execution. Global and plugin hooks can execute independently of session permissions and no disabling flag was identified. This experiment does not establish production isolation, account funding, or permission to distribute the SDK.
 
+On 2026-11-08, the configured local 1.5.3 CLI returned its version on stdout and its help on stderr. The capability check accepts help from either stream; a .NET 8.0.33 ARM64 preflight using the tModLoader runtime recognized the installed CLI without sending a prompt. The check returns sanitized status codes for missing executables, startup and help failures, timeouts, invalid versions and unsupported versions or flags; it does not expose CLI stderr.
+
 Run offline fixtures with `dotnet run --project transports/dotnet/TestsAntigravity`. They do not make provider requests.

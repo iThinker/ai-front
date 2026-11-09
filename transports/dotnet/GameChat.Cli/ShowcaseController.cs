@@ -10,6 +10,7 @@ public sealed record ContextSnapshot(string Json, string Guidance = "");
 public sealed class ShowcaseController
 {
     readonly Func<ContextSnapshot> capture;
+    readonly bool automaticContext;
     readonly object gate = new();
     readonly Queue<ChatEvent> pending = new();
     readonly Queue<ChatTurn> history = new();
@@ -23,8 +24,8 @@ public sealed class ShowcaseController
     bool terminalQueued;
     long nextId;
 
-    public ShowcaseController(IChatSession session, Func<ContextSnapshot> capture)
-    { this.session = session; this.capture = capture; }
+    public ShowcaseController(IChatSession session, Func<ContextSnapshot> capture, bool automaticContext = false)
+    { this.session = session; this.capture = capture; this.automaticContext = automaticContext; }
 
     public bool IsOpen { get; private set; }
     public bool HasConsent { get; private set; }
@@ -33,7 +34,7 @@ public sealed class ShowcaseController
     public long ContextRevision { get; private set; }
     public string LastError { get; private set; } = "";
 
-    public void Open() { IsOpen = true; LastError = ""; }
+    public void Open() { IsOpen = true; LastError = ""; if (automaticContext) { try { Preview(); } catch (InvalidOperationException) { } } }
     public void Close() { Stop(); IsOpen = false; Revoke(); Transcript = ""; history.Clear(); }
     public void Switch(IChatSession next) { Close(); session = next ?? throw new ArgumentNullException(nameof(next)); }
     public void Clear() { Stop(); Transcript = ""; LastError = ""; history.Clear(); }
@@ -85,11 +86,11 @@ public sealed class ShowcaseController
     {
         if (!IsOpen || IsBusy || string.IsNullOrWhiteSpace(message) || Encoding.UTF8.GetByteCount(message) > 16384) return false;
         ContextSnapshot? snapshot = null;
-        if (HasConsent)
+        if (automaticContext || HasConsent)
         {
             try { snapshot = Preview(); }
             catch { return false; }
-            if (!HasConsent) { LastError = "Context scope or guidance changed; review it again."; return false; }
+            if (!automaticContext && !HasConsent) { LastError = "Context scope or guidance changed; review it again."; return false; }
         }
         if (Encoding.UTF8.GetByteCount(Transcript) + Encoding.UTF8.GetByteCount(message) + 1 > 262144)
         { LastError = "Chat history limit reached."; return false; }

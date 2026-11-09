@@ -1,6 +1,6 @@
 # Execution plan
 
-The [product brief](PRODUCT.md) is authoritative: a reusable multi-engine SDK, in-game chat, automatic consented JSON context and no SDK-vendor/game-developer inference billing.
+The [product brief](PRODUCT.md) is authoritative: a reusable multi-engine SDK, in-game chat, automatic bounded game context without player-facing JSON reviews, and no SDK-vendor/game-developer inference billing.
 
 ## Current priorities
 
@@ -13,7 +13,7 @@ Outreach is deferred. Retain existing drafts; do not repeatedly ask the owner to
 
 ## First proof and distribution path
 
-1. **Terraria on the owner's Mac:** the owner reports Codex chat worked. Reload the staged UX update and check autofocus/Enter, scrollback, remembered context approval, provider switching and world exit. Computer control permissions are already enabled; the remaining automation limitation is synthesized input not reaching the SDL game. Use the manual checklist without repeating permission requests.
+1. **Terraria on the owner's Mac:** the owner reports Codex chat worked. Reload the simplified full-width chat and check automatic context, waiting feedback and pause/resume during real gameplay. An isolated pause-hook probe passes; it does not replace the world test. Permissions are already enabled; synthesized input still does not reach the SDL game. Do not repeat permission requests or restore JSON-review controls.
 2. **Player-funded connections:** five authorized synthetic Codex checks passed, including restored consent and useful gaming advice. Antigravity and Copilot now have experimental adapters, offline fixtures and owner test buttons; their live behavior remains unverified. Claude is secondary because the owner has no subscription. Confirm account/allowance in each provider's own UI; a successful reply alone does not establish funding or effective isolation.
 3. **Developer alpha:** fix the observed runtime findings, freeze one tested game/loader/client combination and produce an artifact with checksums and a verification record. Prepare a repository/download distribution after the owner selects licensing and provider distribution conditions are met. Do not label untested Windows/Linux builds as supported.
 4. **Reusable Unity integration:** keep Codex as the immediate desktop proof, then qualify Copilot's official SDK as the next adapter. It documents Free-tier usage and an experimental in-process native runtime; its .NET SDK targets .NET Standard 2.0, making a Unity compatibility test worthwhile. Reuse the same consent/session contract. Verify native loading, explicit player OAuth, absence of BYOK/ambient billing fallback, tool denial and platform support before enabling it. Antigravity and Kiro remain additional free CLI candidates. See [current evidence](research/free-cli-options.md).

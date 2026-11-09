@@ -6,7 +6,7 @@
 - Do not document code internals. Only public API shoudl be documented.
 - Save intermediate results often so that it is easy to pick up and continue work where it was left.
 - Resume from [docs/PROGRESS.md](docs/PROGRESS.md); do not repeat completed exploration or verification without a reason.
-- Read [docs/PRODUCT.md](docs/PRODUCT.md) before planning, implementation or outreach. Preserve the reusable multi-engine SDK scope, in-game chat, player-owned entitlement, automatic consented JSON context and zero vendor/developer inference liability. Do not narrow the product to one game, publisher, provider or engine.
+- Read [docs/PRODUCT.md](docs/PRODUCT.md) before planning, implementation or outreach. Preserve the reusable multi-engine SDK scope, in-game chat, player-owned entitlement, automatic bounded game context and zero vendor/developer inference liability. Context sharing is on by default in the player flow; do not reintroduce JSON reviews or approval gates. Do not narrow the product to one game, publisher, provider or engine.
 - Minimize token use: inspect focused diffs and relevant lines, summarize tool output, and reuse established interfaces and research.
 - Use Terra subagents for implementation and testing; keep the main session focused on planning, coordination, and review. Give agents compact handoffs and narrow file ownership instead of copying the full conversation.
 - Use offline provider fixtures by default. Live AI requests, paid services, and distribution licensing require explicit owner action.

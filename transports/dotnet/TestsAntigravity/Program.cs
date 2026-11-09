@@ -12,11 +12,12 @@ try
     var output = Path.Combine(dir, "output");
     var hang = Path.Combine(dir, "hang");
     var prelude = Path.Combine(dir, "prelude");
-    var fixture = "#!/bin/sh\ncase \"$1\" in\n--version) echo 1.5.3; exit;;\n--help) echo '--input-format --output-format --disable-slash-commands --settings'; exit;;\nesac\nprintf '%s\\n' \"$@\" > '" + argsPath + "'\n[ -z \"$OPENAI_API_KEY\" ] || exit 3\n[ -z \"$(ls -A .)\" ] || exit 4\n[ ! -f '" + prelude + "' ] || cat '" + prelude + "'\ncat > '" + capture + "'\n[ ! -f '" + hang + "' ] || sleep 30\ncat '" + output + "'\n";
+    var fixture = "#!/bin/sh\ncase \"$1\" in\n--version) echo 1.5.3; exit;;\n--help) echo '--input-format --output-format --disable-slash-commands --settings' >&2; exit;;\nesac\nprintf '%s\\n' \"$@\" > '" + argsPath + "'\n[ -z \"$OPENAI_API_KEY\" ] || exit 3\n[ -z \"$(ls -A .)\" ] || exit 4\n[ ! -f '" + prelude + "' ] || cat '" + prelude + "'\ncat > '" + capture + "'\n[ ! -f '" + hang + "' ] || sleep 30\ncat '" + output + "'\n";
     await File.WriteAllTextAsync(exe, fixture);
     File.SetUnixFileMode(exe, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
     var session = new AntigravitySession(exe, true);
-    Assert((await session.CheckAsync()).Status == "experimental_unverified", "capability");
+    Assert((await session.CheckAsync()).Status == "experimental_unverified", "capability with help on stderr");
+    Assert((await new AntigravitySession(Path.Combine(dir, "missing"), true).CheckAsync()).Status == "cli_not_found", "missing executable");
     var init = "{\"event\":\"init\",\"init\":{\"permission_mode\":\"strict\",\"tools\":[\"run_command\"]}}";
     var step1 = "{\"event\":\"step_update\",\"step_update\":{\"step_type\":\"agent_response\",\"state\":\"ACTIVE\",\"text_delta\":\"hel\"}}";
     var step2 = "{\"event\":\"step_update\",\"step_update\":{\"step_type\":\"agent_response\",\"state\":\"DONE\",\"text_delta\":\"lo\"}}";
