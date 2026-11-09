@@ -1,0 +1,15 @@
+# Personal account access research
+
+Checked 2026-11-08. Goal: in-game chat using a player's account or subscription, optional consented game context, no developer inference bill or own backend, and no mandatory companion executable. Findings are documentary, not live-account or distribution approval.
+
+| Candidate | Personal inference entitlement | In-game path and remaining gate |
+| --- | --- | --- |
+| [Poe](../providers/poe.md) | Existing Poe subscription points; OAuth creates a user-owned API key | Direct text API and app-owned UI appear plausible; OAuth issues the user credential automatically. Confirm commercial terms and Unity auth. |
+| [Puter](../providers/puter.md) | Puter allowance and user-funded usage, not underlying provider subscriptions | JavaScript text SDK; browser origin, native Unity integration, and commercial terms unverified. Third-party cloud. |
+| [Perplexity](../providers/perplexity.md) | Consumer subscription and developer API are separate | No documented subscription-backed delegated inference found. |
+| [Mistral](../providers/mistral.md) | API credits separate from subscriptions | No documented subscription-backed delegated inference found. |
+| [Consumer Copilot](../providers/copilot.md) | Consumer chat; work Copilot APIs have distinct requirements | No documented consumer delegated inference found. |
+| [ChatGPT](../providers/chatgpt.md), [Claude](../providers/claude.md), [Gemini](../providers/gemini.md), [Grok](../providers/grok.md), [DeepSeek](../providers/deepseek.md) | See existing provider research | Existing prototypes and website/desktop flows do not themselves establish this full target. |
+| [Muse](../providers/muse.md) | Unknown | Identify the product before researching its entitlement. |
+
+None of the candidates above is confirmed for commercial Unity distribution under every stated constraint. Player consent for inference does not automatically authorize disclosure of game context.

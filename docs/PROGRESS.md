@@ -1,6 +1,17 @@
 # Progress and handoff
 
-Updated: 2026-11-08. Target: Unity Asset Store publication. Engineering qualification has advanced beyond the first preview; publication remains blocked by architecture/provider decisions and manual account/device evidence.
+Updated: 2026-11-08. Target: Unity Asset Store publication. Latest direction: an in-game Unity plugin using player account entitlements, with no required companion executable, own backend or developer-funded inference.
+
+## Latest decisions and research
+
+- [Features](FEATURES.md) are now high-level and provider-neutral. Current runtime code remains a companion-based research prototype, not the intended release design.
+- [Architecture](research/in-game-architecture.md): the earlier executable restriction was caused by our chosen companion design. Replace it; do not keep developing mandatory helper installation. Game-pushed snapshots on chat open are the primary context route; MCP is optional, not required.
+- [Subscription research](research/subscription-access.md): Poe documents public-client OAuth and use of the player's subscription points, with no manual key entry or developer inference bill. Commercial Unity terms/native callbacks remain to confirm. OpenAI documents eligible plan usage, with commercial access restricted. Neither establishes a provider-hosted chat widget or every original privacy requirement.
+- [OS research](research/platform-assistants.md): Apple's on-device model is a plausible optional Unity-native path. A read-only Swift availability probe compiled and returned available on this Mac; no inference, settings change or download occurred. Android/Windows/browser options have narrower hardware/access conditions.
+- [Outreach drafts](outreach/README.md): nine concise requests with verified official contact routes, all unsent. Muse remains unidentified.
+- No developer-paid or manually configured API-key fallback is planned. An OAuth-issued credential charged to the player's existing entitlement is a different mechanism and remains a candidate.
+
+The evidence below describes the research prototype; it does not validate a new in-game implementation.
 
 ## Implemented
 
@@ -35,17 +46,18 @@ Fixed during review: unknown-provider validation bypass, stale vault restoration
 
 ## Release decisions and manual tests
 
-1. **Unity acceptance:** [current Asset Store rules prohibit executable dependencies](release/asset-store.md), including separate downloads. Obtain a written decision or approve a replacement architecture that preserves requirements. Moving the companion elsewhere is not a solution.
+1. **Release architecture:** implement the selected in-game design. The old companion's executable-dependency problem does not establish a blanket blocker for Unity plugins. Review the UI/privacy boundary and normal store requirements; do not pursue a required helper as the release route.
 2. **Provider access:** manually validate eligible ChatGPT sign-in/inference and Claude Desktop pairing. Confirm commercial distribution rights. Follow [account tests](testing/account-flows.md); automation must not use real credentials/AI allowances without owner action.
-3. **Scope clarification:** identify Muse and decide whether optional gamer-owned API keys are acceptable where consumer login is unavailable. Do not invent login flows or enable that billing mode by assumption.
+3. **Scope clarification:** identify Muse. Funding is now settled: player-entitled access without developer-funded inference or manual API-key setup. No invented consumer login flows.
 4. **Platforms:** Windows/Linux CI is prepared but not run; confirm included-minute/billing limits before manual dispatch. Android/iOS modules are absent. Mobile/Web/consoles need a compatible architecture, not only compilation. See [matrix](testing/platform-qualification.md).
 5. **Publication:** owner chooses license/distribution rights, publisher identity, signing/notarization and final upload. Review the [listing draft](release/listing-draft.md) and official validator results before submission.
 
-## Remaining engineering
+## Next work
 
-- Runtime UI localization, controller/IME/screen-reader and visual qualification for claimed platforms.
-- Clean-machine install/update/uninstall, signed artifacts and real-account restart/revocation checks.
-- Further direct provider modes only after authentication/billing decisions; native/mobile architecture only after the distribution/privacy tradeoff is agreed.
+1. Validate a native public-client design for Poe and request commercial/platform clarification; pursue OpenAI partner access in parallel. Owner handles account registration, outreach and live usage.
+2. Migrate the reusable snapshot, provider-interface and UI behavior into the intended Unity integration; do not describe the existing companion as already migrated. Preserve token/transcript restrictions in the public API and disclose limits of in-process isolation.
+3. Prototype an optional in-process Apple system-model bridge after reviewing platform packaging; use availability gating and no automatic downloads or cloud fallback.
+4. Qualify account callbacks, state sharing, credentials, localization, controller/IME/accessibility and target devices for the new implementation. Reuse prior evidence only where the tested component is unchanged.
 
 ## Continuing efficiently
 

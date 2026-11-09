@@ -1,6 +1,8 @@
 # Provider capability index
 
-Research checked 2026-11-08 against official documentation. “Unverified” means no suitable public authorization was established, not that one cannot exist. API options require a separately designed credential and billing flow; they are not implemented by this index. Website links open a separate service, not an integrated conversation.
+Research checked 2026-11-08 against official documentation. The product uses player entitlements, not developer-funded inference or manual API-key setup. “Unverified” means no suitable public authorization was established, not that one cannot exist. Developer API references explain differences; they are not proposed billing fallbacks. Website links are not integrated conversations.
+
+Start with the [subscription comparison](../research/subscription-access.md) and [OS-model research](../research/platform-assistants.md). [Poe](poe.md) is a new strong subscription-login candidate; [Puter](puter.md) is an adjacent user-funded service using its own allowance. Additional notes cover [Perplexity](perplexity.md), [Mistral](mistral.md) and [Copilot](copilot.md). Research does not imply those adapters are implemented. [Outreach drafts](../outreach/README.md) request missing access and clarify commercial use.
 
 | Provider | Consumer account integration | Developer API | Website fallback |
 | --- | --- | --- | --- |

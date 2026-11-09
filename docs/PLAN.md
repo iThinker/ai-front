@@ -2,6 +2,10 @@
 
 Status: implementation started, 2026-11-08. See [progress](PROGRESS.md) for verified results and the next task.
 
+## Current product direction
+
+The owner clarified that no standalone companion or extra executable is wanted. The [in-game architecture decision](research/in-game-architecture.md) supersedes the companion-based release direction below. Use player-entitled sign-in, push game snapshots when chat opens, and treat MCP as optional. Developer-billed inference and manual API-key fallbacks are outside scope. Investigate [subscription access](research/subscription-access.md) and [OS models](research/platform-assistants.md) before further runtime implementation; retain the tested companion as research infrastructure only.
+
 ## Production iteration
 
 The release target is Unity Asset Store publication. The initial desktop preview is a checkpoint, not completion. Current work is split into narrow Terra assignments:
@@ -11,7 +15,7 @@ The release target is Unity Asset Store publication. The initial desktop preview
 3. Release engineering: standalone development bundle, Unity demo/export tooling, actual platform builds, automated checks and explicit manual test cases.
 4. Lead: concise [features](FEATURES.md), provider/release decisions, evidence review, checkpointing and coordination.
 
-The [Asset Store architecture gate](release/asset-store.md) must be resolved before submission: current rules prohibit executable dependencies. Other work continues without assuming that a source-only export or a separate download bypasses that restriction. New provider modes follow their official contracts; unsupported personal-account access remains clearly unavailable.
+The companion-based iteration below records completed research work. Its [executable dependency problem](release/asset-store.md) does not apply inherently to the newly intended in-game design. New provider modes still need official entitlement, native-client and distribution support; unsupported personal-account access remains clearly unavailable.
 
 ## Product decisions
 

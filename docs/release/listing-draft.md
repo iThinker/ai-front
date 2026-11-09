@@ -1,6 +1,6 @@
 # Listing preparation
 
-Draft only. Do not submit until the [acceptance gates](asset-store.md) pass. No price, distribution license, publisher identity or supported-platform claim has been chosen automatically.
+Historical companion-based draft only. The [in-game architecture](../research/in-game-architecture.md) now supersedes this description; rewrite it around the verified in-game implementation before submission. No price, distribution license, publisher identity or supported-platform claim has been chosen automatically.
 
 **Working title:** Game Chat — Player AI Assistance
 
