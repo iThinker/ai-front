@@ -168,13 +168,14 @@ internal static class CliProcess
             return (null, "Invalid or oversized history.");
         return (JsonSerializer.Serialize(new { message = request.Message, context_revision = request.ContextRevision, context = request.ContextJson == null ? (JsonElement?)null : JsonSerializer.Deserialize<JsonElement>(request.ContextJson), guidance = request.Guidance, history = history.Length == 0 ? null : WireHistory(history) }, new JsonSerializerOptions { DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull }), null);
     }
-    internal static Process Start(string executable, IEnumerable<string> args, string? workingDirectory = null)
+    internal static Process Start(string executable, IEnumerable<string> args, string? workingDirectory = null, IReadOnlyDictionary<string, string>? environment = null)
     {
         var info = new ProcessStartInfo(executable) { UseShellExecute = false, RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true, WorkingDirectory = workingDirectory ?? Path.GetTempPath(), CreateNoWindow = true };
         foreach (var arg in args) info.ArgumentList.Add(arg);
         var inherited = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "PATH", "HOME", "USER", "LOGNAME", "TMPDIR", "TMP", "TEMP", "SYSTEMROOT", "WINDIR", "APPDATA", "LOCALAPPDATA", "USERPROFILE", "LANG", "LC_ALL" };
         foreach (var key in info.Environment.Keys.ToArray())
             if (!inherited.Contains(key)) info.Environment.Remove(key);
+        if (environment != null) foreach (var pair in environment) info.Environment[pair.Key] = pair.Value;
         return Process.Start(info) ?? throw new InvalidOperationException();
     }
     internal static string Get(JsonElement value, string name) => value.ValueKind == JsonValueKind.Object && value.TryGetProperty(name, out var child) && child.ValueKind == JsonValueKind.String ? child.GetString() ?? "" : "";

@@ -18,6 +18,10 @@ Run offline checks with `dotnet run --project transports/dotnet/Tests/Tests.cspr
 
 ## Shared game controller
 
+To remember a player's sharing approval, store `PreviewFingerprint` only after an explicit successful `Approve()`, bound to that game and provider. On a later open, call `Preview()` and then `RestoreConsent(savedFingerprint)`. Restoration succeeds only for the same field shapes and guidance; normal state values may change. Clear saved approval on mismatch, capture failure, scope revocation or the player's Revoke action. Closing still stops capture and active sharing; storing an approval is not permission to send automatically or share with another provider.
+
+The experimental `AntigravitySession` and `CopilotSession` also implement `IChatSession`. Their capability checks do not verify login. Their separate [Antigravity](../../docs/providers/antigravity-cli.md) and [Copilot](../../docs/providers/copilot-cli.md) guides describe client-managed retention, account setup and unverified behavior. Offline checks live in `TestsAntigravity`, `TestsCopilot` and `TestsConsent`; `TestsGamingLive` requires an explicit `--live` flag and owner authorization.
+
 `ShowcaseController` accepts an `IChatSession` and a game-thread `Func<ContextSnapshot>`. Call `Open()`, `Preview()`, show its JSON and guidance to the player, then call `Approve()` only after explicit consent. `Send(message)` automatically refreshes approved context; changes to field types, array structures or guidance revoke consent and abort the send. `Revoke()` stops automatic capture. Use `Drain(callback)` on the game thread to receive queued events. `Stop()`, `Clear()`, `Close()` and `Switch(session)` suppress stale output; `IsOpen`, `HasConsent`, `IsBusy`, `LastError` and `Transcript` support the UI. The host remains responsible for displaying the consent scope and clearing its own UI.
 
 The transport deliberately does not use `--bare`: the current CLI help says that mode skips OAuth and keychain reads. `--safe-mode` and `--restricted` retain ordinary authentication but cannot suppress every managed policy.

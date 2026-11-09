@@ -1,6 +1,6 @@
 # Antigravity CLI qualification
 
-Status: research only; no adapter or live request. On 2026-11-08, the installed macOS Antigravity app reported version 2.29.1 and a Google LLC code signature. The separate `agy` command was absent from PATH and its documented default installation location. The app login does not establish CLI authentication.
+Status: experimental .NET adapter and offline fixtures; no live request. On 2026-11-08, the installed macOS Antigravity app reported version 2.29.1 and a Google LLC code signature. The separate `agy` command was absent from PATH and its documented default installation location. The app login does not establish CLI authentication.
 
 [Google's setup instructions](https://antigravity.google/docs/getting-started?tab=cli) describe a separate CLI installation and initial interactive setup. The official installer was inspected and its macOS ARM64 1.5.3 archive downloaded to a local development directory; its SHA-512 matched the release manifest and the executable was signed by Google LLC. Shell setup was not run. [Headless mode](https://antigravity.google/docs/cli/headless/) documents newline-delimited JSON input and output and cached CLI credentials. No CLI login or inference was performed.
 
@@ -9,3 +9,11 @@ The documented headless client inherits execution and permission settings. [CLI 
 [Hooks](https://antigravity.google/docs/hooks?tab=cli) can run shell commands at session start and before model calls, and are loaded separately from global and plugin configuration. CLI help exposes no option to disable them, and the documentation says hooks in `settings.json` are not loaded. Therefore session permission overrides alone do not isolate inherited hooks. Rejecting tool events after emission would not prevent an already-executed action.
 
 The empty-input startup exited successfully without revealing authentication status; it did not submit a prompt. Help lists no dedicated authentication-status command. Google's [authentication documentation](https://antigravity.google/docs/install/) says local surfaces share sign-in, but actual CLI authentication and funding mode remain unverified. Interactive setup, if required, can be started by the owner with the locally installed `agy` executable from an empty trusted directory. Provider distribution rights also remain unqualified.
+
+## Experimental transport
+
+`AntigravitySession` requires an absolute player-selected executable and explicit experimental opt-in. Capability checks validate version and required flags, but do not establish login status or entitlement. The transport sends one bounded NDJSON user message via stdin, containing the player message, approved JSON context, guidance and bounded history. It uses a fresh temporary working directory, a sanitized environment, no hardcoded model or API key, and a 120-second deadline. It rejects tool events, malformed or unexpected events, unsuccessful results and nonzero exits with sanitized errors.
+
+Session settings request strict permissions and wildcard denies for file, URL, command and MCP actions, disable slash commands, set history size to zero and leave `modelProvider` empty. The CLI reported strict mode during empty-input initialization; neither deny enforcement nor provider-side funding has been verified. Tool events may occur after an action has already run, so rejecting them does not prevent execution. Global and plugin hooks can execute independently of session permissions and no disabling flag was identified. This experiment does not establish production isolation, account funding, or permission to distribute the SDK.
+
+Run offline fixtures with `dotnet run --project transports/dotnet/TestsAntigravity`. They do not make provider requests.

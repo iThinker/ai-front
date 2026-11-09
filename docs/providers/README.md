@@ -2,7 +2,20 @@
 
 Research checked 2026-11-08 against official documentation. The product uses player entitlements, not developer-funded inference or manual API-key setup. “Unverified” means no suitable public authorization was established, not that one cannot exist. Developer API references explain differences; they are not proposed billing fallbacks. Website links are not integrated conversations.
 
-Start with the [subscription comparison](../research/subscription-access.md) and [OS-model research](../research/platform-assistants.md). [Poe](poe.md) is a new strong subscription-login candidate; [Puter](puter.md) is an adjacent user-funded service using its own allowance. Additional notes cover [Perplexity](perplexity.md), [Mistral](mistral.md) and [Copilot](copilot.md). Research does not imply those adapters are implemented. [Outreach drafts](../outreach/README.md) request missing access and clarify commercial use.
+## Desktop adapters
+
+These experimental adapters share the .NET session contract. Capability checks do not establish production or distribution eligibility.
+
+| Provider | Documentation / adapter | Evidence |
+| --- | --- | --- |
+| Codex | [Guide](codex-cli.md) / [adapter](../../transports/dotnet/GameChat.Cli/CodexSession.cs) | Five live synthetic checks; owner reports Terraria chat worked |
+| Antigravity | [Guide](antigravity-cli.md) / [adapter](../../transports/dotnet/GameChat.Cli/AntigravitySession.cs) | Offline protocol/process checks; owner test button ready |
+| GitHub Copilot | [Guide](copilot-cli.md) / [adapter](../../transports/dotnet/GameChat.Cli/CopilotSession.cs) | Offline process checks; owner test button ready |
+| Claude Code | [Guide](claude-code.md) / [adapter](../../transports/dotnet/GameChat.Cli/ChatSession.cs) | Offline checks; secondary UI option because the owner has no subscription |
+
+## Other access research
+
+See the [subscription comparison](../research/subscription-access.md), [free CLI options](../research/free-cli-options.md) and [OS models](../research/platform-assistants.md). [Poe](poe.md), [Puter](puter.md), [Perplexity](perplexity.md), [Mistral](mistral.md) and [consumer Copilot](copilot.md) have separate notes. Research candidates are not working adapters. Outreach remains deferred.
 
 | Provider | Consumer account integration | Developer API | Website fallback |
 | --- | --- | --- | --- |
@@ -15,4 +28,4 @@ Start with the [subscription comparison](../research/subscription-access.md) and
 
 All production integrations need provider-specific terms, privacy, platform support, credential handling, consent, and distribution review. Closing a stream locally must not be represented as confirmed provider-side cancellation or a guarantee of no charge without provider evidence.
 
-Adapter implementations: [ChatGPT](../../companion/game_chat_companion/adapters/chatgpt/), [Claude](../../companion/game_chat_companion/adapters/claude/), [Gemini](../../companion/game_chat_companion/adapters/gemini/), [Grok](../../companion/game_chat_companion/adapters/grok/), [DeepSeek](../../companion/game_chat_companion/adapters/deepseek/), and [Muse](../../companion/game_chat_companion/adapters/muse/). Only ChatGPT has integrated inference.
+The [historical companion adapters](../../companion/game_chat_companion/adapters/) are retained as earlier research. They are not the required backend or the current in-game implementation.

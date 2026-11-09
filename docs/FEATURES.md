@@ -11,9 +11,21 @@ The intended product is a reusable multi-engine plugin/SDK for independent game 
 - Offer optional account persistence and accessible, localized controls on qualified platforms.
 - Use a supported player-owned client or provider connection without an SDK-operated relay or shared billable secret. The current desktop CLI path requires the player's official client. Public non-billable client identifiers may be used.
 
-## Prototype evidence
+## Current gaming showcase
 
-The [desktop-client transport](research/cli-access.md) is the current priority. Experimental .NET and Java implementations drive [game showcases](showcase/README.md); real provider/account and game-runtime qualification remain open.
+The Terraria showcase exercises these features of the reusable desktop SDK:
+
+- A focused composer, Enter to send, Escape to close, retained drafts and a scrollable conversation.
+- Remembered provider selection, optional setup controls, Stop and Clear.
+- Game context captured on open and refreshed before sending: game/version, health, mana, biome, time, gear and progression.
+- Remembered sharing approval per provider, exact JSON review and revocation. Expanded fields or changed guidance require new approval.
+- Suggested gaming questions and a spoiler preference. Context is partial; replies should not assume unlisted inventory.
+
+The world keeps running while chat is open. These UI changes compile but still need in-game acceptance testing. Live desktop-provider tests and the owner's report establish an initial working chat path, not full platform or release qualification.
+
+## Implementation evidence
+
+The [desktop-client transport](research/cli-access.md) is the current priority. Experimental .NET and Java implementations drive [game showcases](showcase/README.md). Separate provider adapters share a session contract; see [provider status](providers/README.md) for their different qualification levels.
 
 Source-only engine integrations now provide in-game UI, automatic consented JSON context and injectable provider sessions. Offline fixtures exercise those paths; they are not live account integrations. The earlier companion is separate research infrastructure. See [engine status](engines/expansion.md), [provider research](providers/README.md) and [progress](PROGRESS.md) for actual qualification.
 

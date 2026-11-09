@@ -1,0 +1,20 @@
+using GameChat.Cli;
+
+var json = "{\"health\":1,\"items\":[\"sword\"]}";
+var guidance = "Help";
+var controller = new ShowcaseController(new OfflineFixture(), () => new ContextSnapshot(json, guidance));
+controller.Open(); controller.Preview();
+var approved = controller.PreviewFingerprint!;
+if (!controller.Approve()) throw new Exception("Initial approval failed");
+controller.Close(); controller.Open();
+json = "{\"items\":[\"pickaxe\"],\"health\":2}";
+controller.Preview();
+if (!controller.RestoreConsent(approved)) throw new Exception("Equivalent scope did not restore");
+controller.Close(); controller.Open();
+json = "{\"health\":2,\"items\":[\"pickaxe\"],\"mana\":3}";
+controller.Preview();
+if (controller.RestoreConsent(approved)) throw new Exception("Expanded scope restored");
+json = "{\"health\":2,\"items\":[\"pickaxe\"]}"; guidance = "Changed";
+controller.Preview();
+if (controller.RestoreConsent(approved)) throw new Exception("Changed guidance restored");
+Console.WriteLine("Consent fingerprint checks passed.");

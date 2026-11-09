@@ -1,71 +1,51 @@
 # Progress and handoff
 
-Updated: 2026-11-08. Read [PRODUCT.md](PRODUCT.md) first. CLI-backed in-game chat and real-game showcases are the current priority; outreach is deferred. The product remains one reusable SDK for many publishers and engines.
+Updated 2026-11-08. Read [PRODUCT.md](PRODUCT.md) first. This remains a reusable multi-engine SDK with in-game chat, player-owned entitlement, consented JSON context and no vendor/developer inference billing. Desktop clients and showcases are the current path; outreach is deferred.
 
-## Current implementation
+## Current result
 
-- Unity now lives at `engines/unity/com.ithinker.gamechat`, with its sample at `engines/unity/example`. Package references, tools, docs and Git installation paths were updated; generated old caches were removed after checking for open files/user source.
-- Godot and Unreal remain under `engines/`. Their source-only UI/session/context foundations do not require the historical companion.
-- `transports/dotnet` targets .NET 6 for Stardew and .NET 8 for Terraria; matching the loader's framework removed packaging assembly-unification warnings. `transports/java` supplies the Minecraft binding. Both use bounded stdin/protocol data, process ownership/cancellation, sanitized environments and no developer credentials.
-- Claude Code is an explicit experimental transport; every request checks version/required flags. The inspected official 2.1.319 binary passed checksum and macOS signature verification. A read-only status check under the sanitized environment reported logged out; Claude Desktop is installed but its login does not establish CLI login. No credential storage was read/copied and no live inference ran.
-- `ClaudeReadinessCheck` and a local diagnostics command check capability then login status, retaining only a boolean and whitelisted auth mode. Unsupported executables skip auth inspection; malformed output, cancellation/deadline and environment stripping are covered by offline process fixtures. Readiness does not prove subscription funding or effective policy/tool isolation.
-- Codex has an experimental .NET `IChatSession` adapter and readiness check. Four authorized live synthetic requests passed using CLI 0.163.0 and its reported ChatGPT login: exact reply, JSON health/mana values, retained conversation history and automatically refreshed consented context. Evidence: `.local/test-results/codex-live.json`. Earlier 0.167.0-alpha.3.2 checks were a different inspected binary/version; use the actual version in each report.
-- Every Codex send requires recognized ChatGPT mode and forces that login method; API-key/unknown modes are rejected. Requests use stdin, an empty temporary working directory, ephemeral JSONL turns, read-only sandbox and disabled tool features. Live success does not establish provider-side funding accounting, complete tool/managed-policy isolation or commercial distribution permission.
-- The owner explicitly authorized as many Codex tests as needed; this permission persists and is now recorded in AGENTS.md. Do not ask again for Codex tests. Use focused requests and no API-key fallback. Other providers and purchases are not covered. The owner has no Claude subscription; Codex remains the active test path.
-- Controllers retain up to 20 completed text turns within 64 KiB of serialized history. Failed/stopped partials and raw context snapshots are excluded. Clear/close/provider changes erase history; prior assistant text can still reflect previously shared context until cleared.
-- Context is locally previewed, then automatically refreshed only for consented sends. Value changes retain approval without cancelling the current reply; scope/guidance changes revoke it. Invalid refresh aborts rather than using stale data. No screenshot capture or gameplay writes.
+The owner reports that Codex chat worked in Terraria. The latest staged mod adds a focused composer, scrollback, automatic approved context and Antigravity/Copilot test buttons. The latest UI changes still need in-game acceptance testing.
 
-## Showcase status
+- Primary choices: Codex, Antigravity, Copilot. Claude and the fixture are under Settings. Provider/path choices persist; selection and reopening never send an AI request automatically.
+- Enter sends; Escape closes; drafts survive closing. The installed game's Enter handler ignores WritingText, so the mod claims CurrentInputTextTakerOverride in PostUpdateInput and releases only its own claim. Player controls are suppressed while open. The world keeps running; the UI says so.
+- The bounded conversation supports scrollback and batched redraw. Quick questions cover next steps, gear and biome. A spoiler preference accompanies requests. Adaptive layout and accessibility still need runtime checks.
+- Local context is captured on open and refreshed before consented sends: game/version, health/mana, biome/depth, daytime/difficulty, held item, hotbar/equipment and progression. Guidance treats the state as partial. No player/world names, seed, chat or screenshots are captured.
+- Distributed sharing defaults are off. A complete scrollable preview precedes approval. Approved field-shape/guidance fingerprints persist per provider; scope changes, capture failure or revocation clear them. The owner's ignored profile explicitly starts on Codex with its current approved scope, following their request. Reopening checks a fresh snapshot before restoring approval.
 
-| Target | Verified | Not verified |
+## Evidence
+
+| Component | Verified | Remaining |
 | --- | --- | --- |
-| Stardew Valley / SMAPI | Source, manifest/project references and .NET 6 alignment; ModBuildConfig restore | Game assemblies absent: mod compilation, loading and gameplay/UI |
-| Terraria / tModLoader v2026.09.3.1 | Compile/package with zero warnings/errors; Steam client confirms earlier mod load; owner can open the panel; text capture moved to the draw phase following tModLoader's own input field | Owner reported typing failure. Fix staged; CUA captures menu through local wrapper but synthesized clicks/keys do not reach SDL controls. No world entered by the agent |
-| Minecraft Java 1.21.11 / Fabric | Gradle build, controller and fake-process checks, packaged JAR inventory | Gameplay/UI and LAN-transition behavior in an owned game |
-| Shared transports | Offline process/controller checks plus four live Codex synthetic requests for text, JSON, history and refreshed context | In-game provider UI, cancellation during inference, provider-side funding accounting, effective managed hooks/policy |
-| Moved Unity sample | 15 EditMode and 1 PlayMode tests; UPM resolution and source-package validation | New platform/account qualification |
-| Godot / Unreal | Earlier Godot 4.7.2 headless/rendered fixture checks; Unreal source checks | Unreal compilation/UHT/runtime: engine not installed |
+| Codex .NET adapter | CLI 0.163.0, reported ChatGPT login; five authorized synthetic live requests for text, JSON, history, refreshed state, restored consent and relevant Terraria advice | Latest in-game UX, live cancellation, provider-side funding accounting, effective managed tool/hooks isolation, other OSes |
+| Antigravity .NET adapter | Google-signed CLI 1.5.3; strict empty-input startup; offline NDJSON, cancellation, tool rejection, malformed output and pipe-pressure fixtures | Actual account/inference, inherited hooks and funding |
+| Copilot .NET adapter | Official CLI 1.0.107; capability check; offline stdin/context/history, stripped environment, empty provider registry, cancellation and pipe-pressure fixtures | Actual account/inference, provider-managed retention and effective tool filtering |
+| Shared controller | Core process/controller and consent fingerprint suites pass; .NET 6/8 builds pass | Further host/runtime qualification |
+| Terraria / tModLoader v2026.09.3.1 | Official compile/package: zero warnings/errors; embedded transport matches Release DLL; earlier client load and owner chat report | Latest focus, controls, scaling, scrolling, providers and consent persistence |
+| Minecraft Java 1.21.11 / Fabric | Earlier build, controller/fake-process checks and JAR inventory | Owned game/runtime and accounts |
+| Stardew Valley / SMAPI | Source/project setup and restore | Game assemblies, compile and runtime |
+| Unity / Godot / Unreal | Unity 6000.6.8f1: 15 EditMode + 1 PlayMode; Godot 4.7.2 fixture/headless/rendered checks; Unreal source checks only | New transports not engine-runtime-qualified; Unreal editor absent |
 
-Installable local development outputs:
+All .NET providers implement IChatSession and reuse validation/process helpers. Codex rejects API-key/unknown login modes. Antigravity/Copilot preflight checks capability, not authentication; their buttons are explicit experimental choices. No developer key is supplied. Their [separate documentation](providers/README.md) records limitations. No Antigravity or Copilot inference was performed by the agent.
 
-- `.local/showcase-artifacts/GameChatTerraria.tmod` — SHA-256 `9619ed55e9fd57405228e53d4a680e2236ae575f59abc7f5737baca412902f49`. The draw-phase input fix is staged in the isolated profile; previous package is backed up as `Mods/GameChatTerraria.tmod.before-typing-fix`. Build log: `.local/test-results/terraria-package.log`.
-- `.local/showcase-artifacts/GameChatMinecraft-1.21.11.jar` — SHA-256 `d95830aeaf67ae87d1962970b64a7db39935dbdb8304744c9e77932a73cc53ad`.
+Live Codex testing is explicitly authorized: **do not ask again**. Use focused requests without API-key fallback. Purchases, distribution licensing and other providers' live requests remain owner actions. The current request exposes the new providers so the owner can test them.
 
-These are development artifacts, not release-qualified mods. Minecraft report: `.local/test-results/minecraft-showcase.json`. Other logs/build evidence remain local. Earlier companion/engine evidence is retained in test documentation and Git history; it is not proof of these mods' gameplay behavior.
+## Local handoff
 
-## Review fixes and repository hygiene
+- Staged artifact: .local/showcase-artifacts/GameChatTerraria.tmod. SHA-256: 447160d41801f00494da580b6e8d28832ea4376ca47aeb5205b9d5b861fb1395.
+- Isolated profile: .local/terraria-smoke. Steam launch option: `-tmlsavedirectory "/Users/romant/Documents/Work/game_chat_plugin/.local/terraria-smoke"`. Previous mod/profile files were backed up; personal saves were untouched.
+- Rebuild/stage with mods/terraria/build-package.sh and prepare-isolated.sh. Evidence: .local/test-results/terraria-package.log. The [Terraria README](../mods/terraria/README.md) has the manual checklist.
+- Live evidence: .local/test-results/codex-live.json (four requests) and codex-gaming-live.json (one restored-consent gaming request). The latest reply identified Terraria, 37/100 health and a Copper Pickaxe, then gave a short relevant suggestion.
+- SDK: /Applications/Unity/Hub/Editor/6000.6.8f1/Unity.app/Contents/Resources/Scripting/DotNetSdk/dotnet. Set TMPDIR=/tmp to avoid long socket paths. Offline projects: Tests, TestsConsent, TestsAntigravity, TestsCopilot. TestsGamingLive requires an explicit live flag and is excluded from offline checks.
+- Codex executable used: /Users/romant/Library/Application Support/Code/agent-host/sdk-cache/codex/0.163.0/darwin-arm64/node_modules/@openai/codex-darwin-arm64/vendor/aarch64-apple-darwin/bin/codex. Earlier 0.167 alpha evidence was a different inspection; report the actual version.
+- Other clients: .local/tools/antigravity/agy, .local/tools/copilot/bin/copilot, .local/tools/claude-inspect/claude. The owner has no Claude subscription. Copilot setup is login --web-flow with Copilot Free; no paid upgrade/API key is requested.
 
-Fixed stale CLI preflight selection, incomplete consent preview, stale callback queue handling, history accounting, cancellation during preflight, decoded JSON duplicates/depth, and Minecraft private-world checks. The SDK never automatically retries a potentially billable turn.
+Computer control is already enabled for Codex Computer Use. Steam's visible UI belongs to Steam.AppBundle/Steam/Contents/Frameworks/Steam Helper.app; selecting its main process caused the misleading -3811 capture error. The ignored .local/TerrariaCUA.app wrapper makes the game capturable. Pointer-aligned synthetic clicks/keys still failed in the SDL menu, including after foreground activation. Do not repeat permission requests or claim the agent played it. Avoid repeating these probes without new evidence.
 
-Terraria now blocks Send after an unavailable or logged-out CLI selection until the player explicitly selects the fixture or a ready CLI. It no longer silently answers through the fixture after a failed CLI selection. Panel button actions release owned text input focus. These changes compiled; in-game behavior still needs verification.
+## Next work
 
-The visible single-player AI Chat button uses the same toggle as O. It is hidden in menus/multiplayer. Codex and Claude have separate choices; the optional client configuration holds only an executable path, with the existing Codex path populated in the ignored isolated profile. No credential or personal installation path ships in source. Provider fixtures cover ordered Codex turns, rejection of tools/post-terminal events, authentication mode, stdin/context/history, cancellation and stripped API environment variables. Deadline failures now report timeout instead of player cancellation.
+1. Reload the staged mod and check autofocus, Enter without global chat, Escape/control restoration, scrollback, closing during provider checks, automatic context, revoke/reopen and scope changes. Fix actual findings.
+2. Let the owner test Antigravity/Copilot through their buttons. Obtain explicit authorization before agent-driven live requests to them; improve actionable failures without logging private output.
+3. Qualify Copilot's experimental in-process runtime for Unity, including native loading, player OAuth and funding/tool boundaries. CLI-dependent distribution still conflicts with Asset Store executable-dependency rules; see [release requirements](release/asset-store.md).
+4. Qualify desktop platforms and clean installs before a licensed developer alpha. Engine bindings stay under engines/, shared clients under transports/, showcases under mods/. The old companion is historical research.
 
-For the reported inability to type, message/path input now follows tModLoader's text-field lifecycle: capture during drawing, visible focus caret, Enter/Escape release, and bounded text without cutting a surrogate pair. Compilation passes; do not call this gameplay-verified until actual typing is observed.
-
-Unity-generated project-file ignores are scoped to the Unity sample; maintained `.csproj` files are tracked. .NET/Gradle/engine caches and compiled outputs are ignored. The Gradle wrapper is a build-tool dependency with its embedded license; no game binaries or client credentials are committed.
-
-Terraria's new `build-package.sh` builds the shared .NET 8 library and invokes the official loader packager. `prepare-isolated.sh` stages only the project's mod into a marked test profile and prints Steam launch options. Existing personal saves are untouched. `scripts/package_showcase.py` checks the supplied checksum, archive integrity and exact expected inventory before local export; it does not establish runtime qualification or distribution permission.
-
-## Research retained
-
-- [CLI access](research/cli-access.md) remains primary.
-- [Aggregators](research/aggregators.md): OpenRouter, Poe, Hugging Face and Puter may route usage to player-owned entitlements/credits, but are not interchangeable with underlying provider subscriptions.
-- [Local clients](research/local-model-clients.md): Ollama and LM Studio are alternatives; localhost alone does not prove on-device inference because cloud/remote routing can exist.
-- Direct provider and OS-model research remains available. [Outreach](outreach/README.md) is unsent and lower priority; do not resume an outreach campaign automatically.
-- [Roblox](engines/roblox.md): published experiences cannot launch a local CLI; Studio localhost support is creator-only. Server HTTP, third-party login/funding and mandated AI moderation require a different qualified connection. No runtime adapter is advertised.
-- [Asset Store](release/asset-store.md): the executable-dependency restriction also applies to the prioritized player-installed CLI edition. Prepare developer distribution separately; a marketplace edition still needs a qualifying architecture.
-- [Free personal CLI options](research/free-cli-options.md): Copilot's official SDK FAQ points standard usage to Free-tier allowance and documents an experimental in-process native runtime with .NET Standard 2.0 support. This is the strongest next candidate for Unity without a CLI dependency; native loading/auth/funding isolation and game distribution remain unverified. Antigravity and Kiro offer additional free personal CLI paths. Gemini's individual path moved to Antigravity; Qwen's previous free OAuth tier ended. Do not repeat their old free-tier claims.
-
-## Next concrete steps
-
-1. Steam tModLoader is installed and its log confirms GameChatTerraria 0.1 loaded using `-tmlsavedirectory "/Users/romant/Documents/Work/game_chat_plugin/.local/terraria-smoke"`. The owner can open the panel but could not type. Reload the staged input fix, then verify text entry, AI Chat button/O and Codex in a single-player world. Do not edit personal saves or bypass Steam initialization.
-2. Computer control is already enabled: macOS Privacy & Security → Device Control and Data Access → Codex Computer Use. Target `Steam.AppBundle/Steam/Contents/Frameworks/Steam Helper.app` for Steam's visible UI; targeting its main process caused `-3811`. The ignored `.local/TerrariaCUA.app` wrapper makes the unbundled game capturable using its installed official runtime and isolated profile. Startup can outlast initial CUA timeouts. Several pointer-aligned clicks/keys, including after Finder foreground activation, did not affect the SDL menu. An asynchronous question asks the owner to click Single Player once and report whether the character screen opens. No additional macOS permission is requested and no gameplay test passed yet.
-3. Codex live testing is authorized and four synthetic requests passed. Continue in-game input/context/cancellation verification. Antigravity CLI 1.5.3 is installed at `.local/tools/antigravity/agy`; strict/deny initialization passes, actual login/inference and inherited hooks remain unverified. A one-message Antigravity test authorization question is pending. Copilot CLI 1.0.107 is installed at `.local/tools/copilot/bin/copilot`; the owner received `login --web-flow` instructions and can enable Copilot Free without purchasing a plan. No Antigravity/Copilot inference has run. Do not read/copy authentication files.
-4. Fix actual runtime findings, verify provider account/tool/funding behavior and prepare a licensed developer alpha before advertising compatibility. Then connect the validated contract to Unity, qualify Windows/Linux and add a second qualified provider. Keep Asset Store eligibility as a separate gate; see [plan](PLAN.md).
-
-## Working rules
-
-Terra implements/tests; the main session coordinates and reviews. Reuse focused evidence and do not repeat unchanged historical suites. Commit checkpoints and update this ledger after material changes. Four live Codex requests were explicitly authorized and performed; no game purchase, account login, other-provider inference or remote paid CI was performed by the agent.
-
-The bounded local continuation job remains configured for Terra, at most four attempts every six hours, skipping dirty trees and with no API-key fallback. It cannot detect exact quota resets. See [development instructions](DEVELOPMENT.md) to inspect or stop it.
+Keep checkpoints and focused evidence; do not repeat unchanged suites or completed research. [Provider alternatives](research/free-cli-options.md), [Roblox](engines/roblox.md) and [the plan](PLAN.md) retain other paths. The bounded local Terra continuation job remains configured for at most four attempts every six hours, skips dirty trees and cannot detect exact quota resets. See [development instructions](DEVELOPMENT.md).

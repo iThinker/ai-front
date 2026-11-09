@@ -26,6 +26,8 @@ public sealed class ChatSystem : ModSystem
         launcherUi.SetState(launcher);
     }
 
+    internal bool IsOpen => open;
+
     internal void Toggle()
     {
         if (open) Close();
@@ -41,11 +43,17 @@ public sealed class ChatSystem : ModSystem
         if (!open) return;
         open = false;
         panel.Close();
+        if (ReferenceEquals(Main.CurrentInputTextTakerOverride, panel)) Main.CurrentInputTextTakerOverride = null;
         ui.SetState(null);
     }
 
     public override void OnWorldUnload() => Close();
     public override void Unload() { Close(); ui = null; launcherUi = null; panel = null; }
+
+    public override void PostUpdateInput()
+    {
+        if (open && Main.CurrentInputTextTakerOverride == null) Main.CurrentInputTextTakerOverride = panel;
+    }
 
     public override void UpdateUI(GameTime gameTime)
     {

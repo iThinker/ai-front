@@ -2,3 +2,13 @@ Mods.GameChatTerraria.Keybinds.ToggleChat.DisplayName: Toggle Game Chat
 Mods.GameChatTerraria.Configs.ClientConfig.DisplayName: Game Chat Client
 Mods.GameChatTerraria.Configs.ClientConfig.CodexExecutablePath.Label: Codex executable path
 Mods.GameChatTerraria.Configs.ClientConfig.CodexExecutablePath.Tooltip: Optional absolute path to the player-installed Codex CLI. Selecting Codex in chat still requires a readiness check.
+Mods.GameChatTerraria.Configs.ClientConfig.AntigravityExecutablePath.Label: Antigravity executable path
+Mods.GameChatTerraria.Configs.ClientConfig.CopilotExecutablePath.Label: Copilot executable path
+Mods.GameChatTerraria.Configs.ClientConfig.ClaudeExecutablePath.Label: Claude executable path
+Mods.GameChatTerraria.Configs.ClientConfig.CodexApprovedContextFingerprint.Label: Approved Codex context fingerprint
+Mods.GameChatTerraria.Configs.ClientConfig.CodexApprovedContextFingerprint.Tooltip: Local approval for a specific context shape and guidance. Empty means sharing is off by default.
+Mods.GameChatTerraria.Configs.ClientConfig.AntigravityApprovedContextFingerprint.Label: Approved Antigravity context fingerprint
+Mods.GameChatTerraria.Configs.ClientConfig.CopilotApprovedContextFingerprint.Label: Approved Copilot context fingerprint
+Mods.GameChatTerraria.Configs.ClientConfig.ClaudeApprovedContextFingerprint.Label: Approved Claude context fingerprint
+Mods.GameChatTerraria.Configs.ClientConfig.FixtureApprovedContextFingerprint.Label: Approved fixture context fingerprint
+Mods.GameChatTerraria.Configs.ClientConfig.LastProvider.Label: Last selected provider

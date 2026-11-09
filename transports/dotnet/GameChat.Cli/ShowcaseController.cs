@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 
@@ -52,6 +53,23 @@ public sealed class ShowcaseController
             return snapshot;
         }
         catch { Revoke(); LastError = "Context could not be captured or is invalid."; throw new InvalidOperationException(LastError); }
+    }
+
+    /// <summary>Returns a fingerprint of the currently previewed field shapes and guidance, or null when no preview exists.</summary>
+    public string? PreviewFingerprint => preview == null ? null : Fingerprint(preview);
+
+    /// <summary>Restores previously granted consent only when the current preview matches its approved fingerprint.</summary>
+    public bool RestoreConsent(string? approvedFingerprint)
+    {
+        if (!IsOpen || preview == null || approvedFingerprint == null || Fingerprint(preview) != approvedFingerprint) return false;
+        return Approve();
+    }
+
+    static string Fingerprint(ContextSnapshot snapshot)
+    {
+        var scope = Scope(snapshot);
+        var guidance = snapshot.Guidance ?? "";
+        return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(scope.Length + ":" + scope + guidance)));
     }
 
     public bool Approve()
