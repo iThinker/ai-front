@@ -1,6 +1,10 @@
 # Antigravity CLI qualification
 
-Status: experimental .NET adapter and offline fixtures; no live request. On 2026-11-08, the installed macOS Antigravity app reported version 2.29.1 and a Google LLC code signature. The separate `agy` command was absent from PATH and its documented default installation location. The app login does not establish CLI authentication.
+**Status: technically demonstrated, blocked for release.** On 2026-11-09, one owner-authorized Windows context query succeeded. Subsequent research found that [Google's current terms, clause 6](https://antigravity.google/terms), expressly restrict third-party access and name OpenClaw with Antigravity OAuth. An applicable authorization for our official-CLI hosting arrangement was not established. A successful request does not resolve this release blocker.
+
+## Earlier macOS investigation
+
+On 2026-11-08, the installed macOS Antigravity app reported version 2.29.1 and a Google LLC code signature. The separate `agy` command was absent from PATH and its documented default installation location. The app login does not establish CLI authentication.
 
 [Google's setup instructions](https://antigravity.google/docs/getting-started?tab=cli) describe a separate CLI installation and initial interactive setup. The official installer was inspected and its macOS ARM64 1.5.3 archive downloaded to a local development directory; its SHA-512 matched the release manifest and the executable was signed by Google LLC. Shell setup was not run. [Headless mode](https://antigravity.google/docs/cli/headless/) documents newline-delimited JSON input and output and cached CLI credentials. No CLI login or inference was performed.
 
@@ -20,4 +24,4 @@ On 2026-11-08, the configured local 1.5.3 CLI returned its version on stdout and
 
 Run offline fixtures with `dotnet run --project transports/dotnet/TestsAntigravity`. They do not make provider requests.
 
-On 2026-11-09, CLI 1.5.4 was installed under the interactive user's account in the Windows 11 ARM64 test VM. Its native ARM64 executable has a valid Google signature and matches the official release manifest's SHA512. Version/startup checks passed. Login and inference remain untested; see the [Windows sign-in instructions](../testing/windows-vm.md#owner-sign-in).
+On 2026-11-09, CLI 1.5.4 was installed under the interactive user's account in the Windows 11 ARM64 test VM. Its native ARM64 executable has a valid Google signature and matches the official release manifest's SHA512. After owner sign-in, exactly one authorized AI-front request answered correctly from automatic synthetic context. Rich/plain rendering, provider switching and reopening passed; preflight still honestly reports UnknownAuth. This limited [Windows evidence](../testing/windows-vm.md#windows-validation-evidence) does not establish billing, effective tool isolation or permission to release the integration. No further live checks followed the terms finding.

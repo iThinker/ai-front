@@ -17,6 +17,7 @@ These decisions are provisional until the reference app and another frontend val
 | Retries | Explicit user retry, fresh context, new attempt, same visible user turn | Automatic retry risks duplicate usage and stale context |
 | Conversation | In-memory history and drafts; successful turns only in model history | Persistent history requires a later privacy/storage decision |
 | Authentication | Approved provider client owns credentials; persist only nonsecret setup | Future native OAuth needs provider-specific qualification |
+| Access routes | Evaluate protocol, account allowance and permitted deployment independently; prioritize official app-specific authorization/SDK surfaces | An open-source gateway may still use paid APIs or unsupported credential/endpoints; working code is not a permission grant |
 | Model choices | Provider defaults/capabilities | No fixed model identifiers in the frontend |
 | Attachments | Capability-gated and hidden in the initial text-only app | No placeholder control that cannot deliver an attachment |
 | Development | Deterministic fixtures, mode/renderer selection and context editing in a separate pane | Development controls must not become part of AI-front or qualify live/platform support |

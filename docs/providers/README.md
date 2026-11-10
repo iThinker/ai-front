@@ -10,12 +10,14 @@ These experimental adapters share the .NET session contract. Capability checks d
 
 | Provider | Documentation / adapter | Evidence |
 | --- | --- | --- |
-| Codex | [Guide](codex-cli.md) / [adapter](../../transports/dotnet/GameChat.Cli/CodexSession.cs) | Authorized reference-app checks using the owner's login; broader qualification remains open |
-| Antigravity | [Guide](antigravity-cli.md) / [adapter](../../transports/dotnet/GameChat.Cli/AntigravitySession.cs) | Offline protocol/process checks; no agent live-account validation |
-| GitHub Copilot | [Guide](copilot-cli.md) / [adapter](../../transports/dotnet/GameChat.Cli/CopilotSession.cs) | Offline checks; owner's observed JSON response covered by a regression fixture |
+| Codex | [Guide](codex-cli.md) / [adapter](../../transports/dotnet/GameChat.Cli/CodexSession.cs) | Mac and Windows context checks using the owner's login; wider qualification remains open |
+| Antigravity | [Guide](antigravity-cli.md) / [adapter](../../transports/dotnet/GameChat.Cli/AntigravitySession.cs) | One Windows context check passed; release blocked by published third-party access restrictions |
+| GitHub Copilot | [Guide](copilot-cli.md) / [adapter](../../transports/dotnet/GameChat.Cli/CopilotSession.cs) | One Windows context check passed; account-mode, tool and distribution qualification remain open |
 | Claude Code | [Guide](claude-code.md) / [adapter](../../transports/dotnet/GameChat.Cli/ChatSession.cs) | Offline checks; no live-account qualification |
 
 ## Other access research
+
+The [OpenClaw analysis](../research/openclaw-access.md) distinguishes subscription, API and local-model funding. [New frontend options](../research/new-frontend-options.md) covers host model APIs, Junie, Cursor, Amp, Continue and ACP; these are research leads, not new supported adapters.
 
 See the [subscription comparison](../research/subscription-access.md), [free CLI options](../research/free-cli-options.md) and [OS models](../research/platform-assistants.md). [Poe](poe.md), [Puter](puter.md), [Perplexity](perplexity.md), [Mistral](mistral.md) and [consumer Copilot](copilot.md) have separate notes. Research candidates are not working adapters. Outreach remains deferred.
 

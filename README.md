@@ -4,7 +4,7 @@ AI-front is a reusable frontend for personal subscription-based AI services. Use
 
 Start with the [frontend blueprint](docs/spec/frontend-blueprint.md), [specification index](docs/spec/README.md) and [test app](apps/AIFront.TestApp/README.md). The contracts cover interaction, normalized rich/plain responses, provider onboarding and execution platforms. The app implements the provider/setup/chat/settings flow; mode, context and fixture controls live in a separate developer pane.
 
-**Status:** core/adapter checks and eleven browser scenarios pass. An authorized live Codex request correctly answered from host context with basic formatting. Windows ARM64 is installed; Antigravity/Copilot native client startup checks pass there, with account and AI-front qualification still pending. [Progress](docs/PROGRESS.md) distinguishes offline, visual, live and platform evidence.
+**Status:** Windows ARM64 core/content/process checks and all eleven browser scenarios pass, with a separate native Edge smoke and one successful context query each through three owner accounts. Mac checks remain available. These technical results do not establish every platform or distribution route; [progress](docs/PROGRESS.md) and [provider qualification](docs/providers/README.md) record current limits and release blockers.
 
 ## Layout
 

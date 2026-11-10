@@ -1,5 +1,20 @@
 # Platform qualification
 
+## Current AI-front reference
+
+| Target | Evidence | Limits |
+| --- | --- | --- |
+| macOS ARM64 | Core, adapter and browser checks; authorized Codex context replies | Native accessibility and production/distribution qualification remain open |
+| Windows ARM64 | Core/content, native process cancellation and all 11 browser scenarios; native ARM64 Edge smoke; one successful context reply each from Codex, Antigravity and Copilot | Full Chromium suite uses x64 emulation; native x64 OS is not qualified. Exact client/account evidence and release restrictions are in the [Windows guide](windows-vm.md#windows-validation-evidence) and [provider guides](../providers/README.md) |
+| Windows x64 / Linux | No current native qualification run | Do not infer support from ARM64 Windows or macOS results |
+| Mobile / browser-only / consoles | No qualified personal-account execution route in this reference | Requires platform-specific architecture and provider support; desktop CLI behavior is not portable by assumption |
+
+Follow the [platform contract](../spec/platforms.md) and [reference test guide](aifront.md). Build, offline, live-account and release evidence are separate.
+
+## Historical engine and companion evidence
+
+The following matrix predates AI-front's pivot and applies only to the legacy integrations.
+
 Record source revision, artifact SHA-256, Unity/editor and player versions, OS version, CPU, graphics backend, date, tester and evidence links for each run. An empty or pending cell is not a pass. Re-run on the signed release artifact and supported clean machines before making platform claims.
 
 | Target | Automated evidence | Manual release qualification |

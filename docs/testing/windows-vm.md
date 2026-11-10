@@ -4,19 +4,51 @@ Updated 2026-11-09. This Mac has Apple Silicon ARM64, 14 physical cores, 24 GiB 
 
 ## Current Windows state
 
-The owner completed Windows installation and reported signing into Codex. The running guest is Windows 11 Home build **26300.9711**, with an ARM64 processor (CIM architecture `12`). Codex credentials, account state and history were not inspected during this installation work.
+The owner completed Windows installation and signed into Codex, Antigravity and Copilot. The running guest is Windows 11 Home build **26300.9711**, with an ARM64 processor (CIM architecture `12`). The separately authorized Windows validation passed for all three existing accounts. Credentials and prior conversations were not copied or inspected.
 
-Installed under the interactive Windows user's account, without starting provider login or sending inference:
+Verified clients and shell:
 
 | Tool | Verified version | Executable location | Architecture and integrity |
 | --- | --- | --- | --- |
+| Codex desktop's bundled CLI | 0.167.0-alpha.3.2 | Installed Codex Appx `app\resources\codex.exe` | ARM64 (`0xAA64`); valid vendor signature |
 | Antigravity CLI | 1.5.4 | `%LOCALAPPDATA%\agy\bin\agy.exe` | ARM64 (`0xAA64`); valid Google signature; SHA512 matches official release manifest |
 | GitHub Copilot CLI | 1.0.108 | `%LOCALAPPDATA%\Microsoft\WinGet\Links\copilot.exe` | ARM64 (`0xAA64`); valid GitHub signature; winget verified official archive hash |
 | PowerShell 7 | 7.6.9 | `%LOCALAPPDATA%\Microsoft\WindowsApps\pwsh.exe` | ARM64 Microsoft MSIX (`7.6.9.0`); valid Microsoft signature |
 
-Antigravity used its [official installer](https://antigravity.google/docs/getting-started?tab=cli). Copilot used `winget install --id GitHub.Copilot --exact --source winget --scope user --silent --disable-interactivity`; winget also installed its required PowerShell 7 dependency. Both CLIs' version commands ran successfully from the user's PowerShell 7; Copilot's login help confirms `--web-flow`. Sanitized versions, paths, PE architectures, signatures and hashes are saved in `.local/windows-vm/provider-install.json`. These are installation/startup checks, not account or AI-front qualification. [Copilot installation](https://docs.github.com/en/copilot/how-tos/copilot-cli/set-up-copilot-cli/install-copilot-cli).
+Antigravity used its [official installer](https://antigravity.google/docs/getting-started?tab=cli). Copilot used `winget install --id GitHub.Copilot --exact --source winget --scope user --silent --disable-interactivity`; winget also installed its required PowerShell 7 dependency. Both CLIs' version commands ran successfully from the user's PowerShell 7; Copilot's login help confirms `--web-flow`. Sanitized installation versions, paths, PE architectures, signatures and hashes are saved in `.local/windows-vm/provider-install.json`. [Copilot installation](https://docs.github.com/en/copilot/how-tos/copilot-cli/set-up-copilot-cli/install-copilot-cli).
 
-### Owner sign-in
+## Windows validation evidence
+
+Recorded 2026-11-09 in the guest's own checkout, `~/source/game_chat_plugin`, running as the interactive Windows user:
+
+- .NET SDK **8.0.427**, .NET/ASP.NET Core **8.0.33**, Git **2.56.0.windows.4**, Python **3.13.17** and PowerShell **7.6.9** are ARM64. The SDK was installed per-user from Microsoft's installer; Git and Python used official winget packages with verified installer hashes. SDK, Git and Python executables have valid vendor signatures.
+- The private repository could not be cloned without a separate Git Credential Manager authorization. Source-only Git bundles supplied committed history without sharing host directories or credentials. The guest checkout was fast-forwarded to **e5fbc7c** and was clean after testing.
+- The app built with **zero warnings/errors**. Core/content/setup checks passed on **e5fbc7c**, including signed-out/API-key rejection fixtures, native executable discovery and bounded cancellation that confirmed the spawned Windows child process exited.
+- **All 11 browser scenarios passed with no skips** on **f1c5458**. The subsequent commit changes only a test's Windows newline assumptions. The shared native CLI fixture exercises readiness/auth recovery, saved setup/reopen/invalidation and executing the copied PowerShell command for a `~` path containing spaces/apostrophes. Fixture retry, Stop, context capture, draft/navigation recovery, safe rich/plain rendering and 320-pixel layouts passed.
+- Playwright **1.60.0** has an ARM64 Python driver, but its Chromium **148.0.7778.96** test browser is x64 under Windows emulation. A separate **native ARM64 Edge 157.0.4341.46** smoke passed keyboard Enter, fixture chat, rich/plain preservation, desktop and 320-pixel rendering with no horizontal overflow. These browser architectures are recorded separately.
+- Exactly **three live Send attempts** ran through the actual AI-front UI on **ca5b13e**: **one each for Codex, Antigravity and Copilot**, all successful, asking only “What app am I using?” with automatic synthetic context. All identified AI-front test app. No retries, API-key fallback or other provider calls ran. Provider switches began with empty history; rich/plain and Close/Open preserved completed messages without another request. Later fixes affect path presentation and tests; live requests were not repeated.
+
+Codex reused the official desktop bundle through the test host's `AIFRONT_CODEX_PATH` candidate and verified ChatGPT readiness. General CLI discovery does not automatically locate that Appx bundle; no duplicate Codex install or new login was needed. Antigravity and Copilot were found on PATH and correctly retained **UnknownAuth** setup metadata: their adapters cannot independently verify sign-in even though these authorized live responses succeeded.
+
+The prepared SDK executable is `%LOCALAPPDATA%\Microsoft\dotnet\dotnet.exe`. If a new terminal cannot find `dotnet`, set `$env:AIFRONT_DOTNET = "$env:LOCALAPPDATA\Microsoft\dotnet\dotnet.exe"` for the launcher/runner, and invoke `& $env:AIFRONT_DOTNET` for direct SDK commands.
+
+The Windows run exposed and fixed an actual UI issue where an absolute saved path was shown as unchecked when its display alias used `~`. It also corrected two test assumptions about user-contained temporary paths and Windows line endings. Existing POSIX-shell transport fixture suites are still not qualified on Windows; the native fixture covers readiness and process cancellation, while the three live checks establish only the tested account/client/request paths.
+
+Sanitized evidence on the Mac:
+
+- `.local/windows-vm/windows-validation.json`: environment, revisions, results and exact live counts.
+- `.local/test-results/windows-arm64-final/`: final core result, browser log, 24 offline screenshots and native Edge results/screenshots.
+- `.local/test-results/windows-arm64-initial/live/`: the three live results and desktop/narrow screenshots. Their normal assistant content is synthetic; no auth/provider protocol dumps are included.
+
+The guest review app is left at <http://127.0.0.1:5187/> in **Offline demo**, visible in the guest's Edge browser with a fixture conversation. Its settings use the separate `.local/aifront/windows-review-settings.json`. The Mac review sessions are unchanged. Future live calls still require the applicable owner authorization; fixtures remain the default.
+
+Remaining native manual checks are real IME composition, screen-reader behavior, zoom and browser clipboard permission prompts. Synthetic composition, keyboard entry and copied-command execution passed; automation did not establish those OS/accessibility interactions. This ARM64 VM does not qualify a native x64 Windows OS, another frontend or distribution rights.
+
+Research after this validation changed Antigravity's release status; see its [current qualification](../providers/antigravity-cli.md). Technical pass records remain accurate and must not be read as release authorization.
+
+### Sign-in reference
+
+The recorded validation used existing completed sign-ins. These steps are for future recovery, not actions to repeat now.
 
 Open **PowerShell 7** from Windows Start, or run `pwsh` in a new Windows terminal. Start Antigravity in the prepared empty working folder:
 
@@ -92,7 +124,7 @@ git status --short
 git rev-parse HEAD
 ```
 
-A clone contains only pushed commits. Verify the recorded commit matches the intended handoff revision before testing; if it is stale, fetch the owner's pushed changes. Do not copy `.local`, credentials, build outputs or Mac user profiles into the guest.
+A clone contains only pushed commits. Verify the recorded commit matches the intended handoff revision before testing; if it is stale, fetch the owner's pushed changes. A private repository may require the owner's separate GitHub authorization. The validation instead used a source-only bundle transferred through UTM's guest-file API: clone it with `git clone --branch main <bundle-file> game_chat_plugin`, then set the origin URL. Subsequent bundles can be fetched and merged with `--ff-only`. Never copy host authentication files, `.local`, build outputs or user profiles into the guest.
 
 ```powershell
 dotnet run --project tests/AIFront.Core.Tests
@@ -109,7 +141,7 @@ The runner owns its temporary loopback server and settings. Start a separate man
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\run-aifront.ps1
 ```
 
-This invocation changes execution policy only for that process. Open <http://127.0.0.1:5187/> in the **guest** browser; leave **Offline demo** selected. Stop with Ctrl+C. For a busy port use `-Url http://127.0.0.1:5188`. See [sample verification](aifront.md) for scenarios and known exclusions. The POSIX installed-client mock is skipped on Windows; a pass does not establish native provider readiness.
+This invocation changes execution policy only for that process. Open <http://127.0.0.1:5187/> in the **guest** browser; leave **Offline demo** selected. Stop with Ctrl+C. For a busy port use `-Url http://127.0.0.1:5188`. See [sample verification](aifront.md) for scenarios and known exclusions. The shared native CLI fixture now runs the setup checks on Windows; it makes no provider request.
 
 In VS Code, **AI-front: Run test app** and **AI-front: Review preview** use the native PowerShell launcher on Windows, on ports 5187 and 5188 respectively.
 

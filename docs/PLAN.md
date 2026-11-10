@@ -11,8 +11,9 @@ The [product brief](PRODUCT.md) and [specification](spec/README.md) supersede th
 | Reference UI | Single-button launch, provider grid/setup, chat and Settings implemented | Owner walkthrough plus desktop/narrow/accessibility checks |
 | Development facilities | Editable synthetic context, fixtures and fault scenarios outside AI-front | Reproducible tests without provider calls or credentials |
 | Assistant output | Shared normalization, recognized JSON extraction, safe rich output and mandatory plain fallback | Apply the onboarding content fixtures to every new adapter/renderer |
-| Existing-client integration | CLI bridge reuses current adapters; authorized Codex context/formatting checks pass | Account/error/cancellation and platform qualification per provider |
-| Windows qualification | Owner installed Windows/Codex; Antigravity/Copilot and PowerShell 7 installed with native ARM64 startup checks; launcher/handoff prepared | Owner signs into the new clients; guest agent runs native/offline qualification |
+| Existing-client integration | CLI bridge reuses current adapters; scoped Windows context checks passed for three owner accounts | Wider account/tool/distribution qualification; observe each provider's current release status |
+| Windows qualification | Core, native process cancellation, all 11 browser cases and native Edge smoke pass; one context query passed for each of three owner accounts | Real IME/accessibility, native Windows x64 and wider provider qualification remain separate |
+| Access research | OpenClaw routes and newly examined host APIs/CLIs documented | Prioritize supported app-specific ChatGPT authorization and official Copilot SDK qualification; treat Antigravity as release-blocked |
 | Evidence | Core and headless browser checks pass; screenshots reviewed | Turn real findings into focused regressions and spec decisions |
 
 ## Iteration order
@@ -34,4 +35,8 @@ The [product brief](PRODUCT.md) and [specification](spec/README.md) supersede th
 
 ## Later phases
 
-Validate another frontend against the same contracts; qualify supported providers and platforms; decide native authentication, attachments and optional persistent history; then rebuild host integrations and prepare licensed distribution. Outreach remains deferred.
+First investigate official app-specific ChatGPT plan authorization and the official Copilot SDK against this project's local, private/open-source and downstream distribution scope; the OpenClaw report separates these from credential reuse and internal endpoints. No license or publishing decision is implied.
+
+For a second frontend, a bounded VS Code host-model fixture can test the portable contracts without inference. A synthetic ACP peer can test session/content/cancellation and denied operations independently of any paid agent. Junie and Cursor remain promising provider leads with authentication, tool isolation and permitted-use gates; Amp's fallback billing needs particular care. See [new frontend options](research/new-frontend-options.md).
+
+Qualify supported providers and platforms, decide native authentication, attachments and optional persistent history, then rebuild host integrations and prepare licensed distribution. Outreach remains deferred.

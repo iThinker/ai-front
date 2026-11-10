@@ -4,7 +4,7 @@ Registering a provider is a qualification task, not just adding a button. Keep i
 
 ## Required decisions
 
-1. **Access and funding:** identify the approved user-account route, entitlement, quotas, supported distribution scope and who can incur charges. An unresolved route stays experimental/unavailable. Never add a shared billable key or silent API fallback.
+1. **Access and funding:** identify the approved user-account route, entitlement, quotas, supported distribution scope and who can incur charges. Record technical success, billing ownership and permitted deployment separately, including local/open-source versus paid, hosted and downstream multi-publisher use. Explicit provider restrictions block release until an applicable authorized route is established; an open-source client's working implementation does not supply that authorization. Never add a shared billable key or silent API fallback.
 2. **Execution target:** state supported OS/architecture/shell combinations using the [platform contract](platforms.md). Supply inline install/sign-in/location guidance and supported defaults for each target. Record unknown targets explicitly.
 3. **Transport mapping:** identify the assistant-visible fields, content format, streaming deltas, final suffix/full-message semantics and terminal/error events. Exclude reasoning, tools, diagnostics and credentials. A silent stdout CLI needs separate evidence that its output contains only the answer.
 4. **Normalization:** route all assistant content through the [shared response contract](content.md). Declare explicit structured/plain content when it must be preserved. Add a narrow documented rule with fixtures if a new envelope genuinely needs extraction; do not add provider-name branches to frontend widgets.

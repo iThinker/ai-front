@@ -38,6 +38,10 @@ The **execution target** is resolved by the adapter or supplied by its host. It 
 
 ## Trust and funding
 
+Evaluate transport, authentication and funding separately. A provider-approved API can consume the user's subscription allowance; an open-source gateway can still use metered API billing. Neither the word API nor a project's source license establishes who pays or whether another host may use the route.
+
+The same provider port can be backed by an official installed client, app-specific public-client OAuth, an embedding host's model API or a separately qualified local model. Do not import another application's credentials or copy undocumented endpoints merely because an open-source client does so. A protocol such as ACP standardizes communication, not entitlement, sandboxing or distribution permission. Current evidence and bounded next investigations are in the [OpenClaw analysis](../research/openclaw-access.md) and [new options](../research/new-frontend-options.md).
+
 There is no required AI-front-operated inference relay. Requests use the selected user's provider entitlement; no developer-funded fallback or shared billable key is supplied. A public, non-billable authentication client identifier is permissible when the provider supports that flow.
 
 Credentials, private authentication output and raw provider diagnostics must not enter view state, context, logs or setup files. The renderer necessarily receives chat text; this architecture does not protect against a malicious host reading its own process memory. Supported providers and platforms need separate qualification; the current CLI experiments are not proof of commercial distribution eligibility.

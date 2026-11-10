@@ -1,5 +1,7 @@
 # Personal account access research
 
+Historical research below uses the earlier game-focused scope. The current [product brief](../PRODUCT.md) governs AI-front's general host scope and automatic context. For the latest additional findings, see [OpenClaw access](openclaw-access.md) and [new frontend options](new-frontend-options.md); the older entries below have not all been requalified.
+
 Checked 2026-11-08. Goal: in-game chat using a player's account or subscription, optional consented game context, no developer inference bill or own backend, and no mandatory companion executable. Findings are documentary, not live-account or distribution approval.
 
 | Candidate | Personal inference entitlement | In-game path and remaining gate |
