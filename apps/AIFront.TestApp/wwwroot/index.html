@@ -14,14 +14,6 @@
     <main>
       <section class="device" aria-label="AI-front">
         <div id="connectionStatus" role="alert" hidden></div>
-        <section class="mode-panel" aria-label="Test mode">
-          <label for="mode">Try the flow or use your account</label>
-          <select id="mode" data-testid="mode">
-            <option value="fixture">Offline demo</option>
-            <option value="installed">Installed clients</option>
-          </select>
-          <p id="modeHelp" class="muted"></p>
-        </section>
         <div id="app"></div>
       </section>
       <aside>
@@ -31,11 +23,32 @@
             Test-only controls. Context is captured automatically; no context
             editing is needed to chat.
           </p>
+          <section class="mode-panel" aria-label="Test mode">
+            <label for="mode">Provider mode</label>
+            <select id="mode" data-testid="mode">
+              <option value="fixture">Offline demo</option>
+              <option value="installed">Installed clients</option>
+            </select>
+            <p id="modeHelp" class="muted"></p>
+          </section>
+          <label for="renderer">Response renderer (development only)</label>
+          <select id="renderer" data-testid="renderer">
+            <option value="rich">Rich text</option>
+            <option value="plain">Plain text frontend</option>
+          </select>
+          <p class="muted">
+            Switch rendering without changing the conversation or sending a
+            request.
+          </p>
           <label
             >Fixture scenario<select id="scenario" data-testid="scenario">
               <option value="success">Success</option>
               <option value="error">Error then retry</option>
               <option value="slow">Slow response</option>
+              <option value="rich">Formatted answer</option>
+              <option value="jsonwrapper">Observed Copilot JSON answer</option>
+              <option value="jsondata">JSON data</option>
+              <option value="unsafe">Untrusted markup</option>
               <option value="invalidsetup">Invalid setup</option>
             </select></label
           >

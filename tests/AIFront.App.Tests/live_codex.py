@@ -28,10 +28,10 @@ def main():
         page = context.new_page()
         page.goto(app.url)
         get = page.get_by_test_id
+        page.locator("#developerTools > summary").click()
         get("mode").select_option("installed")
         expect(page.locator("#modeBadge")).to_contain_text("INSTALLED CLIENTS")
-        page.locator("#developerTools > summary").click()
-        get("context").fill('{"application":"Sample application","status":"ready"}')
+        get("context").fill('{"application":"AI-front test app","status":"ready"}')
         get("guidance").fill("Answer briefly using the supplied context.")
         get("apply-context").click()
         expect(page.locator("#devStatus")).to_contain_text("saved for the next message")
@@ -51,16 +51,19 @@ def main():
         if ready["readiness"] != "Ready" or ready["messages"]:
             raise AssertionError("Setup must verify login and make no inference request")
         result["readiness"] = ready["readiness"]
-        get("draft").fill("Name application and status from supplied context.")
+        get("draft").fill("What app am I using?")
         result["requests"] = 1
         get("send").click()
         expect(get("conversation").locator(".assistant")).to_be_visible(timeout=120000)
         expect(get("waiting")).to_have_count(0, timeout=120000)
         response = get("conversation").locator(".assistant").last.inner_text()
         result["response"] = response
-        result["success"] = "sample application" in response.lower() and "ready" in response.lower()
+        completed = json.loads(request(app.url + "/api/state")[1])
+        assistant = next(message for message in reversed(completed["messages"]) if message["role"] == "assistant")
+        result["responseContent"] = {key: assistant[key] for key in ("text", "format", "plainText")}
+        result["success"] = "ai-front test app" in response.lower()
         if not result["success"]:
-            raise AssertionError("Response did not identify both synthetic context values")
+            raise AssertionError("Response did not identify the application from automatic context")
         page.locator("#developerTools").evaluate("element => element.open = false")
         screenshots = ROOT / ".local/test-results/aifront"
         screenshots.mkdir(parents=True, exist_ok=True)

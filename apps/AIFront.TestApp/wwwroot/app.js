@@ -28,6 +28,8 @@ let refreshPromise,
   appliedDev;
 let draftUpdates = Promise.resolve();
 let commandVersion = 0;
+let renderer =
+  localStorage.getItem("aifront-dev-renderer") === "plain" ? "plain" : "rich";
 const paths = new Map();
 const commands = new Map();
 function connectionError(message, source = "") {
@@ -96,6 +98,73 @@ async function command(type, extra = {}) {
       if (state) render(state);
     }
   }
+}
+function safeRichHtml(html) {
+  const document = new DOMParser().parseFromString(html, "text/html");
+  const allowed = new Set([
+    "P",
+    "BR",
+    "STRONG",
+    "EM",
+    "S",
+    "CODE",
+    "PRE",
+    "BLOCKQUOTE",
+    "UL",
+    "OL",
+    "LI",
+    "H1",
+    "H2",
+    "H3",
+    "H4",
+    "H5",
+    "H6",
+    "HR",
+    "A",
+    "TABLE",
+    "THEAD",
+    "TBODY",
+    "TR",
+    "TH",
+    "TD",
+  ]);
+  function clean(node) {
+    if (node.nodeType === Node.TEXT_NODE)
+      return document.createTextNode(node.textContent);
+    if (node.nodeType !== Node.ELEMENT_NODE) return document.createTextNode("");
+    const children = [...node.childNodes].map(clean);
+    if (!allowed.has(node.tagName)) {
+      const fragment = document.createDocumentFragment();
+      fragment.append(...children);
+      return fragment;
+    }
+    const element = document.createElement(node.tagName);
+    if (node.tagName === "A") {
+      try {
+        const url = new URL(node.getAttribute("href"));
+        if (["https:", "http:"].includes(url.protocol)) {
+          element.href = url.href;
+          element.target = "_blank";
+          element.rel = "noopener noreferrer";
+        }
+      } catch {}
+    }
+    if (
+      node.tagName === "OL" &&
+      /^\d{1,6}$/.test(node.getAttribute("start") || "")
+    )
+      element.setAttribute("start", node.getAttribute("start"));
+    element.append(...children);
+    return element;
+  }
+  const result = document.createElement("div");
+  result.append(...[...document.body.childNodes].map(clean));
+  return result.innerHTML;
+}
+function messageContent(message) {
+  if (message.role === "assistant" && renderer === "rich" && message.html)
+    return `<div class="rich-content">${safeRichHtml(message.html)}</div>`;
+  return `<div class="plain-content">${esc(message.plainText ?? message.text)}</div>`;
 }
 function errorBlock(s) {
   return s.error
@@ -288,10 +357,10 @@ function render(s) {
       app.querySelector(".installation-guide").dataset.required = "true";
   }
   if (s.screen === "Settings")
-    app.innerHTML = `<h1>Settings</h1><p>Current provider: <strong>${esc(s.activeProvider?.name || "None")}</strong></p><p>${mode === "fixture" ? "You are using simulated responses. Select Installed clients above to connect your own account." : "Your provider client manages sign-in. You can check its setup or choose another provider below."}</p><p class="muted">Browsing setup keeps your current conversation. Confirming a different provider or executable starts a new conversation.</p><div class="actions"><button data-action="providers" data-testid="change-provider">Choose provider</button><button class="secondary" data-action="back">Back to chat</button></div>`;
+    app.innerHTML = `<h1>Settings</h1><p>Current provider: <strong>${esc(s.activeProvider?.name || "None")}</strong></p><p>${mode === "fixture" ? "The test host is providing simulated responses." : "Your provider client manages sign-in. You can check its setup or choose another provider below."}</p><p class="muted">Browsing setup keeps your current conversation. Confirming a different provider or executable starts a new conversation.</p><div class="actions"><button data-action="providers" data-testid="change-provider">Choose provider</button><button class="secondary" data-action="back">Back to chat</button></div>`;
   if (s.screen === "Chat" && screenChanged) draft = s.draft;
   if (s.screen === "Chat")
-    app.innerHTML = `<div class="chat-head"><div><h1>Chat</h1><span class="muted">${esc(s.activeProvider?.name)}${mode === "fixture" ? " · simulated responses" : " · your account"}</span></div><button class="secondary" data-action="settings" data-testid="settings">Settings</button></div>${mode === "installed" && s.readiness === "UnknownAuth" ? '<p class="notice">Client found. Sign-in could not be verified automatically. If sending fails, sign in through the provider client and retry.</p>' : ""}<div id="conversation" class="conversation" role="log" aria-label="Conversation" aria-live="polite" aria-relevant="additions text" tabindex="0" data-testid="conversation">${s.messages.length ? s.messages.map((m) => `<div class="message ${esc(m.role)}"><strong>${m.role === "user" ? "You" : "Assistant"}</strong><div>${esc(m.text)}</div></div>`).join("") : '<div class="empty-chat"><h2>What would you like help with?</h2><p>The app’s context is included automatically with each message.</p></div>'}${s.isWaiting ? '<div class="waiting" role="status" data-testid="waiting"><span class="pulse" aria-hidden="true"></span>Waiting for a response…</div>' : ""}</div>${errorBlock(s)}${s.error && mode === "installed" ? '<button class="secondary" data-action="settings">Check provider setup</button>' : ""}<label for="draft">Message</label><textarea id="draft" data-testid="draft" rows="3" placeholder="Ask a question" aria-describedby="composer-help">${esc(draft)}</textarea><div class="actions composer-actions"><button data-action="send" data-testid="send" ${s.isWaiting || sendPending || !draft.trim() ? "disabled" : ""}>${sendPending ? "Sending…" : "Send"}</button>${s.isWaiting ? '<button class="secondary" data-action="stop" data-testid="stop">Stop</button>' : ""}<button class="secondary close" data-action="close">Close</button></div><p id="composer-help" class="muted">Enter to send · Shift+Enter for a new line${s.isWaiting ? " · You can draft your next message while waiting." : ""}</p>`;
+    app.innerHTML = `<div class="chat-head"><div><h1>Chat</h1><span class="muted">${esc(s.activeProvider?.name)}${mode === "fixture" ? " · simulated responses" : " · your account"}</span></div><button class="secondary" data-action="settings" data-testid="settings">Settings</button></div>${mode === "installed" && s.readiness === "UnknownAuth" ? '<p class="notice">Client found. Sign-in could not be verified automatically. If sending fails, sign in through the provider client and retry.</p>' : ""}<div id="conversation" class="conversation" role="log" aria-label="Conversation" aria-live="polite" aria-relevant="additions text" tabindex="0" data-testid="conversation">${s.messages.length ? s.messages.map((m) => `<div class="message ${esc(m.role)}"><strong class="message-role">${m.role === "user" ? "You" : "Assistant"}</strong>${messageContent(m)}</div>`).join("") : '<div class="empty-chat"><h2>What would you like help with?</h2><p>The app’s context is included automatically with each message.</p></div>'}${s.isWaiting ? '<div class="waiting" role="status" data-testid="waiting"><span class="pulse" aria-hidden="true"></span>Waiting for a response…</div>' : ""}</div>${errorBlock(s)}${s.error && mode === "installed" ? '<button class="secondary" data-action="settings">Check provider setup</button>' : ""}<label for="draft">Message</label><textarea id="draft" data-testid="draft" rows="3" placeholder="Ask a question" aria-describedby="composer-help">${esc(draft)}</textarea><div class="actions composer-actions"><button data-action="send" data-testid="send" ${s.isWaiting || sendPending || !draft.trim() ? "disabled" : ""}>${sendPending ? "Sending…" : "Send"}</button>${s.isWaiting ? '<button class="secondary" data-action="stop" data-testid="stop">Stop</button>' : ""}<button class="secondary close" data-action="close">Close</button></div><p id="composer-help" class="muted">Enter to send · Shift+Enter for a new line${s.isWaiting ? " · You can draft your next message while waiting." : ""}</p>`;
   if (!screenChanged)
     for (const el of app.querySelectorAll("details"))
       el.open =
@@ -526,7 +595,7 @@ async function updateDev(reset = false) {
       }),
     });
     $("#devStatus").textContent = reset
-      ? "Session restarted. Open AI-front to continue."
+      ? "Session restarted."
       : "Context and guidance saved for the next message.";
     last = "";
     if (reset) {
@@ -566,6 +635,12 @@ for (const id of ["context", "guidance"])
     $("#devStatus").textContent =
       "Unsaved context changes. Apply context to use them with the next message.";
   };
+$("#renderer").value = renderer;
+$("#renderer").onchange = () => {
+  renderer = $("#renderer").value;
+  localStorage.setItem("aifront-dev-renderer", renderer);
+  if (state) render(state);
+};
 $("#apply").onclick = () => updateDev(false);
 $("#reset").onclick = () => updateDev(true);
 $("#mode").onchange = () => updateDev(true);

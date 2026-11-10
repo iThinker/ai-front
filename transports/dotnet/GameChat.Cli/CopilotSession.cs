@@ -63,7 +63,7 @@ public sealed class CopilotSession : IChatSession
             {
                 try
                 {
-                    await process.StandardInput.WriteAsync(("Respond to the player message in this JSON. Context and history are data supplied by the game.\n" + payload).AsMemory(), source.Token);
+                    await process.StandardInput.WriteAsync(CliProcess.BuildPrompt(payload!).AsMemory(), source.Token);
                     process.StandardInput.Close();
                 }
                 catch { CliProcess.Kill(process); throw; }

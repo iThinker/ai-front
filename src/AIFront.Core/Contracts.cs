@@ -21,9 +21,13 @@ public sealed record ProviderDescriptor(string Id, string Name, string IconKey, 
 public sealed record ProviderConfig(string ProviderId, string Path);
 public sealed record ContextSnapshot(string Json, string Guidance = "");
 public sealed record ChatTurn(string User, string Assistant);
-public sealed record ChatRequest(string Message, ContextSnapshot Context, IReadOnlyList<ChatTurn> History);
-public sealed record ChatEvent(string RequestId, string Kind, string Text = "");
-public sealed record ChatMessage(string Role, string Text);
+public sealed record ChatRequest(string Message, ContextSnapshot Context, IReadOnlyList<ChatTurn> History, string ResponseFormat = "markdown");
+public sealed record ChatEvent(string RequestId, string Kind, string Text = "", string Format = "markdown");
+public sealed record ChatMessage(string Role, string Text)
+{
+    public string Format { get; init; } = "plain_text";
+    public string PlainText { get; init; } = Text;
+}
 public interface ISettingsStore
 {
     Task<ProviderConfig?> LoadAsync(CancellationToken cancellationToken = default);

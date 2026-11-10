@@ -139,7 +139,7 @@ public sealed class CliProviderService : IProviderService
     sealed class Bridge(Gcli.IChatSession inner) : IChatSession
     {
         public Task SendAsync(string requestId, ChatRequest request, Action<ChatEvent> onEvent, CancellationToken cancellationToken = default) =>
-            inner.SendAsync(requestId, new Gcli.ChatRequest(request.Message, 0, request.Context.Json, request.Context.Guidance, request.History.Select(t => new Gcli.ChatTurn(t.User, t.Assistant)).ToArray()), e => onEvent(new(e.RequestId, e.Kind, e.Text)), cancellationToken);
+            inner.SendAsync(requestId, new Gcli.ChatRequest(request.Message, 0, request.Context.Json, request.Context.Guidance, request.History.Select(t => new Gcli.ChatTurn(t.User, t.Assistant)).ToArray(), request.ResponseFormat), e => onEvent(new(e.RequestId, e.Kind, e.Text)), cancellationToken);
         public void Cancel(string requestId) => inner.Cancel(requestId);
     }
 }

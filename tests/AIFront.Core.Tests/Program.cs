@@ -81,6 +81,7 @@ Check(store.Value?.Path == "path", "stale confirmation saved");
 vm.Close();
 await SetupChecks.RunAsync();
 await CliSetupChecks.RunAsync();
+await ContentChecks.RunAsync();
 Console.WriteLine("AIFront core and CLI setup offline checks passed.");
 
 sealed class Store : ISettingsStore
@@ -113,7 +114,7 @@ sealed class Service : IProviderService
 }
 sealed class Session : IChatSession
 {
-    public int Calls, Cancels; public bool Slow; public string? Id; public Action<ChatEvent>? Callback; public ChatRequest? Last;
+    public int Calls, Cancels; public bool Slow; public TaskCompletionSource? Finish; public string? Id; public Action<ChatEvent>? Callback; public ChatRequest? Last;
     public async Task SendAsync(string requestId, ChatRequest request, Action<ChatEvent> onEvent, CancellationToken cancellationToken = default)
     {
         Calls++;
@@ -121,7 +122,7 @@ sealed class Session : IChatSession
         Callback = onEvent;
         Last = request;
         if (Slow)
-            await Task.Delay(Timeout.Infinite, cancellationToken);
+            await (Finish?.Task ?? Task.Delay(Timeout.Infinite, cancellationToken)).WaitAsync(cancellationToken);
         else
             onEvent(new(requestId, "completed", "answer"));
     }

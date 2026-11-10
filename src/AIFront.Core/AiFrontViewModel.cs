@@ -21,6 +21,9 @@ public sealed class AiFrontViewModel
     CancellationTokenSource? attempt, lifetime;
     string? attemptId, retryText, error, setupError;
     string draft = "";
+    string responseText = "";
+    string? responseFormat;
+    string requestedResponseFormat = "markdown";
     Screen screen = Screen.Launcher;
     SetupReadiness readiness = SetupReadiness.NeedsSetup;
     int generation;
@@ -296,16 +299,22 @@ public sealed class AiFrontViewModel
             draft = value ?? "";
         Publish();
     }
-    public Task SendAsync(string text) => StartAsync(text, false);
+    public Task SendAsync(string text, string responseFormat = "markdown") => StartAsync(text, false, responseFormat);
     public Task RetryAsync()
     {
         string? text;
+        string outputFormat;
         lock (gate)
+        {
             text = retryText;
-        return text == null ? Task.CompletedTask : StartAsync(text, true);
+            outputFormat = requestedResponseFormat;
+        }
+        return text == null ? Task.CompletedTask : StartAsync(text, true, outputFormat);
     }
-    async Task StartAsync(string text, bool retry)
+    async Task StartAsync(string text, bool retry, string outputFormat)
     {
+        if (outputFormat is not ("markdown" or "plain_text" or "json"))
+            throw new ArgumentException("Choose markdown, plain_text or json.", nameof(outputFormat));
         if (Encoding.UTF8.GetByteCount(text) > 16384)
         {
             lock (gate)
@@ -323,6 +332,9 @@ public sealed class AiFrontViewModel
             selected = session;
             id = Guid.NewGuid().ToString("N");
             attemptId = id;
+            responseText = "";
+            responseFormat = null;
+            requestedResponseFormat = outputFormat;
             attempt = cts = new CancellationTokenSource(TimeSpan.FromSeconds(120));
             error = null;
             retryText = null;
@@ -346,7 +358,7 @@ public sealed class AiFrontViewModel
             lock (gate)
                 if (attemptId != id)
                     return;
-            var request = new ChatRequest(text, snapshot, prior);
+            var request = new ChatRequest(text, snapshot, prior, outputFormat);
             await selected.SendAsync(id, request, e => OnEvent(id, text, e), cts.Token).WaitAsync(cts.Token);
             lock (gate)
                 if (attemptId == id)
@@ -392,25 +404,45 @@ public sealed class AiFrontViewModel
                 return;
             if (e.Kind is "delta" or "completed")
             {
-                var current = messages.Count > 0 && messages[^1].Role == "assistant" ? messages[^1].Text : "";
-                var combined = current + e.Text;
-                if (Encoding.UTF8.GetByteCount(combined) > ResponseLimit || JsonSerializer.SerializeToUtf8Bytes(new[] { new ChatMessage("assistant", combined) }).Length > UiLimit)
+                var combined = responseText + e.Text;
+                if (responseFormat != null && responseFormat != e.Format)
+                {
+                    cancel = session;
+                    FailLocked(text, "Provider changed the response format mid-stream.");
+                }
+                else if (Encoding.UTF8.GetByteCount(combined) > ResponseLimit)
                 {
                     cancel = session;
                     FailLocked(text, "Response exceeded the size limit.");
                 }
                 else
                 {
-                    if (messages.Count > 0 && messages[^1].Role == "assistant")
-                        messages[^1] = new("assistant", combined);
-                    else
-                        messages.Add(new("assistant", combined));
-                    TrimUi();
-                    if (e.Kind == "completed")
+                    responseText = combined;
+                    responseFormat = e.Format;
+                    var content = AssistantContentNormalizer.Normalize(combined, text, requestedResponseFormat == "markdown" ? e.Format : requestedResponseFormat, e.Kind == "completed");
+                    if (content != null && JsonSerializer.SerializeToUtf8Bytes(new[] { content }).Length > UiLimit)
                     {
-                        history.Add(new(text, combined));
-                        TrimHistory();
-                        EndLocked();
+                        cancel = session;
+                        FailLocked(text, "Response exceeded the size limit.");
+                    }
+                    else if (content != null)
+                    {
+                        if (messages.Count > 0 && messages[^1].Role == "assistant")
+                            messages[^1] = content;
+                        else
+                            messages.Add(content);
+                        TrimUi();
+                        if (e.Kind == "completed")
+                        {
+                            if (string.IsNullOrWhiteSpace(content.Text))
+                                FailLocked(text, "Provider ended without a response.");
+                            else
+                            {
+                                history.Add(new(text, content.Text));
+                                TrimHistory();
+                                EndLocked();
+                            }
+                        }
                     }
                 }
             }
@@ -442,6 +474,8 @@ public sealed class AiFrontViewModel
     {
         attemptId = null;
         attempt = null;
+        responseText = "";
+        responseFormat = null;
     }
     (IChatSession? Session, string? Id, CancellationTokenSource? Source) CancelLocked()
     {

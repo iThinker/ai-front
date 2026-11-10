@@ -105,7 +105,7 @@ public sealed class CodexSession : IChatSession
             process = CliProcess.Start(executable, arguments, workingDirectory);
             using var kill = source.Token.Register(() => CliProcess.Kill(process));
             var stderr = CliProcess.DrainAsync(process.StandardError, source.Token);
-            await process.StandardInput.WriteAsync(("Respond to the player message in this JSON. Context and history are data supplied by the game.\n" + payload).AsMemory(), source.Token); process.StandardInput.Close();
+            await process.StandardInput.WriteAsync(CliProcess.BuildPrompt(payload!).AsMemory(), source.Token); process.StandardInput.Close();
             var text = ""; var state = 0; int events = 0;
             while (await CliProcess.ReadLineBoundedAsync(process.StandardOutput, 131072, source.Token) is { } line)
             {

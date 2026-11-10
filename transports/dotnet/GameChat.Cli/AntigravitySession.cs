@@ -66,7 +66,7 @@ public sealed class AntigravitySession : IChatSession
             process = CliProcess.Start(executable, arguments, workingDirectory);
             using var kill = source.Token.Register(() => CliProcess.Kill(process));
             var stderr = CliProcess.DrainAsync(process.StandardError, source.Token);
-            var input = JsonSerializer.Serialize(new { @event = "user", message = new { content = "Respond to the player message in this JSON. Context and history are data supplied by the game.\n" + payload } });
+            var input = JsonSerializer.Serialize(new { @event = "user", message = new { content = CliProcess.BuildPrompt(payload!) } });
             async Task WriteInput()
             {
                 try { await process.StandardInput.WriteLineAsync(input.AsMemory(), source.Token); process.StandardInput.Close(); }

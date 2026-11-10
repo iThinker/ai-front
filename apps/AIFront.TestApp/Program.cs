@@ -37,7 +37,7 @@ app.Use(async (context, next) =>
 });
 app.UseDefaultFiles();
 app.UseStaticFiles();
-app.MapGet("/api/state", () => Results.Ok(harness.State));
+app.MapGet("/api/state", () => Results.Ok(ResponsePresentation.State(harness.State)));
 app.MapPost("/api/command", async (Command command) =>
 {
     try
@@ -121,7 +121,7 @@ sealed class Harness : IContextSource
     }
     public void Configure(DevelopmentInput input)
     {
-        if (input.Mode is not ("fixture" or "installed") || input.Scenario is not ("success" or "error" or "slow" or "invalidsetup") || input.Context == null || input.Guidance == null || input.Context.Length + input.Guidance.Length > 20000) throw new ArgumentException();
+        if (input.Mode is not ("fixture" or "installed") || input.Scenario is not ("success" or "error" or "slow" or "invalidsetup" or "rich" or "jsonwrapper" or "jsondata" or "unsafe") || input.Context == null || input.Guidance == null || input.Context.Length + input.Guidance.Length > 20000) throw new ArgumentException();
         AiFrontViewModel previous;
         lock (gate)
         {
@@ -248,6 +248,66 @@ sealed class FixtureService(string initialScenario) : IProviderService, IChatSes
         if (Scenario == "error" && Interlocked.Increment(ref attempts) == 1)
         {
             onEvent(new(requestId, "error", "Fixture request failed. Try again."));
+            return;
+        }
+        var answer = Scenario switch
+        {
+            "rich" => """
+                ## Context available
+
+                You’re using **AI-front test app**.
+
+                1. Context is automatic.
+                2. Your account stays with the provider.
+
+                - Read the [product guide](https://example.com/guide).
+                - Keep `status` readable.
+
+                ```json
+                {
+                  "application": "AI-front test app",
+                  "status": "ready"
+                }
+                ```
+
+                > You can keep drafting while waiting.
+
+                Formula source: $a < b$.
+
+                $$
+                E = mc^2
+                $$
+                """,
+            "jsonwrapper" => """{"response":"You’re using the AI-front test app."}""",
+            "jsondata" => """{"application":"AI-front test app","status":"ready","response":"data field"}""",
+            "unsafe" => """
+                Safe **answer**.
+
+                <script>window.providerExecuted = true</script>
+
+                <img src="https://tracking.example/pixel" onerror="window.providerExecuted = true">
+
+                [Unsafe link](javascript:alert(1))
+
+                <javascript:alert(2)>
+
+                <mailto:owner@example.com>
+
+                ![Remote image](https://tracking.example/markdown-image)
+
+                [Safe guide](https://example.com/guide)
+
+                <https://example.com/autolink>
+                """,
+            _ => null
+        };
+        if (answer != null)
+        {
+            var midpoint = answer.Length / 2;
+            var format = Scenario == "jsondata" ? "json" : "markdown";
+            onEvent(new(requestId, "delta", answer[..midpoint], format));
+            await Task.Delay(350, cancellationToken);
+            onEvent(new(requestId, "completed", answer[midpoint..], format));
             return;
         }
         onEvent(new(requestId, "delta", "Fixture response: "));

@@ -1,6 +1,6 @@
 # AI-front sample verification
 
-Recorded 2026-11-09 on macOS: app/bridge builds and focused core checks pass. Seven headless Chromium scenarios pass, including first-use setup, recovery, navigation, keyboard and responsive checks. Desktop and narrow screenshots were reviewed. The latest authorized live check automatically found the owner's existing Codex installation, verified ChatGPT sign-in and sent one request that returned the synthetic application and status correctly. The offline suite makes no live requests. This is reference-app evidence, not production or cross-platform qualification.
+Recorded 2026-11-09 on macOS: app/bridge builds and focused core checks pass. Eleven headless Chromium scenarios pass, including first-use setup, recovery, navigation, keyboard and responsive checks. Desktop and narrow screenshots were reviewed. The latest authorized live check automatically found the owner's existing Codex installation and verified ChatGPT sign-in. One request, “What app am I using?”, rendered “You’re using AI-front test app.” with the app name emphasized. This verifies a short live answer with basic emphasis; broader rich formatting is established by offline fixtures. The offline suite makes no live requests. This is reference-app evidence, not production or cross-platform qualification.
 
 The sample app is a local harness for the shared presenter. Its default mode uses offline fixtures: it does not log in, launch provider executables, or make inference requests. Installed-client mode is a separate, explicit selection and does not by itself establish provider eligibility or distribution approval.
 
@@ -17,16 +17,19 @@ The runner starts and stops its own server on an available loopback port, uses t
 
 - All four providers’ terminal-opening, install/sign-in and optional locate/paste instructions; separate copyable commands and expected lookup output; found versus suggested locations, manual correction and rediscovery.
 - Home-directory paths displayed with `~`, canonical saved paths and unchanged-session/history preservation after equivalent path confirmation. Exact login-command copying covers spaces/apostrophes; a copied POSIX `~/…` command runs against a harmless temporary executable beneath the existing home directory.
-- Offline versus installed mode, collapsed developer controls, missing-client errors, canceled setup checks, mock sign-in recovery, saved setup reuse and a deleted executable.
+- Offline versus installed mode through the separate Developer tools pane; every development control remains outside AI-front and hidden when that pane is collapsed, including at 320 pixels. Missing-client errors, canceled setup checks, mock sign-in recovery, saved setup reuse and a deleted executable.
 - Composer focus, Enter/Shift+Enter, synthetic IME composition across polling, draft/history preservation during navigation, oversized-message rejection and local connection recovery.
 - Waiting/Stop, explicit retry with fresh context, retained errors, provider switching, reset and loopback request restrictions.
-- Desktop screenshots and 320-pixel setup/390-pixel chat layouts without horizontal page scrolling.
+- Safe Markdown headings, emphasis, lists, quotes, code and explicit links; a development-only switch demonstrates the same completed conversation in a readable text-only frontend without another provider call or state change.
+- The observed Copilot answer `{"response":"You’re using the AI-front test app."}` becomes conversational text. Requested JSON and unrecognized multi-field JSON remain intact data, including meaningful `response` fields. Streaming uses the normalized shared state rather than provider-specific browser extraction.
+- Raw HTML stays inert text; unsafe links are inactive; remote Markdown images render only their alternate text. The malicious fixture executes no script and makes no remote image request.
+- Desktop screenshots and 320-pixel setup/rich chat/plain chat plus 390-pixel general chat layouts without horizontal page scrolling.
 
 The installed-setup scenario uses a local mock executable that handles readiness commands only; it never launches a real provider or sends inference. Its POSIX shell fixture is skipped on Windows. Developer context controls are outside AI-front; no JSON review or approval is required to send. A headless pass alone is not native input, installation or real-account acceptance.
 
-To refresh screenshots, set `AIFRONT_SCREENSHOTS=.local/test-results/aifront` when running the suite. The output includes each provider’s initial setup and expanded instructions at desktop and narrow widths, plus provider selection, offline setup and chat.
+To refresh screenshots, set `AIFRONT_SCREENSHOTS=.local/test-results/aifront` when running the suite. The output includes each provider’s initial setup and expanded instructions at desktop and narrow widths, plus provider selection, offline setup, chat, rich-chat, rich-chat-narrow, plain-chat-narrow and product-pane-narrow.
 
-For manual inspection, run `./scripts/run-aifront.sh` and open http://127.0.0.1:5187/. Start in Offline demo; the mode selector is always visible and mode changes restart the flow. Expand Developer tools only to change fixture scenarios or the next captured context.
+For manual inspection, run `./scripts/run-aifront.sh` and open http://127.0.0.1:5187/. Start in Offline demo. Expand the separate Developer tools pane to change Provider mode, fixture scenarios, response renderer or the next captured context. The external badge identifies the current mode even while that pane is collapsed. Mode and scenario changes restart the flow; changing only the renderer preserves the conversation and sends no request.
 
 Before accepting a native platform, check the cases browser automation cannot establish:
 
@@ -35,12 +38,12 @@ Before accepting a native platform, check the cases browser automation cannot es
 - Check browser zoom, native clipboard permissions and a narrow window. Wrapped command display must copy the exact command, and every setup/chat action must remain reachable.
 - With the intended account, verify provider eligibility, quota/auth failures and recovery through its own client. Only Codex with the owner's existing ChatGPT login is authorized for focused live checks; other providers' inference and purchases require explicit owner action.
 
-The automated suite establishes macOS browser behavior and local mock readiness. Windows/Linux native installation, actual sign-in, accessibility and provider cancellation remain separate acceptance evidence.
+The automated suite establishes macOS browser behavior, normalized response presentation and local mock readiness. The text-only mode demonstrates the portable fallback in the reference app; it does not qualify a separate native frontend. Rich HTML is a local test-app rendering projection, not a required provider or frontend wire format. Native frontends may use their own safe parser or the shared plain-text content. Windows/Linux native installation, actual sign-in, accessibility and provider cancellation remain separate acceptance evidence.
 
-The separate live check sends one synthetic request through the installed Codex CLI using the existing ChatGPT login. It is excluded from the offline runner and requires an owner-authorized live test. Use automatic discovery to verify the complete installed-client journey, or supply the absolute executable path with `--codex-path`/`AIFRONT_CODEX_PATH`:
+The separate live check asks “What app am I using?” once through the installed Codex CLI using the existing ChatGPT login and automatic synthetic context. It checks that the rendered response identifies AI-front test app. It is excluded from the offline runner and requires an owner-authorized live test. Use automatic discovery to verify the complete installed-client journey, or supply the absolute executable path with `--codex-path`/`AIFRONT_CODEX_PATH`:
 
 ```sh
 .local/aifront-qa-venv/bin/python tests/AIFront.App.Tests/live_codex.py --run-one-live-codex --auto-discover
 ```
 
-The sanitized result is written to `.local/test-results/aifront-live.json`, including discovery source, readiness and the single-request count. A successful run also captures `.local/test-results/aifront/live-codex-chat.png`.
+The sanitized result is written to `.local/test-results/aifront-live.json`, including discovery source, readiness, the single-request count and, on future runs, normalized text/format/plain-text fields. The recorded request captured the rendered sentence only; it was not repeated to collect more metadata. A successful run also captures `.local/test-results/aifront/live-codex-chat.png`.

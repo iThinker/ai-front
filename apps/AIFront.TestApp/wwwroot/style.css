@@ -195,7 +195,6 @@ a {
   padding: 1rem;
 }
 .message {
-  white-space: pre-wrap;
   overflow-wrap: anywhere;
   padding: 0.8rem 1rem;
   border-radius: 12px;
@@ -203,7 +202,7 @@ a {
   max-width: 90%;
   flex-shrink: 0;
 }
-.message strong {
+.message-role {
   display: block;
   font-size: 0.8rem;
   color: #d8def7;
@@ -440,4 +439,63 @@ aside button {
   .pulse {
     animation: none;
   }
+}
+
+.plain-content {
+  white-space: pre-wrap;
+}
+.rich-content > :first-child {
+  margin-top: 0;
+}
+.rich-content > :last-child {
+  margin-bottom: 0;
+}
+.rich-content p,
+.rich-content li {
+  color: inherit;
+}
+.rich-content strong {
+  display: inline;
+  font-size: inherit;
+  color: inherit;
+}
+.rich-content h1,
+.rich-content h2,
+.rich-content h3,
+.rich-content h4,
+.rich-content h5,
+.rich-content h6 {
+  font-size: 1.08rem;
+  margin: 0.9rem 0 0.4rem;
+}
+.rich-content pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  padding: 0.75rem;
+  background: #101322;
+  border-radius: 6px;
+}
+.rich-content :not(pre) > code {
+  background: #101322;
+  border-radius: 3px;
+  padding: 0.1rem 0.2rem;
+}
+.rich-content ul,
+.rich-content ol {
+  padding-left: 1.4rem;
+}
+.rich-content blockquote {
+  border-left: 3px solid #93a3ff;
+  padding-left: 0.75rem;
+  margin-left: 0;
+}
+.rich-content table {
+  border-collapse: collapse;
+  width: 100%;
+}
+.rich-content td,
+.rich-content th {
+  border: 1px solid #687493;
+  padding: 0.35rem;
+  text-align: left;
 }

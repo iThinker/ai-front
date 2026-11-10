@@ -120,6 +120,13 @@ class SampleAppTests(unittest.TestCase):
         get("use-provider").click()
         expect(get("draft")).to_be_focused()
 
+    def wait_for_answer(self):
+        self.page.wait_for_function("""async () => {
+            const state = await (await fetch('/api/state')).json();
+            return !state.isWaiting && state.messages.some(message => message.role === 'assistant');
+        }""", timeout=10000)
+        expect(self.page.get_by_test_id("waiting")).to_have_count(0)
+
     def assert_fits_viewport(self):
         self.assertTrue(self.page.evaluate(
             "document.documentElement.scrollWidth <= window.innerWidth"),
@@ -154,7 +161,7 @@ class SampleAppTests(unittest.TestCase):
         expect(get("draft")).to_be_focused()
         self.assertEqual(page.locator('input[type="file"], input[type="password"]').count(), 0)
         self.assertEqual(page.get_by_label("API key").count(), 0)
-        self.assertEqual(page.get_by_text("JSON", exact=False).count(), 1)  # developer tools only
+        self.assertEqual(page.locator("#app").get_by_text("JSON", exact=False).count(), 0)
         get("settings").click()
         get("change-provider").click()
         get("provider-codex").click()
@@ -264,12 +271,12 @@ class SampleAppTests(unittest.TestCase):
     def test_real_setup_guidance_and_manual_path_recovery(self):
         page = self.page
         get = page.get_by_test_id
-        page.locator("#developerTools > summary").click()
         self.context.grant_permissions(["clipboard-read", "clipboard-write"])
-        expect(get("context")).to_be_hidden()
         get("mode").select_option("installed")
         expect(page.locator("#modeBadge")).to_contain_text("INSTALLED CLIENTS")
         expect(get("scenario")).to_be_disabled()
+        page.locator("#developerTools > summary").click()
+        expect(get("mode")).to_be_hidden()
         get("open").click()
         platform = "Windows PowerShell" if os.name == "nt" else "macOS Terminal" if os.uname().sysname == "Darwin" else "Linux terminal"
         login_arguments = {"codex": ["login"], "antigravity": [],
@@ -376,6 +383,7 @@ class SampleAppTests(unittest.TestCase):
                 expect(get("path-status")).to_contain_text("Found" if status == "Found" else "not found yet")
                 page.get_by_role("button", name="Back", exact=True).click()
         self.assertIsNone(json.loads(request(self.url + "/api/development")[1])["lastFixtureRequest"])
+        page.locator("#developerTools").evaluate("element => element.open = true")
         get("mode").select_option("fixture")
         expect(get("open")).to_be_visible()
         expect(page.locator("#modeBadge")).to_contain_text("OFFLINE DEMO")
@@ -525,6 +533,110 @@ class SampleAppTests(unittest.TestCase):
         expect(get("conversation")).to_contain_text("Fixture response")
         expect(page.locator("#connectionStatus")).to_be_hidden()
         self.assertEqual(get("conversation").locator(".user").count(), 1)
+
+    def test_development_controls_stay_outside_product(self):
+        page = self.page
+        get = page.get_by_test_id
+        device = page.get_by_role("region", name="AI-front", exact=True)
+        self.assertEqual(device.locator("#mode, #scenario, #renderer, #context, #guidance, #apply, #reset").count(), 0)
+        expect(page.get_by_label("Provider mode", exact=True)).to_be_visible()
+        self.assertNotIn("Try the flow or use your account", page.locator("body").inner_text())
+        self.enter_chat()
+        for width in (1280, 320):
+            page.set_viewport_size({"width": width, "height": 844})
+            page.locator("#developerTools").evaluate("element => element.open = false")
+            for name in ("mode", "scenario", "renderer", "context", "guidance", "apply-context", "reset"):
+                expect(get(name)).not_to_be_visible()
+            expect(get("draft")).to_be_visible()
+            expect(get("settings")).to_be_visible()
+            expect(page.locator("#modeBadge")).to_contain_text("OFFLINE DEMO")
+            self.assert_fits_viewport()
+        self.capture("product-pane-narrow")
+
+    def test_formatted_content_and_plain_frontend(self):
+        page = self.page
+        get = page.get_by_test_id
+        get("scenario").select_option("rich")
+        self.enter_chat()
+        get("draft").fill("What app am I using?")
+        get("send").click()
+        self.wait_for_answer()
+        answer = get("conversation").locator(".assistant")
+        expect(answer.get_by_role("heading", name="Context available")).to_be_visible()
+        expect(answer.locator("strong").filter(has_text="AI-front test app")).to_be_visible()
+        expect(answer.locator("ol > li")).to_have_count(2)
+        expect(answer.locator("ul > li")).to_have_count(2)
+        expect(answer.locator("pre code").first).to_contain_text('"application": "AI-front test app"')
+        expect(answer.get_by_role("link", name="product guide")).to_have_attribute("href", "https://example.com/guide")
+        expect(answer.locator("code").filter(has_text="a < b")).to_have_text("a < b")
+        expect(answer.locator("pre code").last).to_have_text("E = mc^2")
+        self.assertNotIn("$$", answer.inner_text())
+        self.assertNotIn("\\(", answer.inner_text())
+        state_before = json.loads(request(self.url + "/api/state")[1])
+        self.capture("rich-chat")
+        page.set_viewport_size({"width": 320, "height": 844})
+        self.assert_fits_viewport()
+        self.capture("rich-chat-narrow")
+        get("renderer").select_option("plain")
+        expect(answer.locator(".plain-content")).to_be_visible()
+        expect(answer.locator("h2, pre, a, ol, ul")).to_have_count(0)
+        plain = answer.locator(".plain-content").inner_text()
+        self.assertIn("AI-front test app", plain)
+        self.assertIn("https://example.com/guide", plain)
+        self.assertIn('"status": "ready"', plain)
+        self.assertNotIn("**", plain)
+        self.assertIn("a < b", plain)
+        self.assertIn("E = mc^2", plain)
+        self.assertNotIn("$$", plain)
+        self.assertEqual(json.loads(request(self.url + "/api/state")[1]), state_before)
+        self.assert_fits_viewport()
+        self.capture("plain-chat-narrow")
+        get("renderer").select_option("rich")
+        expect(answer.locator("pre code").first).to_be_visible()
+
+    def test_response_envelope_and_json_data(self):
+        get = self.page.get_by_test_id
+        for scenario, question in (("jsonwrapper", "What app am I using?"), ("jsondata", "Show the application data as JSON."), ("jsonwrapper", "Return the response object as JSON.")):
+            with self.subTest(scenario=scenario):
+                get("scenario").select_option(scenario)
+                self.enter_chat("copilot")
+                get("draft").fill(question)
+                get("send").click()
+                self.wait_for_answer()
+                answer = get("conversation").locator(".assistant")
+                if scenario == "jsonwrapper" and "JSON" not in question:
+                    expect(answer).to_contain_text("You’re using the AI-front test app.")
+                    self.assertNotIn('"response"', answer.inner_text())
+                else:
+                    content = answer.locator(".plain-content").inner_text()
+                    expected = {"response": "You’re using the AI-front test app."} if scenario == "jsonwrapper" else {"application": "AI-front test app", "status": "ready", "response": "data field"}
+                    self.assertEqual(json.loads(content), expected)
+                self.assertEqual(get("conversation").locator(".user").count(), 1)
+
+    def test_untrusted_content_is_inert(self):
+        page = self.page
+        get = page.get_by_test_id
+        remote_requests = []
+        page.on("request", lambda item: remote_requests.append(item.url) if "tracking.example" in item.url else None)
+        get("scenario").select_option("unsafe")
+        self.enter_chat()
+        get("draft").fill("Show the example")
+        get("send").click()
+        self.wait_for_answer()
+        answer = get("conversation").locator(".assistant")
+        expect(answer).to_contain_text("Safe answer")
+        expect(answer).to_contain_text("Remote image")
+        expect(answer.locator("script, img, iframe, object, style")).to_have_count(0)
+        links = answer.locator("a")
+        expect(links).to_have_count(2)
+        expected_links = ["https://example.com/guide", "https://example.com/autolink"]
+        self.assertEqual(links.evaluate_all("links => links.map(link => link.getAttribute('href'))"), expected_links)
+        completed = json.loads(request(self.url + "/api/state")[1])
+        projected = next(message["html"] for message in completed["messages"] if message["role"] == "assistant")
+        projected_links = page.evaluate("html => [...new DOMParser().parseFromString(html, 'text/html').querySelectorAll('a')].map(link => link.getAttribute('href'))", projected)
+        self.assertEqual(projected_links, expected_links)
+        self.assertFalse(page.evaluate("Boolean(window.providerExecuted)"))
+        self.assertEqual(remote_requests, [])
 
     def test_http_boundary(self):
         valid = {"Origin": self.url, "X-AIFront-Test": "1"}
