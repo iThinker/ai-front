@@ -329,10 +329,10 @@ function accountSetup(s) {
       const name = `Continue with ${provider.name} as ${account.label}`;
       const url = `${s.accountLaunchUrl}?provider=${encodeURIComponent(provider.id)}&account=${encodeURIComponent(account.id)}`;
       const resume = account.connected
-        ? `<button data-action="continue-account" data-id="${esc(account.id)}" aria-label="${esc(name)}">Continue with ${esc(provider.name)}</button>`
+        ? `<button data-action="continue-account" data-id="${esc(account.id)}" aria-label="Open chat as ${esc(account.label)}">Open chat</button>`
         : `<a class="button" href="${esc(url)}" aria-label="${esc(name)}" target="_blank" rel="noopener noreferrer">Continue with ${esc(provider.name)}</a>`;
       const reconnect = account.connected
-        ? `<a class="reconnect" href="${esc(url)}" target="_blank" rel="noopener noreferrer">Reconnect ${esc(account.label)}</a>`
+        ? `<a class="reconnect" href="${esc(url)}" aria-label="Reconnect ${esc(account.label)}" target="_blank" rel="noopener noreferrer">Reconnect</a>`
         : "";
       return `<div class="saved-account"><p>${esc(account.label)}${account.connected ? "" : " · sign in again"}</p><div class="account-actions">${resume}${reconnect}</div></div>`;
     })
@@ -342,16 +342,20 @@ function accountSetup(s) {
     : `Continue with ${provider.name}`;
   const action = s.isCheckingSetup
     ? `<p role="status">${actionPending === "continue-account" ? "Checking saved connection…" : "Finish signing in in the browser. This page will continue automatically."}</p>
-       <button data-action="cancel-sign-in">Cancel sign-in</button>`
+       <button data-action="cancel-sign-in">${actionPending === "continue-account" ? "Cancel" : "Cancel sign-in"}</button>`
     : `${accountCards ? `<div class="account-list">${accountCards}</div>` : ""}
        <div class="account-add"><a class="${savedAccounts.length ? "button secondary" : "button"}" data-testid="account-sign-in" href="${esc(s.accountLaunchUrl)}?provider=${encodeURIComponent(provider.id)}"
           target="_blank" rel="noopener noreferrer">${label}</a></div>`;
+  const guidance = savedAccounts.some((account) => account.connected)
+    ? `<li>Open chat with a connected account.</li>
+       <li>Reconnect an expired sign-in, or use another account, in a new browser tab. Return here after approval.</li>`
+    : `<li>Continue to ${esc(provider.name)} in a new browser tab to sign in and review plan permission.</li>
+       <li>Return here after approval. AI-front will continue automatically.</li>`;
   return `<h1>Connect ${esc(provider.name)}</h1>
     <p>${esc(provider.instructions)}</p>
     <p class="notice">${notice}</p>
     <ol class="account-steps">
-      <li>Continue to ${esc(provider.name)} in a new browser tab to sign in and review plan permission.</li>
-      <li>Return here after approval. AI-front will continue automatically.</li>
+      ${guidance}
     </ol>
     ${errorBlock(s)}
     ${action}
