@@ -26,6 +26,17 @@ if (args is ["login"])
     Console.WriteLine("login");
     return 0;
 }
+if (configuration.HangOnSend && args is ["-a", "never", "exec", ..])
+{
+    await Console.In.ReadToEndAsync();
+    Console.WriteLine("{\"type\":\"thread.started\"}");
+    Console.WriteLine("{\"type\":\"turn.started\"}");
+    await Console.Out.FlushAsync();
+    var marker = Path.Combine(AppContext.BaseDirectory, "send.started");
+    await File.WriteAllTextAsync(marker + ".tmp", Environment.ProcessId.ToString());
+    File.Move(marker + ".tmp", marker, true);
+    await Task.Delay(Timeout.Infinite);
+}
 return 99;
 
-sealed record FixtureConfiguration(string LoginStatus = "Not logged in", int LoginExitCode = 1, int DelayMilliseconds = 0);
+sealed record FixtureConfiguration(string LoginStatus = "Not logged in", int LoginExitCode = 1, int DelayMilliseconds = 0, bool HangOnSend = false);

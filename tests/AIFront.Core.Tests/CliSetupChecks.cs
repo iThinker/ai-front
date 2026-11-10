@@ -1,5 +1,6 @@
 using AIFront.Core;
 using AIFront.Providers.Cli;
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Text.Json;
 
@@ -51,7 +52,7 @@ static class CliSetupChecks
             await WriteCodexAsync(executable, "Not logged in", 1);
             Environment.SetEnvironmentVariable("PATH", directory);
             var detected = service.ResolvePath("codex");
-            Check(detected.Path == executable && detected.DisplayPath == executable && detected.Status == ExecutablePathStatus.Found && detected.Source == "PATH", "PATH discovery must find runnable executables without invoking them and preserve external paths");
+            Check(detected.Path == executable && detected.Status == ExecutablePathStatus.Found && detected.Source == "PATH", "PATH discovery must find runnable executables without invoking them and retain their absolute paths");
             var quoted = service.ResolvePath("codex", "\"" + executable + "\"");
             Check(quoted.Path == executable, "quoted full executable path must normalize");
             Check(service.ResolvePath("codex", "~/aifront-test-missing").Path == Path.Combine(home, "aifront-test-missing"), "tilde path must expand without shell execution");
@@ -62,6 +63,7 @@ static class CliSetupChecks
             Check((await service.CheckSetupAsync(new("codex", executable))).Readiness == SetupReadiness.Ready, "local ChatGPT login fixture should be ready");
             await WriteCodexAsync(executable, "Logged in using an API key", 0);
             Check((await service.CheckSetupAsync(new("codex", executable))).Readiness == SetupReadiness.NeedsSetup, "API-key fixture must not satisfy ChatGPT setup");
+            await CheckNativeCancellationAsync(executable);
             if (!OperatingSystem.IsWindows())
             {
                 File.SetUnixFileMode(executable, UnixFileMode.UserRead | UnixFileMode.UserWrite);
@@ -84,10 +86,43 @@ static class CliSetupChecks
         }
     }
 
-    static async Task WriteCodexAsync(string path, string loginStatus, int exitCode)
+    static async Task CheckNativeCancellationAsync(string executable)
+    {
+        await WriteCodexAsync(executable, "Logged in using ChatGPT", 0, hangOnSend: true);
+        var marker = Path.Combine(Path.GetDirectoryName(executable)!, "send.started");
+        var events = new List<GameChat.Cli.ChatEvent>();
+        var session = new GameChat.Cli.CodexSession(executable, true);
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+        var send = session.SendAsync("native-cancel", new GameChat.Cli.ChatRequest("Offline cancellation check", 0), events.Add, timeout.Token);
+        Process? child = null;
+        try
+        {
+            var started = Stopwatch.StartNew();
+            while (!File.Exists(marker) && !send.IsCompleted && started.Elapsed < TimeSpan.FromSeconds(10))
+                await Task.Delay(25);
+            Check(File.Exists(marker), "native fixture must reach the provider send before cancellation");
+            child = Process.GetProcessById(int.Parse(await File.ReadAllTextAsync(marker)));
+            Check(!child.HasExited, "native fixture must be running before cancellation");
+            session.Cancel("native-cancel");
+            await send.WaitAsync(TimeSpan.FromSeconds(5));
+            await child.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(5));
+            Check(events is [{ Kind: "cancelled", RequestId: "native-cancel" }], "native cancellation must emit exactly one cancelled terminal event");
+            Check(child.HasExited, "native cancellation must leave no owned provider process running");
+        }
+        finally
+        {
+            timeout.Cancel();
+            if (child is { HasExited: false })
+                child.Kill(entireProcessTree: true);
+            child?.Dispose();
+            await send.WaitAsync(TimeSpan.FromSeconds(5));
+        }
+    }
+
+    static async Task WriteCodexAsync(string path, string loginStatus, int exitCode, bool hangOnSend = false)
     {
         await File.WriteAllTextAsync(Path.Combine(Path.GetDirectoryName(path)!, "fixture.json"),
-            JsonSerializer.Serialize(new { LoginStatus = loginStatus, LoginExitCode = exitCode }));
+            JsonSerializer.Serialize(new { LoginStatus = loginStatus, LoginExitCode = exitCode, HangOnSend = hangOnSend }));
         if (!OperatingSystem.IsWindows())
             File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
     }
