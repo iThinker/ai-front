@@ -1,5 +1,7 @@
 # Terraria showcase
 
+> Legacy experiment. The project now focuses on the [AI-front specification and standalone test app](../../docs/spec/README.md). Rebuild this frontend from the validated spec later; the notes below describe the earlier mod.
+
 This is an example of the reusable Game Chat SDK in Terraria, not the product's scope. It targets desktop single-player tModLoader. The panel defaults to an **offline fixture**; it does not sign in or infer. It remembers the last successfully selected provider and checks it on startup without sending a message. The experimental Codex, Antigravity, Copilot and Claude CLI options require the player to enter an existing absolute executable path and select a provider. Codex requires a ChatGPT login; API-key mode is unavailable. It is not qualified for distribution or production: provider permission, tool isolation and player-owned billing remain unresolved. See [transport limitations](../../transports/dotnet/README.md). Do not use live inference without owner authorization.
 
 ## Build and install

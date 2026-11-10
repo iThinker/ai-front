@@ -1,33 +1,34 @@
-# Product brief
+# AI-front product brief
 
-This is a reusable AI chat plugin/SDK for independent game developers, not a particular game. Unity is the first engine integration; Godot, Unreal Engine and other engines are part of the same product. Distribution through an engine marketplace is a delivery channel, not the product's scope.
+AI-front is a reusable custom frontend for personal subscription-based AI services. It can be embedded in many applications; game engines and mods are future integrations, not the primary architecture. Users use their own eligible accounts and entitlements. Neither AI-front nor the embedding application's developer funds their inference.
 
-Current priority: player-installed official CLI access and real-game showcase mods. Direct APIs, aggregators and on-device models remain researched alternatives. Outreach is deferred; keep existing drafts, but do not make sending them a routine task or a prerequisite for local development.
+Current priority: formalize and validate the [AI-front specification](spec/README.md) using a standalone test app. The app uses MVVM with a headless-testable core. Context editing, simulated providers and the local web host are development tools, not mandatory production components. Existing plugins/mods are legacy experiments to rebuild after the spec stabilizes. Reuse tested provider adapters rather than repeat their research. Outreach remains deferred.
 
-## Required player experience
+## Required user experience
 
-1. The player opens chat from inside a game.
-2. They connect their own eligible AI provider account. Provider-approved authentication must return to the game; an external website or assistant app is not the chat experience we are building.
-3. They chat inside the game, using their own provider entitlement. Neither the SDK vendor nor the game developer funds inference.
-4. Game context is on by default. Opening chat prepares selected read-only game state and developer guidance; messages include fresh context automatically. Players do not review JSON, approve schemas or enable sharing. JSON remains an internal transport format; no screenshot, OCR or MCP server is required.
-5. They can switch supported providers, stop a reply, clear chat and disconnect. The chat focuses typing, shows when a reply is pending, and pauses single-player gameplay where the host supports it.
+1. A single button opens AI-front. A valid saved setup leads to chat. Missing or invalid setup leads to provider selection.
+2. Provider selection presents all supported providers with a name and icon. Choosing one opens its setup instructions, relevant external links, Back and a confirmation action.
+3. Confirming a usable provider setup leads to chat. Authentication remains with the approved provider client or flow; AI-front does not ask users to paste secrets.
+4. Chat has a composer, conversation view, Send/Stop, Settings and a waiting indicator. Errors appear inline and can be retried explicitly. Attachments appear only when the host and adapter support them.
+5. Settings leads to provider selection and may later contain host-specific preferences. Browsing setup does not replace the current provider until confirmation.
+6. Host context is automatic. Prepare bounded read-only context on open and include a fresh snapshot with messages. Users do not review JSON or approve schemas. The context editor belongs only to the test app.
 
 ## Product boundaries
 
-- No SDK-operated companion/relay, shared billable key or manually entered user API key. The prioritized desktop CLI mode explicitly depends on a player-installed official provider client; do not silently install one or make that requirement universal across other transports.
-- A provider-designated **public, non-billable application/client identifier** may ship with a game for attribution. It must not grant billing, administrative or confidential-client privileges. A private app secret is not made safe merely by calling it an attribution key.
+- No required AI-front-operated inference relay, shared billable key or manual user API-key entry. Current desktop adapters use user-installed official clients; this dependency is not universal across future providers or frontends. The test app's loopback web host is test infrastructure, not the production architecture.
+- A provider-designated **public, non-billable client identifier** may ship for attribution or approved native authentication. It must not grant billing, administrative or confidential-client privileges.
 - OAuth can issue a user credential internally. The decisive questions are whose entitlement it authorizes, who can incur charges, and whether the provider permits this distributed SDK use.
 - Prefer direct personal-provider integration. An intermediary or aggregator is not a default workaround; evaluate it separately, including whether it requires a new account or credits rather than the player's existing provider plan.
-- Provider documentation must cover SDK distribution across many unrelated publishers/games, native authentication, permitted UI, quota ownership and commercial use. One app's approval does not automatically cover every game embedding the SDK.
-- The game selects bounded, read-only state. Context is automatic in the default player flow; no sharing toggle or JSON review is required. Closing chat stops capture. Failed or invalid capture must not send stale state. A future context-disable feature is deferred. Screenshots are not the primary representation.
-- Tokens and transcripts are not exposed through the default game-facing API. Document the limits of in-process isolation; do not equate it with protection against a malicious host inspecting memory. A deliberate custom-UI mode must disclose transcript access.
-- Features stay provider-neutral. Provider-specific behavior, evidence and restrictions belong in separate adapter documentation. Engine-specific bindings share the same public behavior and data contract.
+- Provider qualification covers many unrelated applications, permitted UI/authentication, quota ownership and distribution. One application's approval does not automatically cover every embedding host.
+- The host selects bounded read-only state. Closing AI-front stops capture and active work. Failed or invalid capture never falls back to stale state. No automatic provider calls are made merely by opening UI or editing context.
+- Credentials stay with the provider's approved authentication mechanism and are absent from view state, context, logs and saved frontend configuration. The frontend necessarily renders message text; do not promise protection against a host inspecting its own process memory.
+- Features stay provider-neutral. Each provider has a separate adapter and documentation. Frontends share interaction and lifecycle contracts while choosing native rendering and host integration.
 - Model choices come from provider capabilities or supported defaults, not bundled model names. Missing entitlement or platform support produces an honest unavailable state, not a silent billable fallback.
 
 ## What does not count as completion
 
-Opening a provider website, sending the player to an external assistant, running an offline fixture, or compiling a source plugin is not a verified personal-account in-game integration. Research candidates, tested fixtures and live integrations must remain clearly distinguished.
+Opening a provider website, running a fixture or compiling an adapter is not a verified personal-account integration. Keep architecture decisions, implemented behavior, offline tests and live-account evidence distinct. A working test app does not qualify every future frontend or platform.
 
-The earlier companion/MCP prototype is retained as research evidence, not a required shipping architecture. [Progress](PROGRESS.md) records current implementation and qualification; this brief takes precedence over historical plans.
+The earlier companion, plugins and mods are retained as legacy evidence. [Progress](PROGRESS.md) records the active work. This brief and the AI-front spec supersede game-specific plans.
 
-The **player-installed official CLI mode** now has experimental .NET and Java transport implementations and game showcases. Chat and approved JSON context stay in the game workflow, and funding must remain with the player. See [CLI access research](research/cli-access.md) and [showcases](showcase/README.md). Offline and executable-preflight tests do not establish live account behavior or production approval.
+The test app reuses existing CLI adapters through an AI-front bridge. Their [provider-specific limitations](providers/README.md) still apply; the pivot does not establish new distribution rights or billing guarantees.

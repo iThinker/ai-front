@@ -1,5 +1,7 @@
 # Minecraft Java showcase
 
+> Legacy experiment. This is not the current [AI-front reference architecture](../../docs/spec/README.md).
+
 Client-only Fabric mod for Minecraft Java Edition **1.21.11**, Fabric Loader **0.20.1**, Fabric API **0.141.6+1.21.11**, Java **21**. Build with Loom 1.19.4 and JDK 25. The default is an offline fixture, not provider authentication or a verified product integration. The reusable SDK remains engine- and provider-neutral.
 
 With an owned Minecraft Java installation, install the matching Fabric Loader and Fabric API, then put the built mod JAR in the Minecraft `mods` directory. Open a private single-player world and press F8. Publishing the world to LAN closes chat and stops capture. Type a message and use Send, Stop or Clear. Preview shows local player health, food and coordinates plus guidance; Approve explicitly permits automatic refresh before each send, and Revoke stops capture. Closing chat clears state. No multiplayer state is read and no gameplay is changed.

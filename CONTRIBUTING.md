@@ -1,10 +1,10 @@
 # Contributing
 
-Read [AGENTS.md](AGENTS.md), the [plan](docs/PLAN.md), and [progress](docs/PROGRESS.md). Keep changes small and checkpoint completed work. Do not introduce a hosted dependency, live provider test, or paid service into the default workflow.
+Read [AGENTS.md](AGENTS.md), the [AI-front spec](docs/spec/README.md), and [progress](docs/PROGRESS.md). Keep changes small and checkpoint completed work. Do not introduce a hosted dependency, live provider request or paid service into the default test workflow.
 
-Use Python 3.9+ for the development companion and Unity 6 for the Unity package. Local verification and setup commands are in [README](README.md). Tests use fake provider responses: no account, API key, or AI usage is required. Commit Unity `.meta` files alongside their assets; do not commit Unity caches, credentials, or chat transcripts.
+The active test app uses .NET 8; headless browser tests use isolated Python/Playwright dependencies. See [README](README.md) and [testing](docs/testing/aifront.md). Offline tests require no account, API key or AI usage. Do not commit generated caches, credentials, personal paths or private transcripts. Legacy engine assets retain their metadata.
 
-Keep the engine adapter free of provider credentials and conversation content. Changes to the public bridge must update its [contract](docs/PLAN.md#local-bridge-v1-public-integration-contract) and add a meaningful regression test. Describe platform checks actually run; compiling on macOS is not Windows, mobile, or console validation.
+Keep credentials out of frontend state and settings. Public contract changes must update the [specification](docs/spec/contracts.md) and a meaningful regression test. Separate test-only facilities from production behavior. Describe checks actually run; a local fixture pass is not provider-account or platform qualification.
 
 Document public APIs and user-visible behavior, not implementation details. Before pushing, run the focused tests and `git diff --check`. Use ordinary Git commits; no paid CI or required GitHub feature is assumed.
 

@@ -1,5 +1,7 @@
 # Game showcases
 
+> Legacy work. New development targets the [AI-front specification](../spec/README.md) and [standalone test app](../../apps/AIFront.TestApp/README.md). These game integrations will be rebuilt from that design later.
+
 These mods demonstrate the reusable SDK in existing games; they are not separate product scopes. CLI access is the current priority. Every showcase defaults to an explicit offline fixture and requires a separate opt-in for experimental CLI use.
 
 | Game | Implementation and verified result | Still required |

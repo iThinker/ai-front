@@ -1,0 +1,129 @@
+using AIFront.Core;
+
+static void Check(bool value, string message) { if (!value) throw new Exception(message); }
+var provider = new ProviderDescriptor("demo", "Demo", "demo", "", Array.Empty<ProviderLink>());
+var store = new Store();
+var context = new Context();
+var service = new Service();
+var vm = new AiFrontViewModel(new[] { provider }, store, context, service);
+await vm.OpenAsync();
+Check(vm.State.Screen == Screen.Providers && service.Sessions.Count == 0, "open must not send");
+vm.Back();
+Check(vm.State.Screen == Screen.Launcher, "back to launcher");
+await vm.OpenAsync();
+Check(vm.State.Screen == Screen.Providers, "launcher must reopen");
+vm.SelectProvider("demo");
+await vm.ConfirmSetupAsync("path");
+Check(vm.State.Screen == Screen.Chat, "setup");
+vm.ShowSettings();
+vm.ShowProviders();
+vm.SelectProvider("demo");
+Check(vm.State.CandidatePath == "path", "active provider path prefill");
+vm.Back();
+vm.Back();
+vm.Back();
+context.Json = "{\"x\":1,\"x\":2}";
+await vm.SendAsync("hello");
+Check(vm.State.CanRetry && service.Session.Calls == 0, "duplicate context must block");
+vm.ShowSettings();
+vm.Back();
+Check(vm.State.CanRetry && vm.State.Error != null, "navigation preserves failure");
+context.Json = "{\"x\":{\"x\":{\"x\":{\"x\":{\"x\":{\"x\":{\"x\":{\"x\":{\"x\":1}}}}}}}}}";
+await vm.RetryAsync();
+Check(vm.State.CanRetry && service.Session.Calls == 0, "deep context must block");
+context.Json = "{\"x\":\"" + new string('a', 16384) + "\"}";
+await vm.RetryAsync();
+Check(vm.State.CanRetry && service.Session.Calls == 0, "oversized context must block");
+context.Json = "{\"x\":3}";
+await vm.RetryAsync();
+Check(service.Session.Calls == 1 && service.Session.Last?.Context.Json == context.Json, "retry uses fresh context");
+Check(vm.State.Messages.Count(m => m.Role == "user") == 1, "retry duplicates user bubble");
+service.Session.Slow = true;
+var sameSetupPending = vm.SendAsync("same setup slow");
+vm.SetDraft("kept draft");
+vm.ShowSettings();
+vm.ShowProviders();
+vm.SelectProvider("demo");
+await vm.ConfirmSetupAsync("path");
+Check(service.Sessions.Count == 2 && vm.State.IsWaiting, "same setup must preserve active attempt");
+vm.Stop();
+await sameSetupPending;
+Check(service.Sessions[0].Cancels == 1 && service.Sessions[1].Cancels == 0, "stop must cancel original session");
+Check(vm.State.Messages.Any(m => m.Text == "answer") && vm.State.Draft == "kept draft", "same setup must preserve messages and draft");
+var pending = vm.SendAsync("slow");
+Check(service.Session.Last!.History.Any(t => t.Assistant == "answer"), "same setup must preserve history");
+var oldCallback = service.Session.Callback!;
+var oldId = service.Session.Id!;
+vm.Stop();
+oldCallback(new(oldId, "completed", "late"));
+await pending;
+Check(!vm.State.Messages.Any(m => m.Text == "late"), "late event accepted");
+var count = service.Session.Calls;
+await vm.OpenAsync();
+Check(service.Session.Calls == count, "repeated open sent");
+service.Session.Slow = false;
+context.Pending = new TaskCompletionSource<ContextSnapshot>(TaskCreationOptions.RunContinuationsAsynchronously);
+var blocked = vm.SendAsync("blocked");
+vm.Stop();
+context.Pending.SetResult(new("{}"));
+await blocked;
+Check(service.Session.Calls == count, "stopped capture sent to provider");
+context.Pending = null;
+vm.ShowSettings();
+vm.ShowProviders();
+vm.SelectProvider("demo");
+service.CheckPending = new TaskCompletionSource<SetupReadiness>(TaskCreationOptions.RunContinuationsAsynchronously);
+var confirm = vm.ConfirmSetupAsync("other");
+vm.Back();
+service.CheckPending.SetResult(SetupReadiness.Ready);
+await confirm;
+Check(store.Value?.Path == "path", "stale confirmation saved");
+vm.Close();
+Console.WriteLine("AIFront core offline checks passed.");
+
+sealed class Store : ISettingsStore
+{
+    ProviderConfig? value; public ProviderConfig? Value => value;
+    public Task<ProviderConfig?> LoadAsync(CancellationToken cancellationToken = default) => Task.FromResult(value);
+    public Task SaveAsync(ProviderConfig config, CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        value = config;
+        return Task.CompletedTask;
+    }
+}
+sealed class Context : IContextSource
+{
+    public string Json = "{}"; public TaskCompletionSource<ContextSnapshot>? Pending;
+    public Task<ContextSnapshot> CaptureAsync(CancellationToken cancellationToken = default) => Pending?.Task ?? Task.FromResult(new ContextSnapshot(Json));
+}
+sealed class Service : IProviderService
+{
+    public List<Session> Sessions = new(); public Session Session => Sessions[0]; public TaskCompletionSource<SetupReadiness>? CheckPending;
+    public Task<SetupReadiness> CheckAsync(ProviderConfig config, CancellationToken cancellationToken = default) => CheckPending?.Task ?? Task.FromResult(SetupReadiness.Ready);
+    public IChatSession CreateSession(ProviderConfig config)
+    {
+        var session = new Session();
+        Sessions.Add(session);
+        return session;
+    }
+}
+sealed class Session : IChatSession
+{
+    public int Calls, Cancels; public bool Slow; public string? Id; public Action<ChatEvent>? Callback; public ChatRequest? Last;
+    public async Task SendAsync(string requestId, ChatRequest request, Action<ChatEvent> onEvent, CancellationToken cancellationToken = default)
+    {
+        Calls++;
+        Id = requestId;
+        Callback = onEvent;
+        Last = request;
+        if (Slow)
+            await Task.Delay(Timeout.Infinite, cancellationToken);
+        else
+            onEvent(new(requestId, "completed", "answer"));
+    }
+    public void Cancel(string requestId)
+    {
+        Cancels++;
+    }
+}

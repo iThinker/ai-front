@@ -1,41 +1,45 @@
-# Game Chat
+# AI-front
 
-Game Chat is a reusable multi-engine plugin/SDK for independent game developers. Players use their own eligible AI accounts or subscriptions; game developers and the SDK vendor do not fund player requests. Provider access and distribution still need qualification. See the [product brief](docs/PRODUCT.md).
+AI-front is a reusable frontend for personal subscription-based AI services. Users connect their own eligible accounts; AI-front and the embedding application's developer do not fund inference. The current focus is a test app and a specification that future frontends can implement.
 
-Chat stays in the game and automatically includes selected read-only game state, with no player-facing JSON review. The current priority is a player-installed official CLI, without an SDK-operated relay or shared billable secret. Aggregators, direct account integration and local models remain alternatives; outreach is deferred.
+Start with the [specification](docs/spec/README.md), [product brief](docs/PRODUCT.md) and [test app](apps/AIFront.TestApp/README.md). The app implements provider selection, setup instructions, chat with waiting/Stop/error/Retry, and Settings. Its context editor and simulated responses are development tools outside the AI-front UI.
 
-**Current status:** engine bindings, shared experimental CLI transports and three [game showcases](docs/showcase/README.md) are implemented. Terraria and Minecraft development mods build; Stardew needs the game's reference assemblies. Four live Codex checks pass using the owner's ChatGPT login, including JSON context and conversation history. Terraria's client log confirms mod loading; its reported text-entry failure has a staged fix, but gameplay/input verification remains open. No showcase has been played by the agent. The earlier [companion](companion/README.md) is retained as research infrastructure. See [features](docs/FEATURES.md), [progress](docs/PROGRESS.md) and the [privacy boundary](SECURITY.md).
+**Status:** the reference app builds, focused core and headless browser tests pass, and one authorized Codex request through the new app returned the supplied synthetic application context correctly. This is a working proof of concept, not production or cross-platform qualification. [Progress](docs/PROGRESS.md) distinguishes fixture, visual and live evidence.
 
 ## Layout
 
 | Folder | Purpose |
 | --- | --- |
-| [engines/](engines) | Unity, Godot and Unreal bindings and engine examples |
-| [transports/](transports) | Reusable .NET and Java desktop client transports/controllers |
-| [mods/](mods) | Stardew Valley, Terraria and Minecraft showcase adapters |
+| [src/AIFront.Core/](src/AIFront.Core) | UI-independent ViewModel and public integration contracts |
+| [src/AIFront.Providers.Cli/](src/AIFront.Providers.Cli) | Bridge to existing provider client adapters |
+| [apps/AIFront.TestApp/](apps/AIFront.TestApp) | Local browser test bed and development controls |
+| [tests/](tests) | Core and headless browser acceptance checks |
+| [transports/](transports) | Reused CLI adapters and earlier transport evidence |
+| [engines/](engines) / [mods/](mods) | Legacy experiments; rebuild from the AI-front spec later |
 | [companion/](companion) | Historical companion research prototype |
 | [scripts/](scripts) | Local verification and packaging tools |
 | [docs/](docs) | Product contract, current plan, research and qualification |
 
-## Try the Unity sample
+## Run the test app
 
-Open [engines/unity/example](engines/unity/example) in Unity 6000.6 or later and run the demo scene. It uses an offline fixture without sign-in or inference. The [Unity package guide](engines/unity/com.ithinker.gamechat/README.md) describes integration and the legacy companion launcher. For other engines, see [engine status](docs/engines/expansion.md).
+With a .NET 8 SDK available:
+
+```sh
+./scripts/run-aifront.sh
+```
+
+Open [the local test app](http://127.0.0.1:5187/). It starts in clearly labeled offline fixture mode. The VS Code task **AI-front: Run test app** runs the same launcher. The loopback web host is test infrastructure; production frontends do not have to use it.
 
 ## Verify locally
 
-```sh
-.venv/bin/python scripts/verify.py
-.venv/bin/python scripts/verify.py --unity
-```
+Run `dotnet run --project tests/AIFront.Core.Tests` for focused offline core checks. [Browser-test instructions](docs/testing/aifront.md) cover repeatable headless acceptance. Live testing is separate and explicit; default tests do not spend AI allowance.
 
-The first command runs offline Python tests and package syntax checks. The second also runs Unity EditMode tests and requires an installed, activated editor. Pass `--unity-editor /absolute/path/to/Unity` or set `UNITY_EDITOR` when automatic macOS discovery is unsuitable. Tests do not log in to a provider or spend AI credits. Results from this machine are recorded in [progress](docs/PROGRESS.md).
-
-The [.NET transport](transports/dotnet/README.md) and [Minecraft showcase](mods/minecraft/README.md) document their offline process/controller checks. [Live-test setup](docs/showcase/tools-and-live-testing.md) lists the game installations and account action still required.
+Earlier Unity, Godot and mod verification remains available as legacy evidence. Those examples are not the current reference architecture.
 
 ## Project information
 
-- [Requirements and research](docs/REQUIREMENTS.md)
+- [AI-front specification](docs/spec/README.md) and [decisions](docs/spec/decisions.md)
 - [Execution plan](docs/PLAN.md) and [progress](docs/PROGRESS.md)
 - [Development and continuation](docs/DEVELOPMENT.md)
 - [Contribution guide](CONTRIBUTING.md) and [security/privacy](SECURITY.md)
-- [Asset Store release requirements](docs/release/asset-store.md)
+- [Provider research](docs/providers/README.md)

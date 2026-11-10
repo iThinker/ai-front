@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>AI-front test app</title>
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <header>
+      <div><strong>AI-front</strong><span> frontend test harness</span></div>
+      <span id="modeBadge" class="badge"></span>
+    </header>
+    <main>
+      <section class="device" aria-label="AI-front">
+        <div id="connectionStatus" role="alert" hidden></div>
+        <div id="app" aria-live="polite"></div>
+      </section>
+      <aside>
+        <h2>Developer tools</h2>
+        <p>Test harness controls, outside the frontend.</p>
+        <label
+          >Mode<select id="mode" data-testid="mode">
+            <option value="fixture">Offline fixtures</option>
+            <option value="installed">Installed clients</option>
+          </select></label
+        ><label
+          >Fixture scenario<select id="scenario" data-testid="scenario">
+            <option value="success">Success</option>
+            <option value="error">Error then retry</option>
+            <option value="slow">Slow response</option>
+            <option value="invalidsetup">Invalid setup</option>
+          </select></label
+        ><label
+          >Host context JSON<textarea
+            id="context"
+            rows="6"
+            spellcheck="false"
+            data-testid="context"
+          ></textarea></label
+        ><label
+          >Developer guidance<textarea
+            id="guidance"
+            rows="3"
+            data-testid="guidance"
+          ></textarea></label
+        ><button id="apply" data-testid="apply-context">Apply context</button
+        ><button id="reset" class="secondary" data-testid="reset">
+          Reset session
+        </button>
+        <p id="devStatus" role="status"></p>
+      </aside>
+    </main>
+    <script src="/app.js"></script>
+  </body>
+</html>

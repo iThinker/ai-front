@@ -1,6 +1,10 @@
 # Local development and continuation
 
-Use the [README setup](../README.md#try-the-preview). Python dependencies are pinned in [requirements-lock.txt](../companion/requirements-lock.txt), with supported ranges in [pyproject.toml](../companion/pyproject.toml). The snapshot was resolved on macOS arm64/Python 3.9; other supported Python/OS combinations must be tested before release. Use a project virtual environment, not the system site-packages directory.
+Active development targets [AI-front](spec/README.md). Use the [test app launcher](../apps/AIFront.TestApp/README.md), .NET 8 core tests and [headless browser checks](testing/aifront.md). Fixtures are the default. The continuation job must read the current product/spec/progress, not resume legacy game or companion work.
+
+## Legacy companion development
+
+The following companion-specific setup is retained as legacy evidence. Python dependencies are pinned in [requirements-lock.txt](../companion/requirements-lock.txt), with supported ranges in [pyproject.toml](../companion/pyproject.toml). Use an isolated virtual environment if working on that historical code.
 
 The companion uses Python for the official provider SDK and a small browser UI. Unity uses C# without embedding those dependencies. A signed/bundled companion installer is a later milestone; developers currently start it separately. Python 3.9 is the local bootstrap baseline; a maintained Python release is preferred for production packaging.
 

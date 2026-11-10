@@ -1,5 +1,7 @@
 # Game Chat for Unity
 
+> Legacy experiment. This predates the [AI-front specification](../../../docs/spec/README.md); rebuild the integration from that spec after the test app validates it.
+
 ## Installation
 
 In Unity Package Manager, install from disk by selecting [package.json](package.json), or install from Git URL using `https://github.com/iThinker/game_chat_plugin.git?path=/engines/unity/com.ithinker.gamechat` when the repository is accessible.
