@@ -188,10 +188,7 @@ class SampleAppTests(unittest.TestCase):
         get("settings").click()
         get("change-provider").click()
         get("provider-codex").click()
-        expect(page.get_by_role("heading", name="Try Codex")).to_be_visible()
-        page.get_by_role("button", name="Back", exact=True).click()
-        page.get_by_role("button", name="Back", exact=True).click()
-        page.get_by_role("button", name="Back to chat").click()
+        expect(get("draft")).to_be_focused()
         page.get_by_role("button", name="Close", exact=True).click()
         get("open").click()
         expect(get("draft")).to_be_visible()
@@ -456,8 +453,7 @@ class SampleAppTests(unittest.TestCase):
         get("open").click()
         expect(get("draft")).to_be_visible()
         get("settings").click()
-        get("change-provider").click()
-        get("provider-codex").click()
+        get("manage-provider").click()
         expect(get("path")).to_have_value(str(client))
         expect(get("path-status")).to_contain_text("Saved")
         setup = json.loads(request(self.url + "/api/state")[1])
@@ -468,7 +464,6 @@ class SampleAppTests(unittest.TestCase):
         expect(get("path-status")).to_contain_text("Saved")
         get("path").fill(str(client))
         expect(get("path-status")).to_contain_text("Saved")
-        page.get_by_role("button", name="Back", exact=True).click()
         page.get_by_role("button", name="Back", exact=True).click()
         page.get_by_role("button", name="Back to chat", exact=True).click()
         page.get_by_role("button", name="Close", exact=True).click()
@@ -694,15 +689,38 @@ class SampleAppTests(unittest.TestCase):
             expect(get("account-sign-in")).to_be_visible()
             self.assertEqual(json.loads(request(self.url + "/api/state")[1])["screen"], "Setup")
 
+    def test_active_provider_selection_preserves_chat(self):
+        page = self.page
+        get = page.get_by_test_id
+        self.enter_chat()
+        get("draft").fill("Synthetic conversation")
+        get("send").click()
+        self.wait_for_answer()
+        get("draft").fill("Unsent synthetic draft")
+        page.wait_for_function("async () => (await (await fetch('/api/state')).json()).draft === 'Unsent synthetic draft'")
+        before = json.loads(request(self.url + "/api/state")[1])
+        last_request = json.loads(request(self.url + "/api/development")[1])["lastFixtureRequest"]
+        get("settings").click()
+        get("change-provider").click()
+        get("provider-codex").press("Enter")
+        expect(get("draft")).to_be_focused()
+        expect(get("draft")).to_have_value("Unsent synthetic draft")
+        after = json.loads(request(self.url + "/api/state")[1])
+        self.assertEqual(after["messages"], before["messages"])
+        self.assertEqual(after["activeProvider"], before["activeProvider"])
+        self.assertEqual(json.loads(request(self.url + "/api/development")[1])["lastFixtureRequest"], last_request)
+
     def test_saved_account_switch_and_cancel(self):
         page = self.page
         get = page.get_by_test_id
         def finish(link):
             with page.expect_popup() as popup_info:
-                link.click()
+                link.press("Enter")
             popup = popup_info.value
             expect(popup.locator("body")).to_contain_text("Offline sign-in handoff completed")
             popup.close()
+        launches = []
+        self.context.on("request", lambda req: launches.append(req.url) if "/account/launch/" in req.url else None)
         get("open").click()
         get("provider-chatgpt").click()
         finish(get("account-sign-in"))
@@ -710,27 +728,52 @@ class SampleAppTests(unittest.TestCase):
         get("draft").fill("Keep this conversation")
         get("send").click()
         self.wait_for_answer()
+        get("draft").fill("Preserved account draft")
+        page.wait_for_function("async () => (await (await fetch('/api/state')).json()).draft === 'Preserved account draft'")
+        before = json.loads(request(self.url + "/api/state")[1])
+        last_request = json.loads(request(self.url + "/api/development")[1])["lastFixtureRequest"]
         get("settings").click()
-        expect(page.locator("#app")).to_contain_text("Demo account 1")
         page.get_by_role("button", name="Choose provider", exact=True).click()
-        get("provider-chatgpt").click()
-        expect(page.get_by_role("link", name="Continue with ChatGPT as Demo account 1")).to_be_visible()
+        get("provider-chatgpt").press("Enter")
+        expect(get("draft")).to_be_focused()
+        expect(get("draft")).to_have_value("Preserved account draft")
+        self.assertEqual(json.loads(request(self.url + "/api/state")[1])["messages"], before["messages"])
+        self.assertEqual(len(launches), 1)
+        get("settings").click()
+        get("manage-provider").click()
+        for width in (1280, 390, 320):
+            page.set_viewport_size({"width": width, "height": 900})
+            self.assert_fits_viewport()
+            self.capture(f"chatgpt-saved-account-{width}")
+        page.get_by_role("button", name="Open chat as Demo account 1").press("Enter")
+        expect(get("draft")).to_be_focused()
+        expect(get("draft")).to_have_value("Preserved account draft")
+        self.assertEqual(json.loads(request(self.url + "/api/state")[1])["messages"], before["messages"])
+        self.assertEqual(json.loads(request(self.url + "/api/development")[1])["lastFixtureRequest"], last_request)
+        self.assertEqual(len(launches), 1)
+        get("settings").click()
+        get("manage-provider").click()
         self.configure(scenario="signinslow", reset=False)
         finish(get("account-sign-in"))
         page.get_by_role("button", name="Cancel sign-in", exact=True).click()
         page.get_by_role("button", name="Back", exact=True).click()
-        page.get_by_role("button", name="Back", exact=True).click()
         page.get_by_role("button", name="Back to chat", exact=True).click()
         expect(get("conversation")).to_contain_text("Keep this conversation")
+        expect(get("draft")).to_have_value("Preserved account draft")
         get("settings").click()
-        page.get_by_role("button", name="Choose provider", exact=True).click()
-        get("provider-chatgpt").click()
+        get("manage-provider").click()
         self.configure(scenario="success", reset=False)
         finish(get("account-sign-in"))
         expect(get("draft")).to_be_visible()
         expect(get("conversation").locator(".message")).to_have_count(0)
         get("settings").click()
         expect(page.locator("#app")).to_contain_text("Demo account 2")
+        get("manage-provider").click()
+        expect(page.locator(".saved-account")).to_have_count(2)
+        for width in (1280, 390, 320):
+            page.set_viewport_size({"width": width, "height": 900})
+            self.assert_fits_viewport()
+            self.capture(f"chatgpt-saved-accounts-{width}")
 
     def test_account_sign_in_and_disconnect(self):
         page = self.page
@@ -763,6 +806,18 @@ class SampleAppTests(unittest.TestCase):
         state = json.loads(request(self.url + "/api/state")[1])
         self.assertIsNone(state["activeProvider"])
         self.assertNotIn("authorizationUrl", json.dumps(state))
+        get("provider-chatgpt").click()
+        saved = page.get_by_role("link", name="Continue with ChatGPT as Demo account 1")
+        expect(saved).to_be_visible()
+        expect(page.locator("#app")).to_contain_text("sign in again")
+        self.configure(scenario="signinerror", reset=False)
+        with page.expect_popup() as popup_info:
+            saved.press("Enter")
+        popup = popup_info.value
+        expect(popup.locator("body")).to_contain_text("Offline sign-in handoff completed")
+        popup.close()
+        expect(page.locator("#app .error")).to_contain_text("plan permission")
+        self.assertEqual(json.loads(request(self.url + "/api/state")[1])["screen"], "Setup")
 
     def test_http_boundary(self):
         valid = {"Origin": self.url, "X-AIFront-Test": "1"}
