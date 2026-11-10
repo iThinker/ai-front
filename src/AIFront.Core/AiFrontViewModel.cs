@@ -16,6 +16,7 @@ public sealed class AiFrontViewModel
     ProviderConfig? config, savedConfig;
     ProviderPath candidatePath = new("", ExecutablePathStatus.Unavailable, "No installation found");
     bool checkingSetup;
+    IReadOnlyList<ProviderAccount> accounts = Array.Empty<ProviderAccount>();
     ProviderDescriptor? candidate;
     IChatSession? session;
     CancellationTokenSource? attempt, lifetime;
@@ -60,7 +61,7 @@ public sealed class AiFrontViewModel
         return new(screen, providers, candidate, activeProvider, candidatePath.Path, readiness,
             Array.AsReadOnly(messages.ToArray()), draft, attemptId != null,
             screen == Screen.Setup ? setupError : error, retryText != null && attemptId == null,
-            activeProvider?.AttachmentsSupported ?? false, candidatePath.Status, candidatePath.Source, checkingSetup, candidatePath.DisplayPath);
+            activeProvider?.AttachmentsSupported ?? false, candidatePath.Status, candidatePath.Source, checkingSetup, candidatePath.DisplayPath, accounts, accounts.FirstOrDefault(a => a.Id == config?.ConnectionId)?.Label);
     }
     void Publish() => Changed?.Invoke(State);
     public async Task OpenAsync()
@@ -83,12 +84,14 @@ public sealed class AiFrontViewModel
             var provider = providers.FirstOrDefault(p => p.Id == saved?.ProviderId);
             if (provider != null && !string.IsNullOrWhiteSpace(saved!.Path))
                 saved = saved! with { Path = service.ResolvePath(provider.Id, saved!.Path).Path };
+            var savedAccounts = provider?.SetupKind == ProviderSetupKind.Account ? await ((IAccountProviderService)service).ListAccountsAsync(provider.Id, token) : Array.Empty<ProviderAccount>();
             var result = provider == null ? new ProviderSetupResult(SetupReadiness.NeedsSetup) : await service.CheckSetupAsync(saved!, token);
             lock (gate)
             {
                 if (!opened || version != generation)
                     return;
                 readiness = result.Readiness;
+                accounts = savedAccounts;
                 savedConfig = saved;
                 if (config != saved || result.Readiness is not (SetupReadiness.Ready or SetupReadiness.UnknownAuth))
                     ClearConversationLocked();
@@ -124,6 +127,7 @@ public sealed class AiFrontViewModel
             if (!opened)
                 return;
             candidate = providers.FirstOrDefault(p => p.Id == id) ?? throw new ArgumentException("Unknown provider.", nameof(id));
+            accounts = Array.Empty<ProviderAccount>();
             candidatePath = service.ResolvePath(id, id == config?.ProviderId ? config.Path : id == savedConfig?.ProviderId ? savedConfig.Path : null);
             screen = Screen.Setup;
             readiness = SetupReadiness.NeedsSetup;
@@ -133,15 +137,44 @@ public sealed class AiFrontViewModel
         }
         old?.Cancel();
         Publish();
+        _ = LoadAccountsAsync(id);
     }
-    public async Task ConfirmSetupAsync(string path)
+    async Task LoadAccountsAsync(string providerId)
+    {
+        int version;
+        CancellationToken token;
+        lock (gate)
+        {
+            if (candidate?.SetupKind != ProviderSetupKind.Account) return;
+            version = generation;
+            token = lifetime?.Token ?? CancellationToken.None;
+        }
+        try
+        {
+            var available = await ((IAccountProviderService)service).ListAccountsAsync(providerId, token);
+            lock (gate)
+            {
+                if (!opened || version != generation) return;
+                accounts = available;
+            }
+            Publish();
+        }
+        catch
+        {
+            lock (gate)
+                if (opened && version == generation) setupError = "Saved accounts could not be loaded. Try selecting this provider again.";
+            Publish();
+        }
+    }
+    public Task ConfirmSetupAsync(string path) => ConfirmSetupAsync(path, null, null);
+    async Task ConfirmSetupAsync(string path, int? expectedVersion, string? connectionId)
     {
         ProviderDescriptor? selected;
         int version;
         CancellationToken token;
         lock (gate)
         {
-            if (!opened || screen != Screen.Setup || checkingSetup)
+            if (!opened || screen != Screen.Setup || checkingSetup || expectedVersion.HasValue && expectedVersion != generation)
                 return;
             selected = candidate;
             checkingSetup = true;
@@ -155,7 +188,7 @@ public sealed class AiFrontViewModel
         try
         {
             var resolved = service.ResolvePath(selected.Id, string.IsNullOrWhiteSpace(path) ? null : path);
-            var next = new ProviderConfig(selected.Id, resolved.Path);
+            var next = new ProviderConfig(selected.Id, resolved.Path, connectionId);
             lock (gate)
             {
                 if (!opened || version != generation)
@@ -174,6 +207,7 @@ public sealed class AiFrontViewModel
                     return;
                 }
             }
+            var nextAccounts = selected.SetupKind == ProviderSetupKind.Account ? await ((IAccountProviderService)service).ListAccountsAsync(selected.Id, token) : Array.Empty<ProviderAccount>();
             var nextSession = service.CreateSession(next);
             token.ThrowIfCancellationRequested();
             await settings.SaveAsync(next, token);
@@ -190,6 +224,7 @@ public sealed class AiFrontViewModel
                 if (config != next || session == null)
                     session = nextSession;
                 config = savedConfig = next;
+                accounts = nextAccounts;
                 screen = Screen.Chat;
             }
             Cancel(cancelled);
@@ -218,6 +253,119 @@ public sealed class AiFrontViewModel
                     checkingSetup = false;
             Publish();
         }
+    }
+    public async Task<AccountSignInAttempt?> BeginSignInAsync(string? accountId = null)
+    {
+        string providerId;
+        CancellationToken token;
+        int version;
+        lock (gate)
+        {
+            if (!opened || screen != Screen.Setup || checkingSetup || candidate?.SetupKind != ProviderSetupKind.Account)
+                return null;
+            providerId = candidate.Id;
+            checkingSetup = true;
+            setupError = null;
+            version = ++generation;
+            token = lifetime?.Token ?? CancellationToken.None;
+        }
+        Publish();
+        try
+        {
+            var signIn = await ((IAccountProviderService)service).BeginSignInAsync(providerId, accountId, token);
+            lock (gate)
+            {
+                if (!opened || version != generation || token.IsCancellationRequested)
+                {
+                    signIn.Cancel();
+                    return null;
+                }
+            }
+            _ = CompleteSignInAsync(signIn, version, token);
+            return signIn;
+        }
+        catch
+        {
+            lock (gate)
+                if (version == generation)
+                {
+                    checkingSetup = false;
+                    setupError = "Sign-in could not start. Try again.";
+                }
+            Publish();
+            return null;
+        }
+    }
+    async Task CompleteSignInAsync(AccountSignInAttempt signIn, int version, CancellationToken token)
+    {
+        using var cancellation = token.Register(signIn.Cancel);
+        ProviderSetupResult result;
+        try { result = await signIn.Completion.WaitAsync(token); }
+        catch (OperationCanceledException) { result = new(SetupReadiness.NeedsSetup, "Sign-in was cancelled. Try again when ready."); }
+        catch { result = new(SetupReadiness.NeedsSetup, "Sign-in failed or expired. Try again."); }
+        lock (gate)
+        {
+            if (!opened || version != generation) return;
+            checkingSetup = false;
+            readiness = result.Readiness;
+            setupError = result.Error;
+        }
+        if (result.Readiness == SetupReadiness.Ready)
+            await ConfirmSetupAsync("", version, result.ConnectionId);
+        else
+        {
+            lock (gate)
+            {
+                if (!opened || version != generation) return;
+                setupError ??= "Sign-in did not complete. Try again.";
+            }
+            Publish();
+        }
+    }
+    public void CancelSignIn()
+    {
+        CancellationTokenSource? old;
+        lock (gate)
+        {
+            if (screen != Screen.Setup || !checkingSetup) return;
+            generation++;
+            old = ResetLifetimeLocked();
+            setupError = "Sign-in cancelled. You can try again.";
+        }
+        old?.Cancel();
+        Publish();
+    }
+    public async Task DisconnectAsync()
+    {
+        int version;
+        CancellationToken token;
+        lock (gate)
+        {
+            if (!opened || screen != Screen.Settings || providers.FirstOrDefault(p => p.Id == config?.ProviderId)?.SetupKind != ProviderSetupKind.Account) return;
+            version = generation;
+            token = lifetime?.Token ?? CancellationToken.None;
+        }
+        ProviderDisconnectResult result;
+        try { result = await ((IAccountProviderService)service).DisconnectAsync(config!.ProviderId, config.ConnectionId, token); }
+        catch
+        {
+            lock (gate) if (opened && version == generation) error = "Could not disconnect. Try again.";
+            Publish();
+            return;
+        }
+        (IChatSession? Session, string? Id, CancellationTokenSource? Source) cancelled;
+        lock (gate)
+        {
+            if (!opened || version != generation) return;
+            cancelled = CancelLocked();
+            config = null;
+            session = null;
+            ClearConversationLocked();
+            error = result.Warning;
+            screen = Screen.Providers;
+        }
+        Cancel(cancelled);
+        Publish();
     }
     public void RediscoverCandidatePath()
     {

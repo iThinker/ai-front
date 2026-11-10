@@ -1,4 +1,4 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
   <PropertyGroup><TargetFramework>net8.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable></PropertyGroup>
-  <ItemGroup><ProjectReference Include="../../src/AIFront.Core/AIFront.Core.csproj" /><ProjectReference Include="../../src/AIFront.Providers.Cli/AIFront.Providers.Cli.csproj" /></ItemGroup>
+  <ItemGroup><ProjectReference Include="../../src/AIFront.Core/AIFront.Core.csproj" /><ProjectReference Include="../../src/AIFront.Providers.Cli/AIFront.Providers.Cli.csproj" /><ProjectReference Include="../../src/AIFront.Providers.ChatGpt/AIFront.Providers.ChatGpt.csproj" /></ItemGroup>
 </Project>

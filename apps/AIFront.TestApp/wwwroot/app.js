@@ -1,6 +1,6 @@
 const app = document.querySelector("#app");
 const $ = (s) => document.querySelector(s);
-const marks = { codex: "◇", antigravity: "▲", copilot: "✦", claude: "✳" };
+const marks = { chatgpt: "◉", codex: "◇", antigravity: "▲", copilot: "✦", claude: "✳" };
 const esc = (s) =>
   String(s ?? "").replace(
     /[&<>"']/g,
@@ -311,6 +311,31 @@ function pathHelp(s) {
       <button class="secondary" data-action="discover" data-testid="find-installation" ${setupPending || s.isCheckingSetup ? "disabled" : ""}>Find installation again</button>
     </div>`;
 }
+function accountSetup(s) {
+  const provider = s.candidate;
+  const notice = mode === "fixture"
+    ? "Offline sign-in demonstration. No account or provider request is used."
+    : "Your eligible personal plan applies. Review plan permission and available credits with ChatGPT before continuing.";
+  const savedAccounts = s.accounts || [];
+  const accountLinks = savedAccounts.map(account =>
+    `<a class="button" href="${esc(s.accountLaunchUrl)}?account=${encodeURIComponent(account.id)}"
+        target="_blank" rel="noopener noreferrer">Continue as ${esc(account.label)}</a>`
+  ).join(" ");
+  const label = savedAccounts.length ? "Use another account" : "Continue with ChatGPT";
+  const action = s.isCheckingSetup
+    ? `<p role="status">Finish signing in in the browser. This page will continue automatically.</p>
+       <button data-action="cancel-sign-in">Cancel sign-in</button>`
+    : `<div class="actions">${accountLinks}
+       <a class="button" data-testid="continue-chatgpt" href="${esc(s.accountLaunchUrl)}"
+          target="_blank" rel="noopener noreferrer">${label}</a></div>`;
+  return `<h1>Connect ${esc(provider.name)}</h1>
+    <p>${esc(provider.instructions)}</p>
+    <p class="notice">${notice}</p>
+    ${errorBlock(s)}
+    ${action}
+    ${mode === "installed" ? `<p><a href="${esc(provider.usageUrl)}" target="_blank" rel="noopener noreferrer">Manage usage ↗</a></p>` : ""}
+    <div class="actions"><button class="secondary" data-action="back">Back</button></div>`;
+}
 function render(s) {
   if (composing) return;
   const active = document.activeElement;
@@ -335,11 +360,14 @@ function render(s) {
     String(setupPending || s.isCheckingSetup || actionPending === "open"),
   );
   if (s.screen === "Launcher")
-    app.innerHTML = `<div class="welcome"><span class="eyebrow">Your account. Your assistant.</span><h1>AI, inside your app</h1><p>Choose a provider, connect its official client, and start a conversation with the app's context already included.</p>${mode === "fixture" ? '<div class="notice">You are in an offline demo. Responses are simulated; no installation, login or AI request is needed.</div>' : "<p>Your provider’s account and subscription apply. Sign-in stays with its official client.</p>"}<button data-action="open" data-testid="open" ${actionPending === "open" || s.isCheckingSetup ? "disabled" : ""}>${actionPending === "open" || s.isCheckingSetup ? "Checking saved setup…" : "Open AI-front"}</button></div>`;
+    app.innerHTML = `<div class="welcome"><span class="eyebrow">Your account. Your assistant.</span><h1>AI, inside your app</h1><p>Choose a provider, connect your personal account, and start a conversation with the app's context already included.</p>${mode === "fixture" ? '<div class="notice">You are in an offline demo. Responses are simulated; no installation, login or AI request is needed.</div>' : "<p>Your provider’s account and subscription apply. Sign-in uses the provider’s approved flow.</p>"}<button data-action="open" data-testid="open" ${actionPending === "open" || s.isCheckingSetup ? "disabled" : ""}>${actionPending === "open" || s.isCheckingSetup ? "Checking saved setup…" : "Open AI-front"}</button></div>`;
   if (s.screen === "Providers")
     app.innerHTML = `<h1>Choose a provider</h1><p>${mode === "fixture" ? "Try any provider with simulated responses. Nothing will be installed." : "Use a provider you have an eligible account for. Next, we’ll help you install or locate its client."}</p>${errorBlock(s)}<div class="provider-grid">${s.providers.map((p) => `<button class="provider" data-action="select" data-id="${esc(p.id)}" data-testid="provider-${esc(p.id)}"><span class="icon" aria-hidden="true">${esc(marks[p.iconKey] || "●")}</span><span>${esc(p.name)}<small>${p.id === s.activeProvider?.id ? "Current provider" : mode === "fixture" ? "Try offline demo" : "View setup instructions"}</small></span><span class="arrow" aria-hidden="true">→</span></button>`).join("")}</div><div class="actions"><button class="secondary" data-action="back">Back</button></div>`;
   if (s.screen === "Setup") {
     const p = s.candidate;
+    if (p?.setupKind === "Account") {
+      app.innerHTML = accountSetup(s);
+    } else {
     const key = `${mode}:${p?.id}`;
     if (screenChanged || lastCandidate !== key) {
       setupPath = paths.has(key) ? paths.get(key) : candidateDisplayPath(s);
@@ -359,8 +387,24 @@ function render(s) {
     if (mode === "installed" && needsInstructions)
       app.querySelector(".installation-guide").dataset.required = "true";
   }
+    }
   if (s.screen === "Settings")
     app.innerHTML = `<h1>Settings</h1><p>Current provider: <strong>${esc(s.activeProvider?.name || "None")}</strong></p><p>${mode === "fixture" ? "The test host is providing simulated responses." : "Your provider client manages sign-in. You can check its setup or choose another provider below."}</p><p class="muted">Browsing setup keeps your current conversation. Confirming a different provider or executable starts a new conversation.</p><div class="actions"><button data-action="providers" data-testid="change-provider">Choose provider</button><button class="secondary" data-action="back">Back to chat</button></div>`;
+  if (s.screen === "Settings" && s.activeProvider?.setupKind === "Account") {
+    const usage = mode === "installed"
+      ? `<a href="${esc(s.activeProvider.usageUrl)}" target="_blank" rel="noopener noreferrer">Manage usage ↗</a>`
+      : `<p class="notice">Offline demo account. No real account is connected.</p>`;
+    app.innerHTML = `<h1>Settings</h1>${errorBlock(s)}
+      <p>Using ${esc(s.activeProvider.name)} plan${mode === "fixture" ? " · simulated" : ""}</p>
+      ${s.activeAccountLabel ? `<p>Connected as ${esc(s.activeAccountLabel)}</p>` : ""}
+      <p>Your account’s plan permission and available credits apply.</p>
+      ${usage}
+      <div class="actions">
+        <button data-action="disconnect">Disconnect</button>
+        <button data-action="providers">Choose provider</button>
+        <button class="secondary" data-action="back">Back to chat</button>
+      </div>`;
+  }
   if (s.screen === "Chat" && screenChanged) draft = s.draft;
   if (s.screen === "Chat")
     app.innerHTML = `<div class="chat-head"><div><h1>Chat</h1><span class="muted">${esc(s.activeProvider?.name)}${mode === "fixture" ? " · simulated responses" : " · your account"}</span></div><button class="secondary" data-action="settings" data-testid="settings">Settings</button></div>${mode === "installed" && s.readiness === "UnknownAuth" ? '<p class="notice">Client found. Sign-in could not be verified automatically. If sending fails, sign in through the provider client and retry.</p>' : ""}<div id="conversation" class="conversation" role="log" aria-label="Conversation" aria-live="polite" aria-relevant="additions text" tabindex="0" data-testid="conversation">${s.messages.length ? s.messages.map((m) => `<div class="message ${esc(m.role)}"><strong class="message-role">${m.role === "user" ? "You" : "Assistant"}</strong>${messageContent(m)}</div>`).join("") : '<div class="empty-chat"><h2>What would you like help with?</h2><p>The app’s context is included automatically with each message.</p></div>'}${s.isWaiting ? '<div class="waiting" role="status" data-testid="waiting"><span class="pulse" aria-hidden="true"></span>Waiting for a response…</div>' : ""}</div>${errorBlock(s)}${s.error && mode === "installed" ? '<button class="secondary" data-action="settings">Check provider setup</button>' : ""}<label for="draft">Message</label><textarea id="draft" data-testid="draft" rows="3" placeholder="Ask a question" aria-describedby="composer-help">${esc(draft)}</textarea><div class="actions composer-actions"><button data-action="send" data-testid="send" ${s.isWaiting || sendPending || !draft.trim() ? "disabled" : ""}>${sendPending ? "Sending…" : "Send"}</button>${s.isWaiting ? '<button class="secondary" data-action="stop" data-testid="stop">Stop</button>' : ""}<button class="secondary close" data-action="close">Close</button></div><p id="composer-help" class="muted">Enter to send · Shift+Enter for a new line${s.isWaiting ? " · You can draft your next message while waiting." : ""}</p>`;
@@ -555,11 +599,11 @@ function showMode() {
   $("#modeBadge").textContent =
     mode === "fixture"
       ? "OFFLINE DEMO · no real AI"
-      : "INSTALLED CLIENTS · your account";
+      : "YOUR ACCOUNTS · personal providers";
   $("#modeHelp").textContent =
     (mode === "fixture"
       ? "Simulated responses. No installation, sign-in or live AI requests."
-      : "Uses your installed official client and eligible provider account. Choose a provider below for setup.") +
+      : "Uses your eligible provider account or installed official client. Choose a provider below for setup.") +
     " Changing mode restarts the conversation.";
   $("#scenario").disabled = mode !== "fixture";
 }

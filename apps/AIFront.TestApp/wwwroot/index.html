@@ -27,7 +27,7 @@
             <label for="mode">Provider mode</label>
             <select id="mode" data-testid="mode">
               <option value="fixture">Offline demo</option>
-              <option value="installed">Installed clients</option>
+              <option value="installed">Your accounts</option>
             </select>
             <p id="modeHelp" class="muted"></p>
           </section>
@@ -44,7 +44,7 @@
             >Fixture scenario<select id="scenario" data-testid="scenario">
               <option value="success">Success</option>
               <option value="error">Error then retry</option>
-              <option value="slow">Slow response</option>
+              <option value="signinerror">Sign-in permission missing</option><option value="signinexpired">Sign-in expired</option><option value="signinslow">Sign-in waiting</option><option value="slow">Slow response</option>
               <option value="rich">Formatted answer</option>
               <option value="jsonwrapper">Observed Copilot JSON answer</option>
               <option value="jsondata">JSON data</option>

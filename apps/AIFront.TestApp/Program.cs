@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using AIFront.Core;
 using AIFront.Providers.Cli;
+using AIFront.Providers.ChatGpt;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Logging.AddFilter("Microsoft.AspNetCore", LogLevel.Warning);
@@ -33,11 +34,32 @@ app.Use(async (context, next) =>
     context.Response.Headers.ContentSecurityPolicy = "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'";
     context.Response.Headers.XContentTypeOptions = "nosniff";
     context.Response.Headers.CacheControl = "no-store";
+    context.Response.Headers["Referrer-Policy"] = "no-referrer";
     await next();
 });
 app.UseDefaultFiles();
 app.UseStaticFiles();
-app.MapGet("/api/state", () => Results.Ok(ResponsePresentation.State(harness.State)));
+var launchId = Guid.NewGuid().ToString("N");
+app.MapGet("/api/state", () =>
+{
+    var state = ResponsePresentation.State(harness.State);
+    state["accountLaunchUrl"] = "/account/launch/" + launchId;
+    return Results.Ok(state);
+});
+app.MapGet("/account/launch/{id}", async (string id, string? account, HttpContext context) =>
+{
+    context.Response.Headers["Referrer-Policy"] = "no-referrer";
+    if (id != launchId || context.Request.Headers["Sec-Fetch-Site"] == "cross-site")
+        return Results.StatusCode(403);
+    var attempt = await harness.BeginSignInAsync(account);
+    return attempt == null ? Results.Content("Sign-in could not start. Return to AI-front and try again.", "text/plain") : Results.Redirect(attempt.AuthorizationUrl);
+});
+app.MapGet("/account/fixture/{id}", (string id, HttpContext context) =>
+{
+    context.Response.Headers["Referrer-Policy"] = "no-referrer";
+    if (!harness.CompleteFixtureSignIn(id)) return Results.StatusCode(410);
+    return Results.Content("<!doctype html><title>Offline sign-in complete</title><p>Offline sign-in handoff completed. Return to AI-front. You can close this tab.</p>", "text/html");
+});
 app.MapPost("/api/command", async (Command command) =>
 {
     try
@@ -86,13 +108,27 @@ sealed class Harness : IContextSource
         fixture = new FixtureService(scenario);
         vm = Create();
     }
-    AiFrontViewModel Create() => new(CliProviderService.Providers, mode == "fixture" ? fixtureSettings : installedSettings, this, mode == "fixture" ? fixture : new CliProviderService(new Dictionary<string, string>
+    AiFrontViewModel Create()
     {
-        ["codex"] = CodexHostPath(),
-        ["antigravity"] = Path.Combine(root, ".local/tools/antigravity/agy"),
-        ["copilot"] = Path.Combine(root, ".local/tools/copilot/bin/copilot"),
-        ["claude"] = Path.Combine(root, ".local/tools/claude-inspect/claude")
-    }));
+        var cli = new CliProviderService(new Dictionary<string, string>
+        {
+            ["codex"] = CodexHostPath(),
+            ["antigravity"] = Path.Combine(root, ".local/tools/antigravity/agy"),
+            ["copilot"] = Path.Combine(root, ".local/tools/copilot/bin/copilot"),
+            ["claude"] = Path.Combine(root, ".local/tools/claude-inspect/claude")
+        });
+        var descriptors = new[] { ChatGptProviderService.Descriptor }.Concat(CliProviderService.Providers).ToArray();
+        IProviderService service = fixture;
+        if (mode != "fixture")
+        {
+            var routes = CliProviderService.Providers.ToDictionary(p => p.Id, _ => (IProviderService)cli);
+            routes["chatgpt"] = new ChatGptProviderService();
+            service = new CompositeProviderService(routes);
+        }
+        return new(descriptors, mode == "fixture" ? fixtureSettings : installedSettings, this, service);
+    }
+    public Task<AccountSignInAttempt?> BeginSignInAsync(string? accountId) => vm.BeginSignInAsync(accountId);
+    public bool CompleteFixtureSignIn(string id) => mode == "fixture" && fixture.CompleteSignIn(id);
     static string CodexHostPath()
     {
         var configured = Environment.GetEnvironmentVariable("AIFRONT_CODEX_PATH");
@@ -121,7 +157,7 @@ sealed class Harness : IContextSource
     }
     public void Configure(DevelopmentInput input)
     {
-        if (input.Mode is not ("fixture" or "installed") || input.Scenario is not ("success" or "error" or "slow" or "invalidsetup" or "rich" or "jsonwrapper" or "jsondata" or "unsafe") || input.Context == null || input.Guidance == null || input.Context.Length + input.Guidance.Length > 20000) throw new ArgumentException();
+        if (input.Mode is not ("fixture" or "installed") || input.Scenario is not ("success" or "error" or "slow" or "invalidsetup" or "rich" or "jsonwrapper" or "jsondata" or "unsafe" or "signinerror" or "signinexpired" or "signinslow") || input.Context == null || input.Guidance == null || input.Context.Length + input.Guidance.Length > 20000) throw new ArgumentException();
         AiFrontViewModel previous;
         lock (gate)
         {
@@ -174,6 +210,12 @@ sealed class Harness : IContextSource
                 break;
             case "confirm":
                 await current.ConfirmSetupAsync(command.Path ?? "");
+                break;
+            case "cancel-sign-in":
+                current.CancelSignIn();
+                break;
+            case "disconnect":
+                await current.DisconnectAsync();
                 break;
             case "settings":
                 current.ShowSettings();
@@ -234,12 +276,48 @@ sealed class FileSettings(string path) : ISettingsStore
         }
     }
 }
-sealed class FixtureService(string initialScenario) : IProviderService, IChatSession
+sealed class FixtureService(string initialScenario) : IProviderService, IAccountProviderService, IChatSession
 {
     int attempts;
+    readonly List<ProviderAccount> accounts = new();
+    string? pendingAccount;
+    public Task<IReadOnlyList<ProviderAccount>> ListAccountsAsync(string providerId, CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<ProviderAccount>>(accounts.ToArray());
+    bool signedIn;
+    string? signInId;
+    TaskCompletionSource<ProviderSetupResult>? signIn;
+    public Task<AccountSignInAttempt> BeginSignInAsync(string providerId, string? accountId = null, CancellationToken cancellationToken = default)
+    {
+        pendingAccount = accountId;
+        var pending = signIn = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        signInId = Guid.NewGuid().ToString("N");
+        var id = signInId;
+        return Task.FromResult(new AccountSignInAttempt("/account/fixture/" + id, pending.Task, () =>
+        {
+            pending.TrySetCanceled();
+            if (signInId == id) signInId = null;
+        }));
+    }
+    public bool CompleteSignIn(string id)
+    {
+        if (id != signInId || signIn?.Task.IsCompleted != false) return false;
+        signInId = null;
+        if (Scenario == "signinslow") return true;
+        signedIn = Scenario is not ("signinerror" or "signinexpired");
+        var connectionId = pendingAccount ?? Guid.NewGuid().ToString("N");
+        if (signedIn && accounts.All(a => a.Id != connectionId))
+            accounts.Add(new(connectionId, "Demo account " + (accounts.Count + 1), true));
+        signIn.TrySetResult(signedIn ? new(SetupReadiness.Ready, ConnectionId: connectionId) : new(SetupReadiness.NeedsSetup, Scenario == "signinexpired" ? "Sign-in expired. Try again." : "Your account has not granted plan permission. Continue with ChatGPT to review access."));
+        return true;
+    }
+    public Task<ProviderDisconnectResult> DisconnectAsync(string providerId, string? accountId = null, CancellationToken cancellationToken = default)
+    {
+        signedIn = false;
+        return Task.FromResult(new ProviderDisconnectResult());
+    }
+
     public string Scenario { get; set; } = initialScenario;
     public ChatRequest? LastRequest { get; private set; }
-    public Task<SetupReadiness> CheckAsync(ProviderConfig config, CancellationToken cancellationToken = default) => Task.FromResult(Scenario == "invalidsetup" ? SetupReadiness.NeedsSetup : SetupReadiness.Ready);
+    public Task<SetupReadiness> CheckAsync(ProviderConfig config, CancellationToken cancellationToken = default) => Task.FromResult(Scenario == "invalidsetup" || config.ProviderId == "chatgpt" && !signedIn ? SetupReadiness.NeedsSetup : SetupReadiness.Ready);
     public IChatSession CreateSession(ProviderConfig config) => this;
     public async Task SendAsync(string requestId, ChatRequest request, Action<ChatEvent> onEvent, CancellationToken cancellationToken = default)
     {

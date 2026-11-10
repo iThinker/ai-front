@@ -296,7 +296,7 @@ class SampleAppTests(unittest.TestCase):
         get = page.get_by_test_id
         self.context.grant_permissions(["clipboard-read", "clipboard-write"])
         get("mode").select_option("installed")
-        expect(page.locator("#modeBadge")).to_contain_text("INSTALLED CLIENTS")
+        expect(page.locator("#modeBadge")).to_contain_text("YOUR ACCOUNTS")
         expect(get("scenario")).to_be_disabled()
         page.locator("#developerTools > summary").click()
         expect(get("mode")).to_be_hidden()
@@ -668,6 +668,95 @@ class SampleAppTests(unittest.TestCase):
         self.assertEqual(projected_links, expected_links)
         self.assertFalse(page.evaluate("Boolean(window.providerExecuted)"))
         self.assertEqual(remote_requests, [])
+
+    def test_account_sign_in_recovery(self):
+        get = self.page.get_by_test_id
+        for scenario, text in (("signinerror", "plan permission"), ("signinexpired", "expired"), ("signinslow", None)):
+            get("scenario").select_option(scenario)
+            get("open").click()
+            get("provider-chatgpt").click()
+            with self.page.expect_popup() as popup_info:
+                get("continue-chatgpt").click()
+            popup = popup_info.value
+            expect(popup.locator("body")).to_contain_text("Offline sign-in handoff completed")
+            popup.close()
+            if text:
+                expect(self.page.locator("#app .error")).to_contain_text(text)
+            else:
+                self.page.get_by_role("button", name="Cancel sign-in", exact=True).click()
+                expect(self.page.locator("#app .error")).to_contain_text("cancelled")
+            expect(get("continue-chatgpt")).to_be_visible()
+            self.assertEqual(json.loads(request(self.url + "/api/state")[1])["screen"], "Setup")
+
+    def test_saved_account_switch_and_cancel(self):
+        page = self.page
+        get = page.get_by_test_id
+        def finish(link):
+            with page.expect_popup() as popup_info:
+                link.click()
+            popup = popup_info.value
+            expect(popup.locator("body")).to_contain_text("Offline sign-in handoff completed")
+            popup.close()
+        get("open").click()
+        get("provider-chatgpt").click()
+        finish(get("continue-chatgpt"))
+        expect(get("draft")).to_be_visible()
+        get("draft").fill("Keep this conversation")
+        get("send").click()
+        self.wait_for_answer()
+        get("settings").click()
+        expect(page.locator("#app")).to_contain_text("Demo account 1")
+        page.get_by_role("button", name="Choose provider", exact=True).click()
+        get("provider-chatgpt").click()
+        expect(page.get_by_role("link", name="Continue as Demo account 1")).to_be_visible()
+        self.configure(scenario="signinslow", reset=False)
+        finish(get("continue-chatgpt"))
+        page.get_by_role("button", name="Cancel sign-in", exact=True).click()
+        page.get_by_role("button", name="Back", exact=True).click()
+        page.get_by_role("button", name="Back", exact=True).click()
+        page.get_by_role("button", name="Back to chat", exact=True).click()
+        expect(get("conversation")).to_contain_text("Keep this conversation")
+        get("settings").click()
+        page.get_by_role("button", name="Choose provider", exact=True).click()
+        get("provider-chatgpt").click()
+        self.configure(scenario="success", reset=False)
+        finish(get("continue-chatgpt"))
+        expect(get("draft")).to_be_visible()
+        expect(get("conversation").locator(".message")).to_have_count(0)
+        get("settings").click()
+        expect(page.locator("#app")).to_contain_text("Demo account 2")
+
+    def test_account_sign_in_and_disconnect(self):
+        page = self.page
+        get = page.get_by_test_id
+        get("open").click()
+        get("provider-chatgpt").click()
+        expect(get("continue-chatgpt")).to_have_text("Continue with ChatGPT")
+        expect(get("path")).to_have_count(0)
+        # Inspect the narrow setup and exercise its native link handoff.
+        page.set_viewport_size({"width": 390, "height": 844})
+        self.assertLessEqual(page.evaluate("document.documentElement.scrollWidth"), 390)
+        self.capture("chatgpt-setup-narrow")
+        with page.expect_popup() as popup_info:
+            get("continue-chatgpt").click()
+        popup = popup_info.value
+        expect(popup.locator("body")).to_contain_text("Offline sign-in handoff completed")
+        self.assertTrue(popup.url.startswith(self.url + "/account/fixture/"))
+        popup.close()
+        expect(get("draft")).to_be_visible()
+        get("draft").fill("Preserved account draft")
+        page.get_by_role("button", name="Close", exact=True).click()
+        get("open").click()
+        expect(get("draft")).to_have_value("Preserved account draft")
+        page.set_viewport_size({"width": 1280, "height": 900})
+        get("settings").click()
+        expect(page.locator("#app")).to_contain_text("Using ChatGPT plan")
+        self.capture("chatgpt-settings-desktop")
+        page.get_by_role("button", name="Disconnect", exact=True).click()
+        expect(get("provider-chatgpt")).to_be_visible()
+        state = json.loads(request(self.url + "/api/state")[1])
+        self.assertIsNone(state["activeProvider"])
+        self.assertNotIn("authorizationUrl", json.dumps(state))
 
     def test_http_boundary(self):
         valid = {"Origin": self.url, "X-AIFront-Test": "1"}
