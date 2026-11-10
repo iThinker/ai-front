@@ -19,3 +19,5 @@ Session settings request strict permissions and wildcard denies for file, URL, c
 On 2026-11-08, the configured local 1.5.3 CLI returned its version on stdout and its help on stderr. The capability check accepts help from either stream; a .NET 8.0.33 ARM64 preflight using the tModLoader runtime recognized the installed CLI without sending a prompt. The check returns sanitized status codes for missing executables, startup and help failures, timeouts, invalid versions and unsupported versions or flags; it does not expose CLI stderr.
 
 Run offline fixtures with `dotnet run --project transports/dotnet/TestsAntigravity`. They do not make provider requests.
+
+On 2026-11-09, CLI 1.5.4 was installed under the interactive user's account in the Windows 11 ARM64 test VM. Its native ARM64 executable has a valid Google signature and matches the official release manifest's SHA512. Version/startup checks passed. Login and inference remain untested; see the [Windows sign-in instructions](../testing/windows-vm.md#owner-sign-in).

@@ -12,7 +12,7 @@ The [product brief](PRODUCT.md) and [specification](spec/README.md) supersede th
 | Development facilities | Editable synthetic context, fixtures and fault scenarios outside AI-front | Reproducible tests without provider calls or credentials |
 | Assistant output | Shared normalization, recognized JSON extraction, safe rich output and mandatory plain fallback | Apply the onboarding content fixtures to every new adapter/renderer |
 | Existing-client integration | CLI bridge reuses current adapters; authorized Codex context/formatting checks pass | Account/error/cancellation and platform qualification per provider |
-| Windows qualification | Isolated ARM64 VM booted to the official installer; native launcher and agent handoff prepared | Owner completes Windows setup, then guest agent runs native/offline qualification |
+| Windows qualification | Owner installed Windows/Codex; Antigravity/Copilot and PowerShell 7 installed with native ARM64 startup checks; launcher/handoff prepared | Owner signs into the new clients; guest agent runs native/offline qualification |
 | Evidence | Core and headless browser checks pass; screenshots reviewed | Turn real findings into focused regressions and spec decisions |
 
 ## Iteration order
