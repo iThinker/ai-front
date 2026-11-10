@@ -17,6 +17,23 @@ Verified clients and shell:
 
 Antigravity used its [official installer](https://antigravity.google/docs/getting-started?tab=cli). Copilot used `winget install --id GitHub.Copilot --exact --source winget --scope user --silent --disable-interactivity`; winget also installed its required PowerShell 7 dependency. Both CLIs' version commands ran successfully from the user's PowerShell 7; Copilot's login help confirms `--web-flow`. Sanitized installation versions, paths, PE architectures, signatures and hashes are saved in `.local/windows-vm/provider-install.json`. [Copilot installation](https://docs.github.com/en/copilot/how-tos/copilot-cli/set-up-copilot-cli/install-copilot-cli).
 
+## Direct ChatGPT account checks
+
+The direct [ChatGPT sign-in adapter](../providers/chatgpt-sign-in.md) was tested in a separate guest checkout, `~/source/game_chat_plugin-chatgpt-qa`, so the owner's existing installed-provider session and main checkout remained untouched at `95b8e29`.
+
+| Check | Result | Source |
+| --- | --- | --- |
+| Offline OAuth/identity, refresh, profiles and response protocol | All 24 cases passed | `989ecd3` |
+| Native Windows protected storage | Current-user DPAPI round-trip of 16,000 bytes, overwrite with 16,011 bytes, deletion and absent-record verification passed under an isolated random namespace | `989ecd3` |
+| Core, setup, native child lifecycle and overlapping account disconnect/reconnect | Passed | `cba877a` |
+| Full browser suite, including three account journeys | All 14 passed in 44.1 seconds | `cba877a` |
+
+Provider/storage source did not change between those checkpoints. .NET and DPAPI ran natively on ARM64 as the interactive user; the browser suite used the existing x64-emulated Chromium. Fixtures never authenticated or called OpenAI. The native storage test did not read any account credentials. Browser account handoffs stayed on localhost. Real direct-route consent, models and inference remain a separate owner test.
+
+The run exposed two test synchronization issues: Windows can briefly retain a released executable image, and a completed backend response can precede the final DOM render. Cleanup now waits for owned child exit and retries only bounded Windows file-sharing failures. JSON checks await scenario/send responses and the matching completed DOM content. No arbitrary sleep or production-response change was introduced.
+
+Sanitized results, logs and reviewed account screenshots are in `.local/test-results/chatgpt-windows/`, with `summary.json` recording the checkpoints and commands. The isolated QA checkout is clean at `cba877a`; its test servers and temporary execution tasks were removed. The owner's main installed-mode session is preserved.
+
 ## Windows validation evidence
 
 Recorded 2026-11-09 in the guest's own checkout, `~/source/game_chat_plugin`, running as the interactive Windows user:
@@ -40,7 +57,7 @@ Sanitized evidence on the Mac:
 - `.local/test-results/windows-arm64-final/`: final core result, browser log, 24 offline screenshots and native Edge results/screenshots.
 - `.local/test-results/windows-arm64-initial/live/`: the three live results and desktop/narrow screenshots. Their normal assistant content is synthetic; no auth/provider protocol dumps are included.
 
-The guest review app is left at <http://127.0.0.1:5187/> in **Offline demo**, visible in the guest's Edge browser with a fixture conversation. Its settings use the separate `.local/aifront/windows-review-settings.json`. The Mac review sessions are unchanged. Future live calls still require the applicable owner authorization; fixtures remain the default.
+At the end of that original run, the guest review app was left at <http://127.0.0.1:5187/> in **Offline demo**, with a fixture conversation. The owner subsequently selected **installed** mode; preserve that session. Its settings use the separate `.local/aifront/windows-review-settings.json`. New account-route tests use the separate checkout above. Future live calls still require applicable owner authorization; fixtures remain the default.
 
 Remaining native manual checks are real IME composition, screen-reader behavior, zoom and browser clipboard permission prompts. Synthetic composition, keyboard entry and copied-command execution passed; automation did not establish those OS/accessibility interactions. This ARM64 VM does not qualify a native x64 Windows OS, another frontend or distribution rights.
 

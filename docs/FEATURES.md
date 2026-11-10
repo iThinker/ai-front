@@ -4,13 +4,15 @@ AI-front is a reusable frontend for users' own eligible AI subscriptions.
 
 - One-button launch; saved setup is checked before entering chat.
 - Provider selection with a name and icon for each supported integration.
+- Provider-appropriate setup: direct browser sign-in or an installed official client.
+- Saved account selection, cancellable sign-in, account switching, usage management and disconnect where the provider supports them.
 - Inline platform-specific installation/sign-in steps, copyable commands, supplemental official links, Back and confirmation.
 - Automatic client discovery, clearly labeled path suggestions, manual correction and explicit rediscovery after installation.
 - A focused chat composer, conversation view, waiting/streaming feedback, Send/Stop and Settings.
 - Readable formatted answers, recognized response-wrapper extraction and a plain-text fallback; intentional JSON/code is preserved.
 - Inline failures with explicit Retry; no silent provider fallback or automatic resend.
 - Automatic bounded host context, refreshed for each attempt without JSON reviews.
-- Remembered nonsecret provider setup; in-memory conversation and drafts, preserved through navigation and rejected input.
+- Remembered nonsecret provider setup; credentials stay in the approved client or protected account adapter. Conversation and drafts stay in memory and survive navigation and rejected input; confirming another account starts a new conversation.
 - Attachments only when both host and provider support them; hidden in the initial text-only app.
 
 The [test app](../apps/AIFront.TestApp/README.md) adds mode selection, context editing, renderer simulation and simulated errors/delays in a separate developer pane. Those controls and its local web host are not production features.

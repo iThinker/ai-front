@@ -33,6 +33,7 @@ Apply setup cases to the declared method: a browser-account adapter needs no exe
 
 | Adapter | Assistant extraction | Remaining distinction |
 | --- | --- | --- |
+| Direct ChatGPT sign-in | Responses text/refusal deltas with explicit completed terminal event | App-specific OAuth and protected storage are independent of Codex login; live entitlement and each host's distribution scope need qualification |
 | Codex | Completed assistant-message item text | Structured event checks do not establish distribution rights or every account's funding |
 | Claude | Text deltas, or successful final result when no deltas were emitted | Client/account eligibility and native platform behavior remain separate |
 | Antigravity | Text deltas and successful response, with streamed/final consistency | Unknown authentication and effective tool isolation remain unqualified |

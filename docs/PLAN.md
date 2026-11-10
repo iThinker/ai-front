@@ -13,7 +13,7 @@ The [product brief](PRODUCT.md) and [specification](spec/README.md) supersede th
 | Assistant output | Shared normalization, recognized JSON extraction, safe rich output and mandatory plain fallback | Apply the onboarding content fixtures to every new adapter/renderer |
 | Existing-client integration | CLI bridge reuses current adapters; scoped Windows context checks passed for three owner accounts | Wider account/tool/distribution qualification; observe each provider's current release status |
 | Direct account integration | ChatGPT browser authorization, saved accounts, protected storage and streamed responses implemented; offline protocol/UI/native-storage evidence | Owner consent and live inference; native platform and downstream deployment qualification |
-| Windows qualification | Core, native process cancellation, all 11 browser cases and native Edge smoke pass; one context query passed for each of three owner accounts | Real IME/accessibility, native Windows x64 and wider provider qualification remain separate |
+| Windows qualification | Core/account lifecycle, native process cancellation, 24 direct-account protocol cases, DPAPI storage and 14 browser journeys pass; earlier native Edge smoke and three CLI live replies retained | Direct ChatGPT consent/inference, real IME/accessibility, native Windows x64 and wider provider qualification remain separate |
 | Access research | OpenClaw routes and newly examined host APIs/CLIs documented | Prioritize supported app-specific ChatGPT authorization and official Copilot SDK qualification; treat Antigravity as release-blocked |
 | Evidence | Core and headless browser checks pass; screenshots reviewed | Turn real findings into focused regressions and spec decisions |
 

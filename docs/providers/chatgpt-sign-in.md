@@ -22,7 +22,7 @@ macOS uses Keychain. Windows uses current-user DPAPI with atomic encrypted-file 
 - macOS: 24 offline protocol/lifecycle scenarios and all 14 browser journeys passed. Synthetic native storage testing covered 16 KiB round-trip, replacement and deletion in an isolated namespace. Desktop and narrow account screens were reviewed.
 - The dependency audit, including transitive packages, reported no known vulnerabilities for the pinned identity-validation dependency.
 - A real Firefox handoff reached OpenAI's **Connect AI-front to ChatGPT** plan-permission screen. Owner consent and completed live inference are separate evidence; reaching that screen alone does not prove either.
-- Windows native checks and live-account outcomes are recorded in [progress](../PROGRESS.md). Earlier Codex CLI successes do not qualify this separate direct route.
+- Windows ARM64: 24 provider cases and isolated DPAPI storage passed on `989ecd3`; core/account lifecycle and all 14 browser journeys passed on `cba877a`. Chromium runs under x64 emulation; the storage/runtime checks are native ARM64. Earlier Codex CLI successes do not qualify this separate direct route's live inference.
 
 ## Integration acceptance
 

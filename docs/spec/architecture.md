@@ -11,7 +11,7 @@ flowchart LR
     VM --> N[Shared content normalization]
     N --> M[Text / format / plain fallback]
     M --> V
-    P --> A[Approved provider client or SDK]
+    P --> A[Approved provider client, SDK or account API]
 ```
 
 The **view** renders state and forwards user commands. Navigation, setup validation, turn ownership, retries, history and context rules belong to the **ViewModel**, which has no browser, engine, filesystem or UI dependency. This MVVM separation allows headless tests and alternate rendering implementations.
