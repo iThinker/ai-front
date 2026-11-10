@@ -339,14 +339,16 @@ public sealed class AiFrontViewModel
     {
         int version;
         CancellationToken token;
+        ProviderConfig connection;
         lock (gate)
         {
             if (!opened || screen != Screen.Settings || providers.FirstOrDefault(p => p.Id == config?.ProviderId)?.SetupKind != ProviderSetupKind.Account) return;
+            connection = config!;
             version = generation;
             token = lifetime?.Token ?? CancellationToken.None;
         }
         ProviderDisconnectResult result;
-        try { result = await ((IAccountProviderService)service).DisconnectAsync(config!.ProviderId, config.ConnectionId, token); }
+        try { result = await ((IAccountProviderService)service).DisconnectAsync(connection.ProviderId, connection.ConnectionId, token); }
         catch
         {
             lock (gate) if (opened && version == generation) error = "Could not disconnect. Try again.";
