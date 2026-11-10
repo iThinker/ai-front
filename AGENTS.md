@@ -2,12 +2,15 @@
 - Avoid code duplication.
 - Avoid low value, duplicated tests.
 - Code should be self-documenting. 
+- Keep source readable; concise communication is not a reason to compress code.
 - Do not keep redundant comments repeating what can be easily inferred from the code itself.
 - Do not document code internals. Only public API shoudl be documented.
 - Save intermediate results often so that it is easy to pick up and continue work where it was left.
 - Resume from [docs/PROGRESS.md](docs/PROGRESS.md); do not repeat completed exploration or verification without a reason.
 - Read [docs/PRODUCT.md](docs/PRODUCT.md) and [docs/spec/README.md](docs/spec/README.md) before planning or implementation. AI-front is a reusable frontend for personal subscription-based AI services, independent of any host application, engine or provider. Preserve user-owned entitlement, automatic bounded host context and zero AI-front/host-developer inference liability. Do not reintroduce JSON reviews or sharing gates. The sample app proves the specification; development extras are not production requirements. Existing engine plugins and game mods are legacy experiments pending reimplementation from the spec.
 - Minimize token use: inspect focused diffs and relevant lines, summarize tool output, and reuse established interfaces and research.
-- Use Terra subagents for implementation and testing; keep the main session focused on planning, coordination, and review. Give agents compact handoffs and narrow file ownership instead of copying the full conversation.
+- Treat each request as a complete user journey: consider first use, sensible defaults, progress feedback, recovery, keyboard access and preserved work. Close high-value adjacent gaps without expanding the product unnecessarily. Visible controls or passing unit tests alone do not establish a usable solution.
+- Before handing work over for manual testing, exercise the actual flow and review desktop/narrow layouts. Make remaining manual checks specific and explain what automation could not establish.
+- Use subagents for implementation and testing; keep the main session focused on planning, coordination, and review. Prefer Terra for routine scoped work and Sol for UX, lifecycle, integration or difficult testing work. Give agents compact handoffs and narrow file ownership instead of copying the full conversation.
 - Use offline provider fixtures by default. Live AI requests, paid services, and distribution licensing require explicit owner action.
 - The owner has authorized live Codex tests using their existing ChatGPT login. Do not ask again for these tests; use focused requests and no API-key fallback. This does not authorize purchases or live requests to other providers.

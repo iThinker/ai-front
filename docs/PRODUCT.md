@@ -7,7 +7,7 @@ Current priority: formalize and validate the [AI-front specification](spec/READM
 ## Required user experience
 
 1. A single button opens AI-front. A valid saved setup leads to chat. Missing or invalid setup leads to provider selection.
-2. Provider selection presents all supported providers with a name and icon. Choosing one opens its setup instructions, relevant external links, Back and a confirmation action.
+2. Provider selection presents all supported providers with a name and icon. Choosing one opens concise inline installation and sign-in steps for the host platform, supplemental official links, Back and a confirmation action. Setup detects an existing client where possible, distinguishes detected paths from suggestions and explains how to locate a custom installation.
 3. Confirming a usable provider setup leads to chat. Authentication remains with the approved provider client or flow; AI-front does not ask users to paste secrets.
 4. Chat has a composer, conversation view, Send/Stop, Settings and a waiting indicator. Errors appear inline and can be retried explicitly. Attachments appear only when the host and adapter support them.
 5. Settings leads to provider selection and may later contain host-specific preferences. Browsing setup does not replace the current provider until confirmation.

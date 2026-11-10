@@ -2,6 +2,10 @@
 
 Updated 2026-11-09. **The product has pivoted.** Read [PRODUCT.md](PRODUCT.md) and [the specification](spec/README.md). AI-front is a reusable frontend for personal subscription-based AI services. The standalone test app establishes the architecture before any host-specific frontend is rebuilt.
 
+## Current iteration
+
+First-use UX review is in progress: Sol agents own provider setup/discovery, app interaction improvements and independent acceptance testing. Priorities are inline platform-specific installation/sign-in, detected versus suggested client paths, actionable recovery, clear test modes and keyboard/focus behavior. Preserve the working reference flow; no legacy game work or new providers are part of this iteration.
+
 ## Current implementation
 
 - [Core](../src/AIFront.Core/): UI-independent MVVM state and commands, setup/context/settings/provider ports, bounded conversation, explicit retry and cancellation. No game, HTTP or filesystem dependency.
