@@ -9,7 +9,15 @@ public enum SetupReadiness
     Ready, NeedsSetup, Unavailable, UnknownAuth
 }
 public sealed record ProviderLink(string Label, string Url);
-public sealed record ProviderDescriptor(string Id, string Name, string IconKey, string Instructions, IReadOnlyList<ProviderLink> Links, bool AttachmentsSupported = false);
+public sealed record ProviderSetupStep(string Title, string Text, string? Command = null, IReadOnlyList<string>? ExecutableArguments = null);
+public sealed record ProviderSetupGuide(string Platform, IReadOnlyList<ProviderSetupStep> Steps, string FindPathCommand, string PathHelp);
+public enum ExecutablePathStatus
+{
+    Unavailable, Expected, Found, Saved, Explicit
+}
+public sealed record ProviderPath(string Path, ExecutablePathStatus Status, string Source);
+public sealed record ProviderSetupResult(SetupReadiness Readiness, string? Error = null);
+public sealed record ProviderDescriptor(string Id, string Name, string IconKey, string Instructions, IReadOnlyList<ProviderLink> Links, bool AttachmentsSupported = false, ProviderSetupGuide? Setup = null);
 public sealed record ProviderConfig(string ProviderId, string Path);
 public sealed record ContextSnapshot(string Json, string Guidance = "");
 public sealed record ChatTurn(string User, string Assistant);
@@ -32,7 +40,9 @@ public interface IChatSession
 }
 public interface IProviderService
 {
+    ProviderPath ResolvePath(string providerId, string? savedPath = null) => new(savedPath ?? "", string.IsNullOrWhiteSpace(savedPath) ? ExecutablePathStatus.Unavailable : ExecutablePathStatus.Saved, string.IsNullOrWhiteSpace(savedPath) ? "No installation found" : "Saved path");
     Task<SetupReadiness> CheckAsync(ProviderConfig config, CancellationToken cancellationToken = default);
+    async Task<ProviderSetupResult> CheckSetupAsync(ProviderConfig config, CancellationToken cancellationToken = default) => new(await CheckAsync(config, cancellationToken));
     IChatSession CreateSession(ProviderConfig config);
 }
-public sealed record AiFrontState(Screen Screen, IReadOnlyList<ProviderDescriptor> Providers, ProviderDescriptor? Candidate, ProviderDescriptor? ActiveProvider, string CandidatePath, SetupReadiness Readiness, IReadOnlyList<ChatMessage> Messages, string Draft, bool IsWaiting, string? Error, bool CanRetry, bool AttachmentsSupported);
+public sealed record AiFrontState(Screen Screen, IReadOnlyList<ProviderDescriptor> Providers, ProviderDescriptor? Candidate, ProviderDescriptor? ActiveProvider, string CandidatePath, SetupReadiness Readiness, IReadOnlyList<ChatMessage> Messages, string Draft, bool IsWaiting, string? Error, bool CanRetry, bool AttachmentsSupported, ExecutablePathStatus CandidatePathStatus = ExecutablePathStatus.Unavailable, string CandidatePathSource = "", bool IsCheckingSetup = false);

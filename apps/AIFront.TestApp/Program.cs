@@ -86,7 +86,33 @@ sealed class Harness : IContextSource
         fixture = new FixtureService(scenario);
         vm = Create();
     }
-    AiFrontViewModel Create() => new(CliProviderService.Providers, mode == "fixture" ? fixtureSettings : installedSettings, this, mode == "fixture" ? fixture : new CliProviderService());
+    AiFrontViewModel Create() => new(CliProviderService.Providers, mode == "fixture" ? fixtureSettings : installedSettings, this, mode == "fixture" ? fixture : new CliProviderService(new Dictionary<string, string>
+    {
+        ["codex"] = CodexHostPath(),
+        ["antigravity"] = Path.Combine(root, ".local/tools/antigravity/agy"),
+        ["copilot"] = Path.Combine(root, ".local/tools/copilot/bin/copilot"),
+        ["claude"] = Path.Combine(root, ".local/tools/claude-inspect/claude")
+    }));
+    static string CodexHostPath()
+    {
+        var configured = Environment.GetEnvironmentVariable("AIFRONT_CODEX_PATH");
+        if (!string.IsNullOrWhiteSpace(configured)) return configured;
+        if (!OperatingSystem.IsMacOS()) return "";
+        var cache = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Library/Application Support/Code/agent-host/sdk-cache/codex");
+        var arm = System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture == System.Runtime.InteropServices.Architecture.Arm64;
+        var platform = arm ? "darwin-arm64" : "darwin-x64";
+        var vendor = arm ? "aarch64-apple-darwin" : "x86_64-apple-darwin";
+        try
+        {
+            if (!Directory.Exists(cache)) return "";
+            return Directory.EnumerateDirectories(cache).Take(32)
+                .OrderByDescending(path => Version.TryParse(Path.GetFileName(path), out var version) ? version : new Version())
+                .Select(path => Path.Combine(path, platform, "node_modules/@openai", "codex-" + platform, "vendor", vendor, "bin/codex"))
+                .FirstOrDefault(File.Exists) ?? "";
+        }
+        catch (IOException) { return ""; }
+        catch (UnauthorizedAccessException) { return ""; }
+    }
     public AiFrontState State { get { lock (gate) return vm.State; } }
     public DevelopmentState Development { get { lock (gate) return new(mode, scenario, context, guidance, fixture.LastRequest); } }
     public Task<ContextSnapshot> CaptureAsync(CancellationToken cancellationToken = default)
@@ -143,10 +169,11 @@ sealed class Harness : IContextSource
             case "select":
                 current.SelectProvider(command.Id ?? "");
                 break;
+            case "discover":
+                current.RediscoverCandidatePath();
+                break;
             case "confirm":
-                var path = command.Path ?? "";
-                if (mode == "installed" && string.IsNullOrWhiteSpace(path)) path = Discover(current.State.Candidate?.Id);
-                await current.ConfirmSetupAsync(path);
+                await current.ConfirmSetupAsync(command.Path ?? "");
                 break;
             case "settings":
                 current.ShowSettings();
@@ -174,12 +201,6 @@ sealed class Harness : IContextSource
                 break;
             default: throw new ArgumentException();
         }
-    }
-    string Discover(string? id)
-    {
-        var relative = id switch { "antigravity" => ".local/tools/antigravity/agy", "copilot" => ".local/tools/copilot/bin/copilot", "claude" => ".local/tools/claude-inspect/claude", _ => "" };
-        var path = Path.Combine(root, relative);
-        return relative.Length > 0 && File.Exists(path) ? path : "";
     }
 }
 sealed class MemorySettings : ISettingsStore

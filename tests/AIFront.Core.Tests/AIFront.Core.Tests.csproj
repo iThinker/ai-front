@@ -7,5 +7,6 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/AIFront.Core/AIFront.Core.csproj" />
+    <ProjectReference Include="../../src/AIFront.Providers.Cli/AIFront.Providers.Cli.csproj" />
   </ItemGroup>
 </Project>

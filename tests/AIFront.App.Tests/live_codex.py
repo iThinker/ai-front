@@ -6,36 +6,51 @@ import os
 from pathlib import Path
 
 from playwright.sync_api import expect
-from run import ROOT, SampleAppTests
+from run import ROOT, SampleAppTests, request
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--run-one-live-codex", action="store_true", required=True)
-    parser.add_argument("--codex-path", default=os.environ.get("AIFRONT_CODEX_PATH"))
+    location = parser.add_mutually_exclusive_group()
+    location.add_argument("--codex-path")
+    location.add_argument("--auto-discover", action="store_true", help="Use only the app's automatic executable discovery")
     args = parser.parse_args()
-    path = Path(args.codex_path) if args.codex_path else None
-    if path is None or not path.is_absolute() or not path.is_file():
-        parser.error("--codex-path or AIFRONT_CODEX_PATH must name an existing absolute file path")
+    configured = None if args.auto_discover else args.codex_path or os.environ.get("AIFRONT_CODEX_PATH")
+    path = Path(configured) if configured else None
+    if not args.auto_discover and (path is None or not path.is_absolute() or not path.is_file()):
+        parser.error("Use --auto-discover, or supply an existing absolute file with --codex-path or AIFRONT_CODEX_PATH")
     app = SampleAppTests
     app.setUpClass()
     context = app.browser.new_context()
-    result = {"provider": "Codex", "mode": "installed", "requests": 0, "success": False}
+    result = {"provider": "Codex", "mode": "installed", "autoDiscovery": args.auto_discover, "requests": 0, "success": False}
     try:
         page = context.new_page()
         page.goto(app.url)
         get = page.get_by_test_id
         get("mode").select_option("installed")
         expect(page.locator("#modeBadge")).to_contain_text("INSTALLED CLIENTS")
+        page.locator("#developerTools > summary").click()
         get("context").fill('{"application":"Sample application","status":"ready"}')
         get("guidance").fill("Answer briefly using the supplied context.")
         get("apply-context").click()
-        expect(page.locator("#devStatus")).to_have_text("Developer settings applied.")
+        expect(page.locator("#devStatus")).to_contain_text("saved for the next message")
         get("open").click()
         get("provider-codex").click()
-        get("path").fill(str(path))
+        if args.auto_discover:
+            setup = json.loads(request(app.url + "/api/state")[1])
+            if setup["candidatePathStatus"] != "Found" or not get("path").input_value():
+                raise AssertionError("Codex installation was not found automatically; no live request was sent")
+            result["pathStatus"] = setup["candidatePathStatus"]
+            result["pathSource"] = setup["candidatePathSource"]
+        else:
+            get("path").fill(str(path))
         get("use-provider").click()
         expect(get("draft")).to_be_visible(timeout=30000)
+        ready = json.loads(request(app.url + "/api/state")[1])
+        if ready["readiness"] != "Ready" or ready["messages"]:
+            raise AssertionError("Setup must verify login and make no inference request")
+        result["readiness"] = ready["readiness"]
         get("draft").fill("Name application and status from supplied context.")
         result["requests"] = 1
         get("send").click()
@@ -46,6 +61,10 @@ def main():
         result["success"] = "sample application" in response.lower() and "ready" in response.lower()
         if not result["success"]:
             raise AssertionError("Response did not identify both synthetic context values")
+        page.locator("#developerTools").evaluate("element => element.open = false")
+        screenshots = ROOT / ".local/test-results/aifront"
+        screenshots.mkdir(parents=True, exist_ok=True)
+        page.screenshot(path=str(screenshots / "live-codex-chat.png"), full_page=True)
     finally:
         output = ROOT / ".local/test-results/aifront-live.json"
         output.parent.mkdir(parents=True, exist_ok=True)

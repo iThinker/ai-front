@@ -11,15 +11,25 @@ const esc = (s) =>
   );
 let state,
   last = "",
-  setupPath = "",
   draft = "",
   lastScreen = "",
-  draftUpdates = Promise.resolve();
-let setupPending = false,
-  refreshPromise,
+  lastCandidate = "",
+  mode = "fixture";
+let setupPath = "",
+  setupPending = false,
+  sendPending = false,
+  actionPending = "",
+  composing = false;
+let refreshPromise,
   pollTimer,
   failures = 0,
-  connectionFailure = "";
+  connectionFailure = "",
+  devPending = false,
+  appliedDev;
+let draftUpdates = Promise.resolve();
+let commandVersion = 0;
+const paths = new Map();
+const commands = new Map();
 function connectionError(message, source = "") {
   connectionFailure = source;
   const el = $("#connectionStatus");
@@ -33,36 +43,55 @@ function scheduleRefresh(delay) {
 }
 async function request(url, options = {}) {
   const response = await fetch(url, {
+    signal: AbortSignal.timeout(15000),
     ...options,
     headers: { "Content-Type": "application/json", "X-AIFront-Test": "1" },
   });
-  if (!response.ok)
-    throw new Error("The test harness could not complete that action.");
+  if (!response.ok) {
+    const error = new Error(
+      "The test app rejected this action. Check your input and try again.",
+    );
+    error.rejected = true;
+    throw error;
+  }
   return response.json();
 }
 async function command(type, extra = {}) {
-  if (type === "confirm") {
-    if (setupPending) return;
-    setupPending = true;
-    if (state) render(state);
-  }
+  if (actionPending && !["stop", "back", "close"].includes(type)) return false;
+  const version = ++commandVersion;
+  const setup = type === "open" || type === "confirm";
+  actionPending = type;
+  setupPending = type === "confirm";
+  if (state) render(state);
   try {
     await request("/api/command", {
       method: "POST",
       body: JSON.stringify({ type, ...extra }),
+      signal: AbortSignal.timeout(setup ? 60000 : 15000),
     });
+    if (version !== commandVersion) return true;
     connectionError("");
+    if (type === "discover") {
+      paths.delete(lastCandidate);
+      lastCandidate = "";
+    }
     await refresh();
     return true;
-  } catch {
+  } catch (error) {
+    if (version !== commandVersion) return false;
     connectionError(
-      "The local connection failed. Please try again.",
-      "command",
+      error.rejected
+        ? error.message
+        : setup
+          ? "The setup check has not finished. We’re checking its status; you can go back or try again."
+          : "The local connection failed. Your input is kept here. Try the action again.",
+      !error.rejected && setup ? "setup" : "command",
     );
     scheduleRefresh(400);
     return false;
   } finally {
-    if (type === "confirm") {
+    if (version === commandVersion) {
+      actionPending = "";
       setupPending = false;
       if (state) render(state);
     }
@@ -70,45 +99,152 @@ async function command(type, extra = {}) {
 }
 function errorBlock(s) {
   return s.error
-    ? `<div class="error" role="alert">${esc(s.error)} ${s.canRetry ? '<button data-action="retry" data-testid="retry">Retry</button>' : ""}</div>`
+    ? `<div class="error" role="alert">${esc(s.error)}${s.canRetry ? '<div class="actions"><button data-action="retry" data-testid="retry">Retry response</button></div>' : ""}</div>`
     : "";
 }
+function commandBlock(command, id) {
+  commands.set(id, command);
+  return `<div class="command"><code tabindex="0">${esc(command)}</code><button class="secondary copy" data-copy="${esc(id)}" aria-label="Copy command">Copy</button></div>`;
+}
+function setupCommand(step, guide) {
+  let path = setupPath.trim();
+  if (
+    path.length > 1 &&
+    ["'", '"'].includes(path[0]) &&
+    path.at(-1) === path[0]
+  )
+    path = path.slice(1, -1);
+  const absolute =
+    path.startsWith("/") ||
+    /^[a-z]:[\\/]/i.test(path) ||
+    path.startsWith("\\\\");
+  if (
+    mode !== "installed" ||
+    !absolute ||
+    !Array.isArray(step.executableArguments)
+  )
+    return step.command;
+  const windows = guide.platform === "Windows PowerShell";
+  const quote = (value) =>
+    "'" + value.replaceAll("'", windows ? "''" : "'\\''") + "'";
+  return (
+    (windows ? "& " : "") +
+    [path, ...step.executableArguments].map(quote).join(" ")
+  );
+}
+function setupGuide(p) {
+  const guide = p?.setup;
+  const steps = guide?.steps || [];
+  return `<p>${esc(p?.instructions)}</p>${guide ? `<p class="eyebrow">Instructions for ${esc(guide.platform)}</p>` : ""}${
+    steps.length
+      ? `<ol class="setup-steps" data-testid="setup-steps">${steps
+          .map((step, i) => {
+            const command = setupCommand(step, guide);
+            return `<li><h2>${esc(step.title)}</h2><p>${esc(step.text)}</p>${command ? commandBlock(command, `step-${i}`) : ""}</li>`;
+          })
+          .join("")}</ol>`
+      : ""
+  }${(p?.links || []).length ? `<details class="official-links"><summary>Official documentation and account requirements</summary><ul>${p.links.map((l) => `<li><a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.label)} ↗</a></li>`).join("")}</ul></details>` : ""}`;
+}
+function pathStatus(s) {
+  const edited = setupPath !== s.candidatePath;
+  const status = edited ? "Explicit" : s.candidatePathStatus;
+  return {
+    label: !setupPath
+      ? "Will detect when you continue"
+      : {
+          Found: "Found on this computer",
+          Saved: "Saved executable",
+          Expected: "Suggested location — not found yet",
+          Explicit: "Custom path — not checked yet",
+          Unavailable: "Executable not found",
+        }[status] || "Executable location",
+    source: edited
+      ? "Your path will be checked when you continue."
+      : (s.candidatePathSource === "Host-provided location"
+          ? "Test-app-provided location"
+          : s.candidatePathSource) ||
+        "Use the full path to your installed provider client.",
+  };
+}
+function pathHelp(s) {
+  const status = pathStatus(s);
+  const guide = s.candidate?.setup;
+  return `<div class="path-heading"><h2>Executable location</h2><span class="path-status" data-testid="path-status">${esc(status.label)}</span></div><p id="path-source" class="muted">${esc(status.source)}</p><label for="path">Full executable path</label><input id="path" data-testid="path" value="${esc(setupPath)}" autocomplete="off" spellcheck="false" aria-describedby="path-help" placeholder="Full path to the installed client"><div class="actions"><button class="secondary" data-action="discover" data-testid="find-installation" ${setupPending || s.isCheckingSetup ? "disabled" : ""}>Find installation again</button></div><p id="path-help" class="muted">Paste the full executable path without surrounding quotes. Use Find installation again after installing or moving the client.</p>${guide?.findPathCommand ? `<details class="locate"><summary>Already installed? Find its path</summary><p>${esc(guide.pathHelp)}</p><p>Run this in your terminal, then paste the result above.</p>${commandBlock(guide.findPathCommand, "find-path")}</details>` : ""}`;
+}
 function render(s) {
+  if (composing) return;
   const active = document.activeElement;
-  const focus = active?.id;
+  const focus = app.contains(active)
+    ? active?.id ||
+      (active?.dataset.action && `[data-action="${active.dataset.action}"]`)
+    : "";
   const start = active?.selectionStart,
     end = active?.selectionEnd;
+  const expanded = [...app.querySelectorAll("details[open]")].map(
+    (el) => el.className,
+  );
   const oldLog = app.querySelector(".conversation");
   const atBottom =
     !oldLog ||
-    oldLog.scrollHeight - oldLog.scrollTop - oldLog.clientHeight < 40;
+    oldLog.scrollHeight - oldLog.scrollTop - oldLog.clientHeight < 48;
   const oldScroll = oldLog?.scrollTop || 0;
+  const screenChanged = s.screen !== lastScreen;
+  commands.clear();
+  app.setAttribute(
+    "aria-busy",
+    String(setupPending || s.isCheckingSetup || actionPending === "open"),
+  );
   if (s.screen === "Launcher")
-    app.innerHTML =
-      '<h1>Welcome</h1><p>Chat with your own AI provider.</p><button data-action="open" data-testid="open">Open AI-front</button>';
+    app.innerHTML = `<div class="welcome"><span class="eyebrow">Your account. Your assistant.</span><h1>AI, inside your app</h1><p>Choose a provider, connect its official client, and start a conversation with the app's context already included.</p>${mode === "fixture" ? '<div class="notice">You are in an offline demo. Responses are simulated; no installation, login or AI request is needed.</div>' : "<p>Your provider’s account and subscription apply. Sign-in stays with its official client.</p>"}<button data-action="open" data-testid="open" ${actionPending === "open" || s.isCheckingSetup ? "disabled" : ""}>${actionPending === "open" || s.isCheckingSetup ? "Checking saved setup…" : "Open AI-front"}</button></div>`;
   if (s.screen === "Providers")
-    app.innerHTML = `<h1>Choose a provider</h1><p>Use your own provider account.</p>${s.providers.map((p) => `<button class="provider" data-action="select" data-id="${esc(p.id)}" data-testid="provider-${esc(p.id)}"><span class="icon" aria-hidden="true">${esc(marks[p.iconKey] || "●")}</span>${esc(p.name)}</button>`).join("")}<div class="actions"><button class="secondary" data-action="back">Back</button></div>`;
-  if (s.screen === "Setup" && lastScreen !== "Setup")
-    setupPath = s.candidatePath || "";
+    app.innerHTML = `<h1>Choose a provider</h1><p>${mode === "fixture" ? "Try any provider with simulated responses. Nothing will be installed." : "Use a provider you have an eligible account for. Next, we’ll help you install or locate its client."}</p>${errorBlock(s)}<div class="provider-grid">${s.providers.map((p) => `<button class="provider" data-action="select" data-id="${esc(p.id)}" data-testid="provider-${esc(p.id)}"><span class="icon" aria-hidden="true">${esc(marks[p.iconKey] || "●")}</span><span>${esc(p.name)}<small>${p.id === s.activeProvider?.id ? "Current provider" : mode === "fixture" ? "Try offline demo" : "View setup instructions"}</small></span><span class="arrow" aria-hidden="true">→</span></button>`).join("")}</div><div class="actions"><button class="secondary" data-action="back">Back</button></div>`;
   if (s.screen === "Setup") {
     const p = s.candidate;
-    app.innerHTML = `<h1>Set up ${esc(p?.name)}</h1><p>${esc(p?.instructions)}</p>${(p?.links || []).map((l) => `<p><a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.label)} ↗</a></p>`).join("")}<label>Executable path <span class="muted">(absolute path, if needed)</span><input id="path" data-testid="path" value="${esc(setupPath)}" autocomplete="off"></label>${errorBlock(s)}<div class="actions"><button class="secondary" data-action="back">Back</button><button data-action="confirm" data-testid="use-provider" ${setupPending ? "disabled" : ""}>${setupPending ? "Checking setup…" : "Use provider"}</button></div>`;
+    const key = `${mode}:${p?.id}`;
+    if (screenChanged || lastCandidate !== key) {
+      setupPath = paths.has(key) ? paths.get(key) : s.candidatePath || "";
+      lastCandidate = key;
+    }
+    const checking = setupPending || s.isCheckingSetup;
+    const found = ["Found", "Saved", "Explicit"].includes(
+      s.candidatePathStatus,
+    );
+    const needsInstructions = Boolean(s.error) || !found;
+    const action = `<div class="actions"><button class="secondary" data-action="back">Back</button><button data-action="confirm" data-testid="use-provider" ${checking ? "disabled" : ""}>${checking ? "Checking setup…" : mode === "fixture" ? "Start offline demo" : "Check and continue"}</button></div>`;
+    const contextNote = `<p class="muted">${mode === "fixture" ? "No provider request will be made." : "Checks the client without sending an AI message. Sign-in stays with the provider client."}${s.activeProvider && s.activeProvider.id !== p?.id ? " Switching provider starts a new conversation after confirmation." : ""}</p>`;
+    app.innerHTML = `<h1>${mode === "fixture" ? "Try" : "Set up"} ${esc(p?.name)}</h1>${mode === "fixture" ? '<div class="notice">Offline demo: skip installation and sign-in. This only tests the frontend with simulated responses.</div>' + errorBlock(s) + contextNote + action + '<details class="real-setup"><summary>Preview real-client setup instructions</summary>' + setupGuide(p) + "</details>" : '<div class="setup-connection">' + pathHelp(s) + errorBlock(s) + contextNote + action + '</div><details class="installation-guide" data-testid="installation-guide" ' + (needsInstructions ? "open" : "") + "><summary>Install or sign in to " + esc(p?.name) + "</summary>" + setupGuide(p) + "</details>"}<p id="copyStatus" role="status"></p>`;
+    if (mode === "installed" && needsInstructions)
+      app.querySelector(".installation-guide").dataset.required = "true";
   }
   if (s.screen === "Settings")
-    app.innerHTML = `<h1>Settings</h1><p>Current provider: ${esc(s.activeProvider?.name || "None")}</p><div class="actions"><button data-action="providers" data-testid="change-provider">Choose provider</button><button class="secondary" data-action="back">Back to chat</button></div>`;
-  if (s.screen === "Chat" && lastScreen !== "Chat") draft = s.draft;
+    app.innerHTML = `<h1>Settings</h1><p>Current provider: <strong>${esc(s.activeProvider?.name || "None")}</strong></p><p>${mode === "fixture" ? "You are using simulated responses. Select Installed clients above to connect your own account." : "Your provider client manages sign-in. You can check its setup or choose another provider below."}</p><p class="muted">Browsing setup keeps your current conversation. Confirming a different provider or executable starts a new conversation.</p><div class="actions"><button data-action="providers" data-testid="change-provider">Choose provider</button><button class="secondary" data-action="back">Back to chat</button></div>`;
+  if (s.screen === "Chat" && screenChanged) draft = s.draft;
   if (s.screen === "Chat")
-    app.innerHTML = `<div class="chat-head"><div><h1>Chat</h1><span class="muted">${esc(s.activeProvider?.name)}</span></div><button class="secondary" data-action="settings" data-testid="settings">Settings</button></div><div class="conversation" role="log" aria-live="polite" data-testid="conversation">${s.messages.map((m) => `<div class="message ${esc(m.role)}"><strong>${m.role === "user" ? "You" : "Assistant"}</strong><br>${esc(m.text)}</div>`).join("")}${s.isWaiting ? '<div class="waiting" role="status" data-testid="waiting">Thinking…</div>' : ""}</div>${errorBlock(s)}${s.error ? '<button class="secondary" data-action="settings">Check provider setup</button>' : ""}<label for="draft">Message</label><textarea id="draft" data-testid="draft" rows="3" placeholder="Ask a question">${esc(draft)}</textarea><div class="actions"><button data-action="send" data-testid="send" ${s.isWaiting ? "disabled" : ""}>Send</button>${s.isWaiting ? '<button class="secondary" data-action="stop" data-testid="stop">Stop</button>' : ""}<button class="secondary" data-action="close">Close</button></div><p class="muted">Enter to send · Shift+Enter for a new line</p>`;
+    app.innerHTML = `<div class="chat-head"><div><h1>Chat</h1><span class="muted">${esc(s.activeProvider?.name)}${mode === "fixture" ? " · simulated responses" : " · your account"}</span></div><button class="secondary" data-action="settings" data-testid="settings">Settings</button></div>${mode === "installed" && s.readiness === "UnknownAuth" ? '<p class="notice">Client found. Sign-in could not be verified automatically. If sending fails, sign in through the provider client and retry.</p>' : ""}<div id="conversation" class="conversation" role="log" aria-label="Conversation" aria-live="polite" aria-relevant="additions text" tabindex="0" data-testid="conversation">${s.messages.length ? s.messages.map((m) => `<div class="message ${esc(m.role)}"><strong>${m.role === "user" ? "You" : "Assistant"}</strong><div>${esc(m.text)}</div></div>`).join("") : '<div class="empty-chat"><h2>What would you like help with?</h2><p>The app’s context is included automatically with each message.</p></div>'}${s.isWaiting ? '<div class="waiting" role="status" data-testid="waiting"><span class="pulse" aria-hidden="true"></span>Waiting for a response…</div>' : ""}</div>${errorBlock(s)}${s.error && mode === "installed" ? '<button class="secondary" data-action="settings">Check provider setup</button>' : ""}<label for="draft">Message</label><textarea id="draft" data-testid="draft" rows="3" placeholder="Ask a question" aria-describedby="composer-help">${esc(draft)}</textarea><div class="actions composer-actions"><button data-action="send" data-testid="send" ${s.isWaiting || sendPending || !draft.trim() ? "disabled" : ""}>${sendPending ? "Sending…" : "Send"}</button>${s.isWaiting ? '<button class="secondary" data-action="stop" data-testid="stop">Stop</button>' : ""}<button class="secondary close" data-action="close">Close</button></div><p id="composer-help" class="muted">Enter to send · Shift+Enter for a new line${s.isWaiting ? " · You can draft your next message while waiting." : ""}</p>`;
+  if (!screenChanged)
+    for (const el of app.querySelectorAll("details"))
+      el.open =
+        el.dataset.required === "true" || expanded.includes(el.className);
   const log = app.querySelector(".conversation");
   if (log) log.scrollTop = atBottom ? log.scrollHeight : oldScroll;
-  if (focus && document.getElementById(focus)) {
-    const el = document.getElementById(focus);
-    el.focus();
-    if (typeof start === "number") el.setSelectionRange(start, end);
-  } else if (s.screen !== lastScreen) {
-    const target =
-      s.screen === "Chat" ? $("#draft") : app.querySelector("button");
-    target?.focus();
+  if (focus) {
+    const el = focus.startsWith("[")
+      ? app.querySelector(focus)
+      : document.getElementById(focus);
+    if (el && !el.disabled) {
+      el.focus({ preventScroll: true });
+      if (typeof start === "number" && el.setSelectionRange)
+        el.setSelectionRange(start, end);
+    } else if (s.screen === "Chat" && !s.isWaiting)
+      $("#draft")?.focus({ preventScroll: true });
+  } else if (
+    screenChanged &&
+    (app.contains(active) || active === document.body)
+  ) {
+    const target = s.screen === "Chat" ? $("#draft") : app.querySelector("h1");
+    target?.setAttribute("tabindex", "-1");
+    target?.focus({ preventScroll: true });
   }
   lastScreen = s.screen;
 }
@@ -121,10 +257,19 @@ function refresh() {
         signal: AbortSignal.timeout(5000),
       });
       failures = 0;
-      if (!$("#modeBadge").textContent) development().catch(() => {});
-      if (connectionFailure === "poll") connectionError("");
+      if (s.screen === "Chat" && ["open", "confirm"].includes(actionPending)) {
+        commandVersion++;
+        actionPending = "";
+        setupPending = false;
+      }
+      if (!appliedDev) await development();
+      if (
+        connectionFailure === "poll" ||
+        (connectionFailure === "setup" && !s.isCheckingSetup)
+      )
+        connectionError("");
       const key = JSON.stringify(s);
-      if (key !== last) {
+      if (key !== last || actionPending === "discover") {
         state = s;
         last = key;
         render(s);
@@ -132,7 +277,7 @@ function refresh() {
     } catch {
       failures++;
       connectionError(
-        "Cannot reach the local test harness. Reconnecting…",
+        "Cannot reach the local test app. Reconnecting… Your unsent input is kept in this tab.",
         "poll",
       );
     } finally {
@@ -144,97 +289,213 @@ function refresh() {
   })();
   return refreshPromise;
 }
+function saveDraft() {
+  const text = draft;
+  draftUpdates = draftUpdates
+    .then(() =>
+      request("/api/command", {
+        method: "POST",
+        body: JSON.stringify({ type: "draft", text }),
+      }),
+    )
+    .catch(() => {
+      connectionError(
+        "The local connection failed. Your draft is kept in this tab; reconnect before leaving.",
+        "command",
+      );
+      scheduleRefresh(400);
+    });
+}
 app.addEventListener("input", (e) => {
-  if (e.target.id === "path") setupPath = e.target.value;
+  if (e.target.id === "path") {
+    setupPath = e.target.value;
+    paths.set(lastCandidate, setupPath);
+    const status = pathStatus(state);
+    app.querySelector('[data-testid="path-status"]').textContent = status.label;
+    $("#path-source").textContent = status.source;
+    for (const button of app.querySelectorAll('[data-copy^="step-"]')) {
+      const index = Number(button.dataset.copy.slice(5));
+      const command = setupCommand(
+        state.candidate.setup.steps[index],
+        state.candidate.setup,
+      );
+      commands.set(button.dataset.copy, command);
+      button.previousElementSibling.textContent = command;
+      button.textContent = "Copy";
+    }
+  }
   if (e.target.id === "draft") {
     draft = e.target.value;
-    const text = draft;
-    draftUpdates = draftUpdates
-      .then(() =>
-        request("/api/command", {
-          method: "POST",
-          body: JSON.stringify({ type: "draft", text }),
-        }),
-      )
-      .catch(() => {
-        connectionError(
-          "The local connection failed. Your draft could not be saved.",
-          "command",
-        );
-        scheduleRefresh(400);
-      });
+    if (connectionFailure === "command") connectionError("");
+    const button = app.querySelector('[data-action="send"]');
+    if (button)
+      button.disabled = state.isWaiting || sendPending || !draft.trim();
+    if (!composing) saveDraft();
   }
+});
+app.addEventListener("compositionstart", () => {
+  composing = true;
+});
+app.addEventListener("compositionend", (e) => {
+  composing = false;
+  if (e.target.id === "draft") {
+    draft = e.target.value;
+    saveDraft();
+  }
+  if (state) render(state);
 });
 app.addEventListener("keydown", (e) => {
   if (
     e.target.id === "draft" &&
     e.key === "Enter" &&
     !e.shiftKey &&
-    !e.isComposing
+    !e.isComposing &&
+    !composing &&
+    e.keyCode !== 229
   ) {
     e.preventDefault();
     if (!state.isWaiting) send();
   }
+  if (
+    e.target.id === "path" &&
+    e.key === "Enter" &&
+    !e.isComposing &&
+    !composing
+  ) {
+    e.preventDefault();
+    if (!setupPending) command("confirm", { path: setupPath });
+  }
 });
-function send() {
-  if (!draft.trim()) return;
+async function send() {
+  if (!draft.trim() || sendPending || state.isWaiting || actionPending) return;
   const text = draft;
+  if (new TextEncoder().encode(text).length > 16384) {
+    connectionError(
+      "This message is too long. Shorten it to 16 KB or less; your draft is kept.",
+      "command",
+    );
+    return;
+  }
+  sendPending = true;
+  await draftUpdates;
   draft = "";
-  draftUpdates.then(async () => {
-    if (!(await command("send", { text }))) {
-      draft = text;
-      if (state) render(state);
-    }
-  });
+  if (!(await command("send", { text }))) draft = text;
+  sendPending = false;
+  if (state) render(state);
+  $("#draft")?.focus({ preventScroll: true });
 }
-app.addEventListener("click", (e) => {
+app.addEventListener("click", async (e) => {
+  const copy = e.target.closest("[data-copy]");
+  if (copy) {
+    try {
+      await navigator.clipboard.writeText(commands.get(copy.dataset.copy));
+      $("#copyStatus").textContent = "Command copied. Run it in your terminal.";
+      copy.textContent = "Copied";
+    } catch {
+      $("#copyStatus").textContent =
+        "Select the command text and copy it with your keyboard.";
+      copy.previousElementSibling.focus();
+    }
+    return;
+  }
   const b = e.target.closest("[data-action]");
-  if (!b) return;
+  if (!b || b.disabled) return;
   const action = b.dataset.action;
   if (action === "send") send();
-  else if (action === "select") {
-    setupPath = "";
-    command("select", { id: b.dataset.id });
-  } else if (action === "confirm") command("confirm", { path: setupPath });
-  else command(action);
+  else if (action === "select") command("select", { id: b.dataset.id });
+  else if (action === "confirm") command("confirm", { path: setupPath });
+  else {
+    await draftUpdates;
+    command(action);
+  }
 });
+function showMode() {
+  $("#modeBadge").textContent =
+    mode === "fixture"
+      ? "OFFLINE DEMO · no real AI"
+      : "INSTALLED CLIENTS · your account";
+  $("#modeHelp").textContent =
+    (mode === "fixture"
+      ? "Simulated responses. No installation, sign-in or live AI requests."
+      : "Uses your installed official client and eligible provider account. Choose a provider below for setup.") +
+    " Changing mode restarts the conversation.";
+  $("#scenario").disabled = mode !== "fixture";
+}
 async function development() {
   const d = await request("/api/development");
+  appliedDev = d;
+  mode = d.mode;
   $("#mode").value = d.mode;
   $("#scenario").value = d.scenario;
   $("#context").value = d.context;
   $("#guidance").value = d.guidance;
-  $("#modeBadge").textContent =
-    d.mode === "fixture"
-      ? "OFFLINE FIXTURE · no real AI"
-      : "INSTALLED CLIENTS · your account";
+  showMode();
 }
 async function updateDev(reset = false) {
+  if (devPending) return;
+  devPending = true;
+  const previousMode = mode;
+  const contextValue =
+    reset && appliedDev ? appliedDev.context : $("#context").value;
+  const guidanceValue =
+    reset && appliedDev ? appliedDev.guidance : $("#guidance").value;
+  const unsavedContext = $("#context").value;
+  const unsavedGuidance = $("#guidance").value;
+  for (const id of ["mode", "scenario", "apply", "reset"])
+    $("#" + id).disabled = true;
   try {
+    await draftUpdates;
     await request("/api/development", {
       method: "PUT",
       body: JSON.stringify({
         mode: $("#mode").value,
         scenario: $("#scenario").value,
-        context: $("#context").value,
-        guidance: $("#guidance").value,
+        context: contextValue,
+        guidance: guidanceValue,
         reset,
       }),
     });
     $("#devStatus").textContent = reset
-      ? "Session reset."
-      : "Developer settings applied.";
+      ? "Session restarted. Open AI-front to continue."
+      : "Context and guidance saved for the next message.";
     last = "";
     if (reset) {
+      commandVersion++;
+      actionPending = "";
+      setupPending = false;
       draft = "";
       setupPath = "";
+      lastScreen = "";
+      lastCandidate = "";
     }
     await development();
+    if (reset) {
+      $("#context").value = unsavedContext;
+      $("#guidance").value = unsavedGuidance;
+    }
+    if (
+      reset &&
+      (unsavedContext !== contextValue || unsavedGuidance !== guidanceValue)
+    )
+      $("#devStatus").textContent +=
+        " Your context edits are still unsaved; use Apply context when ready.";
     await refresh();
   } catch (e) {
+    mode = previousMode;
+    $("#mode").value = mode;
+    showMode();
     $("#devStatus").textContent = e.message;
+  } finally {
+    devPending = false;
+    for (const id of ["mode", "apply", "reset"]) $("#" + id).disabled = false;
+    $("#scenario").disabled = mode !== "fixture";
   }
 }
+for (const id of ["context", "guidance"])
+  $("#" + id).oninput = () => {
+    $("#devStatus").textContent =
+      "Unsaved context changes. Apply context to use them with the next message.";
+  };
 $("#apply").onclick = () => updateDev(false);
 $("#reset").onclick = () => updateDev(true);
 $("#mode").onchange = () => updateDev(true);
@@ -244,9 +505,6 @@ document.addEventListener("visibilitychange", () => {
 });
 development()
   .catch(() =>
-    connectionError(
-      "Cannot reach the local test harness. Reconnecting…",
-      "poll",
-    ),
+    connectionError("Cannot reach the local test app. Reconnecting…", "poll"),
   )
   .finally(refresh);

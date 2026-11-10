@@ -6,7 +6,7 @@
 | --- | --- | --- |
 | Host launcher | One Open AI-front action | Validate saved setup; usable → Chat, absent/invalid → Providers |
 | Providers | Supported provider buttons with name and icon | Choose → Setup; Back returns to Settings when connected, otherwise launcher |
-| Setup | Provider name, clear instructions, relevant links, required nonsecret configuration, Back, confirm | Back → Providers; successful confirmation → Chat |
+| Setup | Provider name, inline install/sign-in steps, supplemental official links, required nonsecret configuration, Back, confirm | Back → Providers; successful confirmation → Chat |
 | Chat | Conversation, composer, Send/Stop, Settings, waiting feedback; optional attachments | Settings → Settings; dismiss → launcher |
 | Settings | Change provider, Back | Change provider → Providers; Back → Chat |
 
@@ -27,9 +27,20 @@ The same Providers screen handles both first use and invalid saved setup. Invali
 
 Back cancels pending setup navigation. Choosing a candidate is not a provider switch. Only confirmation commits a new setup; a changed provider/configuration cancels the previous request and starts a new conversation. The reference app saves only provider identity and executable path.
 
+## Complete setup
+
+- Explain account eligibility and give concise numbered steps for the host platform. Show terminal commands with a copy action when appropriate; official links supplement the instructions. Copying a command must not execute it.
+- For a local-client adapter, prefill a discovered installation or a clearly labeled expected location. Preserve saved and manually entered paths. A suggested path is not a detected installation, and finding a file is not proof of login or compatibility.
+- Explain how to find a custom installation. Offer explicit rediscovery after installation without restarting AI-front; only that action may replace a stale saved path with a newly discovered location.
+- Show progress while checking setup, prevent duplicate checks and keep Back usable. Explain failures with a next action: correct the path, install a compatible client or sign in. Preserve entered configuration so it can be corrected.
+- Missing or invalid saved setup returns to provider selection with an explanation. A changed or invalidated saved provider must not carry the previous provider's conversation into a new session.
+
+Executable paths and terminal commands are requirements of the current CLI adapters, not every future provider. Frontends should render the setup information supplied by the adapter rather than embed their own provider instructions.
+
 ## Chat behavior
 
 - Focus the composer when chat opens. Enter sends; Shift+Enter inserts a newline where supported. Preserve drafts during navigation.
+- Do not send blank messages, double-submit an active send or interpret an input-method composition key as Send. Rejected input stays editable; a failed local submission must not discard the draft.
 - Accept one active turn per conversation. Show waiting or streaming feedback and offer Stop while active. Send may become Stop, or be disabled while a separate Stop action is shown. Do not invent percentages or an ETA.
 - Keep user and assistant messages distinguishable and scrollable. Appending output should not pull a reader away from older messages. Return focus without interrupting typing.
 - Render provider content as text or safely rendered formatting, never executable markup.
@@ -43,3 +54,5 @@ Opening, checking setup and editing context must not generate a reply. Reopening
 ## Test app only
 
 Development controls sit outside the AI-front surface and are visibly labeled. They may edit sample context, switch between fixtures and installed clients, simulate errors/delays/setup invalidation, inspect the last synthetic request and reset test state. Fixture mode must remain visibly identified on every screen; it must never imply a real account or provider response.
+
+Fixture setup requires no installation or login. Changing test mode takes effect immediately and explains the session reset. Applying edited context is a separate action; changing mode must not silently apply unfinished context edits. Keep development controls secondary to the frontend being tested.

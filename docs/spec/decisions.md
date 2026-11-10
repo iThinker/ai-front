@@ -8,6 +8,7 @@ These decisions are provisional until the reference app and another frontend val
 | Presentation | MVVM with a pure core and a thin view; test flow without rendering | Native MVP implementations may preserve the same semantic contract |
 | Reference stack | .NET 8 core/bridge plus a local browser test app; reuse available tooling and adapters | This does not mandate .NET, HTTP or a web server for production |
 | Setup flow | Missing/invalid saved setup opens the provider grid; selection opens instructions; confirmation enters chat | No silent fallback or automatic inference to validate an account |
+| Setup guidance | Adapter-owned inline steps and platform-aware client discovery; preserve explicit/saved choices | Links are supplemental; suggested paths and found files do not prove usable setup |
 | Context | Automatic bounded capture on open and before attempts | No JSON review; the editor is test-app-only |
 | Retries | Explicit user retry, fresh context, new attempt, same visible user turn | Automatic retry risks duplicate usage and stale context |
 | Conversation | In-memory history and drafts; successful turns only in model history | Persistent history requires a later privacy/storage decision |

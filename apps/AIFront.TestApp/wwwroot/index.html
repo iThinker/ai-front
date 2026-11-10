@@ -8,46 +8,61 @@
   </head>
   <body>
     <header>
-      <div><strong>AI-front</strong><span> frontend test harness</span></div>
+      <div><strong>AI-front</strong><span> frontend test app</span></div>
       <span id="modeBadge" class="badge"></span>
     </header>
     <main>
       <section class="device" aria-label="AI-front">
         <div id="connectionStatus" role="alert" hidden></div>
-        <div id="app" aria-live="polite"></div>
+        <section class="mode-panel" aria-label="Test mode">
+          <label for="mode">Try the flow or use your account</label>
+          <select id="mode" data-testid="mode">
+            <option value="fixture">Offline demo</option>
+            <option value="installed">Installed clients</option>
+          </select>
+          <p id="modeHelp" class="muted"></p>
+        </section>
+        <div id="app"></div>
       </section>
       <aside>
-        <h2>Developer tools</h2>
-        <p>Test harness controls, outside the frontend.</p>
-        <label
-          >Mode<select id="mode" data-testid="mode">
-            <option value="fixture">Offline fixtures</option>
-            <option value="installed">Installed clients</option>
-          </select></label
-        ><label
-          >Fixture scenario<select id="scenario" data-testid="scenario">
-            <option value="success">Success</option>
-            <option value="error">Error then retry</option>
-            <option value="slow">Slow response</option>
-            <option value="invalidsetup">Invalid setup</option>
-          </select></label
-        ><label
-          >Host context JSON<textarea
-            id="context"
-            rows="6"
-            spellcheck="false"
-            data-testid="context"
-          ></textarea></label
-        ><label
-          >Developer guidance<textarea
-            id="guidance"
-            rows="3"
-            data-testid="guidance"
-          ></textarea></label
-        ><button id="apply" data-testid="apply-context">Apply context</button
-        ><button id="reset" class="secondary" data-testid="reset">
-          Reset session
-        </button>
+        <details id="developerTools">
+          <summary>Developer tools</summary>
+          <p>
+            Test-only controls. Context is captured automatically; no context
+            editing is needed to chat.
+          </p>
+          <label
+            >Fixture scenario<select id="scenario" data-testid="scenario">
+              <option value="success">Success</option>
+              <option value="error">Error then retry</option>
+              <option value="slow">Slow response</option>
+              <option value="invalidsetup">Invalid setup</option>
+            </select></label
+          >
+          <label
+            >Host context JSON<textarea
+              id="context"
+              rows="6"
+              spellcheck="false"
+              data-testid="context"
+            ></textarea>
+          </label>
+          <label
+            >Developer guidance<textarea
+              id="guidance"
+              rows="3"
+              data-testid="guidance"
+            ></textarea>
+          </label>
+          <button id="apply" data-testid="apply-context">Apply context</button>
+          <button id="reset" class="secondary" data-testid="reset">
+            Reset session
+          </button>
+          <p class="muted">
+            Apply saves context and guidance. Mode and scenario changes take
+            effect immediately and restart the flow.
+          </p>
+        </details>
         <p id="devStatus" role="status"></p>
       </aside>
     </main>

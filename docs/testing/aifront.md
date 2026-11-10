@@ -1,6 +1,6 @@
 # AI-front sample verification
 
-Recorded 2026-11-09 on macOS: app/bridge builds and focused core checks pass; two headless browser scenarios pass, including context-edit draft preservation and reset. Desktop provider/setup/chat and narrow chat screenshots were reviewed. One explicitly authorized Codex request through the new app returned the synthetic application and status correctly; other providers were not called. This is reference-app evidence, not production or cross-platform qualification.
+Recorded 2026-11-09 on macOS: app/bridge builds and focused core checks pass. Seven headless Chromium scenarios pass, including first-use setup, recovery, navigation, keyboard and responsive checks. Desktop and narrow screenshots were reviewed. The latest authorized live check automatically found the owner's existing Codex installation, verified ChatGPT sign-in and sent one request that returned the synthetic application and status correctly. The offline suite makes no live requests. This is reference-app evidence, not production or cross-platform qualification.
 
 The sample app is a local harness for the shared presenter. Its default mode uses offline fixtures: it does not log in, launch provider executables, or make inference requests. Installed-client mode is a separate, explicit selection and does not by itself establish provider eligibility or distribution approval.
 
@@ -13,14 +13,33 @@ python3 -m venv .local/aifront-qa-venv
 .local/aifront-qa-venv/bin/python tests/AIFront.App.Tests/run.py
 ```
 
-The runner starts and stops its own server on an available loopback port, uses a temporary settings path, and launches headless Chromium. The checks cover provider setup, reopen, keyboard input, retry, cancellation, context refresh, provider switching, and loopback request restrictions. Developer context controls are outside AI-front; no JSON review or approval is required to send. A headless pass alone is not visual or real-account acceptance.
+The runner starts and stops its own server on an available loopback port, uses temporary settings, and launches headless Chromium. It covers:
 
-For manual inspection, launch the app with `dotnet run --project apps/AIFront.TestApp -- --urls http://127.0.0.1:5187` and open that address. The developer panel changes fixture scenarios and the next captured context. Use the offline mode unless the owner explicitly chooses an installed client. Other providers' live requests and any purchases require explicit owner action.
+- All four providers’ inline install/sign-in instructions, selected-executable command mapping and exact command copying (including spaces/apostrophes), platform-specific path guidance, found versus suggested locations, manual correction and rediscovery.
+- Offline versus installed mode, collapsed developer controls, missing-client errors, canceled setup checks, mock sign-in recovery, saved setup reuse and a deleted executable.
+- Composer focus, Enter/Shift+Enter, synthetic IME composition across polling, draft/history preservation during navigation, oversized-message rejection and local connection recovery.
+- Waiting/Stop, explicit retry with fresh context, retained errors, provider switching, reset and loopback request restrictions.
+- Desktop screenshots and 320-pixel setup/390-pixel chat layouts without horizontal page scrolling.
 
-The separate live check sends one synthetic request through the installed Codex CLI using the existing ChatGPT login. It is excluded from the offline runner and requires an owner-authorized live test. Supply the absolute executable path explicitly, or set `AIFRONT_CODEX_PATH`:
+The installed-setup scenario uses a local mock executable that handles readiness commands only; it never launches a real provider or sends inference. Its POSIX shell fixture is skipped on Windows. Developer context controls are outside AI-front; no JSON review or approval is required to send. A headless pass alone is not native input, installation or real-account acceptance.
+
+To refresh screenshots, set `AIFRONT_SCREENSHOTS=.local/test-results/aifront` when running the suite. The output includes each provider’s initial setup and expanded instructions at desktop and narrow widths, plus provider selection, offline setup and chat.
+
+For manual inspection, run `./scripts/run-aifront.sh` and open http://127.0.0.1:5187/. Start in Offline demo; the mode selector is always visible and mode changes restart the flow. Expand Developer tools only to change fixture scenarios or the next captured context.
+
+Before accepting a native platform, check the cases browser automation cannot establish:
+
+- On a fresh supported OS, follow the displayed install/sign-in steps in the actual terminal, reopen the app, and verify automatic discovery. Confirm manual path recovery after moving the executable or installing outside PATH. Installation and sign-in stay owner actions.
+- Use a real Japanese/Chinese/Korean IME, keyboard-only navigation and a screen reader. Composition must survive polling; Enter must select a composition candidate before it sends a message.
+- Check browser zoom, native clipboard permissions and a narrow window. Wrapped command display must copy the exact command, and every setup/chat action must remain reachable.
+- With the intended account, verify provider eligibility, quota/auth failures and recovery through its own client. Only Codex with the owner's existing ChatGPT login is authorized for focused live checks; other providers' inference and purchases require explicit owner action.
+
+The automated suite establishes macOS browser behavior and local mock readiness. Windows/Linux native installation, actual sign-in, accessibility and provider cancellation remain separate acceptance evidence.
+
+The separate live check sends one synthetic request through the installed Codex CLI using the existing ChatGPT login. It is excluded from the offline runner and requires an owner-authorized live test. Use automatic discovery to verify the complete installed-client journey, or supply the absolute executable path with `--codex-path`/`AIFRONT_CODEX_PATH`:
 
 ```sh
-.local/aifront-qa-venv/bin/python tests/AIFront.App.Tests/live_codex.py --run-one-live-codex --codex-path /absolute/path/to/codex
+.local/aifront-qa-venv/bin/python tests/AIFront.App.Tests/live_codex.py --run-one-live-codex --auto-discover
 ```
 
-The sanitized result is written to `.local/test-results/aifront-live.json`.
+The sanitized result is written to `.local/test-results/aifront-live.json`, including discovery source, readiness and the single-request count. A successful run also captures `.local/test-results/aifront/live-codex-chat.png`.

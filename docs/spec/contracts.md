@@ -6,11 +6,14 @@ These are semantic contracts, independent of language or rendering framework. Th
 
 A provider descriptor has a stable ID, display name, icon identity, setup instructions, labeled setup links and capabilities. Icons need accessible names through the provider button; they must not be loaded from remote tracking URLs during normal rendering. Only implemented integrations appear as supported choices.
 
+An optional structured setup guide supplies the host platform, ordered steps with titles/text and optional copyable commands, plus guidance for locating an existing client. A step may supply executable arguments so the view can compose a correctly shell-quoted command using the selected absolute path, including installations outside PATH. Provider-specific facts belong to the adapter's metadata; views render them consistently. Installation commands must be grounded in official instructions and are never executed by rendering or copying them.
+
 Configuration contains provider identity and provider-specific **nonsecret** setup values. The current CLI bridge uses an absolute executable path. No password or API-key field belongs in this setup flow.
 
 The provider service exposes:
 
 - **Check configuration:** return Ready, NeedsSetup, Unavailable or UnknownAuth without inference. UnknownAuth means the client can be tried but account status is not established. Checks must be cancellable and return safe diagnostic information.
+- **Resolve a local client, when applicable:** return a path with its source and status: Unavailable, Expected, Found, Saved or Explicit. Discovery checks bounded known locations without executing candidates or scanning unrelated files. Normal resolution preserves saved/explicit choices; an explicit rediscovery action can request a fresh suggestion.
 - **Create session:** bind a session to that confirmed provider/configuration. Creating it must not send a prompt or silently select another account/provider.
 
 Provider instructions may link to official installation, login and account facilities. Returning from an external link does not itself validate setup; confirmation checks it again.
@@ -34,5 +37,7 @@ The setup store loads and atomically saves provider configuration. Saves contain
 ## ViewModel commands
 
 Open, select provider, confirm setup, show settings, show providers, Back, edit draft, Send, Stop, Retry and Close are the required interactions. State supplies the current screen, catalog/candidate/active provider, readiness, messages, draft, waiting status, safe failure/retry state and attachment capability. A frontend must use this state rather than reimplement independent navigation or request logic.
+
+Setup state also exposes whether a check is running and, for local clients, the candidate path's source/status. This supports progress, explicit rediscovery and corrective feedback without guessing readiness in the view.
 
 Future host preferences, native authentication and richer content extend these contracts through capabilities. They must not make development controls or the sample HTTP server production dependencies.

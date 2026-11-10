@@ -48,7 +48,8 @@ class SampleAppTests(unittest.TestCase):
             cls.port = sock.getsockname()[1]
         cls.url = f"http://127.0.0.1:{cls.port}"
         cls.log = open(Path(cls.tmp.name) / "server.log", "w+")
-        env = {**os.environ, "TMPDIR": "/tmp", "AIFRONT_SETTINGS_PATH": str(Path(cls.tmp.name) / "settings.json")}
+        cls.settings_path = Path(cls.tmp.name) / "settings.json"
+        env = {**os.environ, "TMPDIR": "/tmp", "AIFRONT_SETTINGS_PATH": str(cls.settings_path)}
         cls.process = subprocess.Popen([find_dotnet(), "run", "--project", "apps/AIFront.TestApp", "--", "--urls", cls.url], cwd=ROOT, env=env, stdout=cls.log, stderr=subprocess.STDOUT)
         deadline = time.monotonic() + 60
         while time.monotonic() < deadline:
@@ -80,10 +81,22 @@ class SampleAppTests(unittest.TestCase):
         cls.log.close()
         cls.tmp.cleanup()
 
+    def configure(self, **changes):
+        settings = json.loads(request(self.url + "/api/development")[1])
+        settings.update(changes)
+        status, body = request(self.url + "/api/development", "PUT", settings,
+                               {"Origin": self.url, "X-AIFront-Test": "1"})
+        self.assertEqual(status, 200, body)
+
     def setUp(self):
+        self.settings_path.unlink(missing_ok=True)
+        self.configure(mode="fixture", scenario="success", reset=True,
+                       context='{"application":"AI-front test app","status":"ready"}', guidance="")
         self.context = self.browser.new_context()
         self.page = self.context.new_page()
         self.page.goto(self.url)
+        expect(self.page.locator("#modeBadge")).to_contain_text("OFFLINE DEMO")
+        self.page.locator("#developerTools > summary").click()
 
     def tearDown(self):
         self.context.close()
@@ -92,13 +105,36 @@ class SampleAppTests(unittest.TestCase):
         directory = os.environ.get("AIFRONT_SCREENSHOTS")
         if directory:
             Path(directory).mkdir(parents=True, exist_ok=True)
-            self.page.screenshot(path=str(Path(directory) / (name + ".png")), full_page=True)
+            tools = self.page.locator("#developerTools")
+            was_open = tools.evaluate("element => element.open")
+            tools.evaluate("element => element.open = false")
+            try:
+                self.page.screenshot(path=str(Path(directory) / (name + ".png")), full_page=True)
+            finally:
+                tools.evaluate("(element, opened) => element.open = opened", was_open)
+
+    def enter_chat(self, provider="codex"):
+        get = self.page.get_by_test_id
+        get("open").click()
+        get("provider-" + provider).click()
+        get("use-provider").click()
+        expect(get("draft")).to_be_focused()
+
+    def assert_fits_viewport(self):
+        self.assertTrue(self.page.evaluate(
+            "document.documentElement.scrollWidth <= window.innerWidth"),
+            "The page must not require horizontal scrolling")
+        for element in self.page.locator("#app button, #app input, #app textarea, #app select").all():
+            if element.is_visible():
+                box = element.bounding_box()
+                self.assertGreaterEqual(box["x"], 0)
+                self.assertLessEqual(box["x"] + box["width"], self.page.viewport_size["width"] + 1)
 
     def test_player_flow(self):
         page = self.page
         get = page.get_by_test_id
         expect(get("mode")).to_have_value("fixture")
-        expect(page.locator("#modeBadge")).to_contain_text("OFFLINE FIXTURE")
+        expect(page.locator("#modeBadge")).to_contain_text("OFFLINE DEMO")
         get("reset").click()
         expect(get("open")).to_be_visible()
         get("open").click()
@@ -108,12 +144,12 @@ class SampleAppTests(unittest.TestCase):
             expect(button).to_be_visible()
             self.assertTrue(button.locator(".icon").inner_text())
         get("provider-codex").click()
-        expect(page.get_by_role("heading", name="Set up Codex")).to_be_visible()
+        expect(page.get_by_role("heading", name="Try Codex")).to_be_visible()
         self.capture("setup")
         page.get_by_role("button", name="Back", exact=True).click()
         expect(get("provider-codex")).to_be_visible()
         get("provider-codex").click()
-        get("path").fill("/nonexistent/aifront-fixture-must-not-launch")
+        expect(get("path")).to_have_count(0)
         get("use-provider").click()
         expect(get("draft")).to_be_focused()
         self.assertEqual(page.locator('input[type="file"], input[type="password"]').count(), 0)
@@ -122,7 +158,7 @@ class SampleAppTests(unittest.TestCase):
         get("settings").click()
         get("change-provider").click()
         get("provider-codex").click()
-        expect(get("path")).to_have_value("/nonexistent/aifront-fixture-must-not-launch")
+        expect(page.get_by_role("heading", name="Try Codex")).to_be_visible()
         page.get_by_role("button", name="Back", exact=True).click()
         page.get_by_role("button", name="Back", exact=True).click()
         page.get_by_role("button", name="Back to chat").click()
@@ -155,6 +191,7 @@ class SampleAppTests(unittest.TestCase):
         expect(get("conversation")).to_contain_text("Fixture response")
         self.capture("chat")
         page.set_viewport_size({"width": 390, "height": 844})
+        self.assert_fits_viewport()
         self.capture("chat-narrow")
         page.set_viewport_size({"width": 1280, "height": 720})
 
@@ -165,9 +202,19 @@ class SampleAppTests(unittest.TestCase):
         get("draft").fill("retry me")
         get("send").click()
         expect(get("retry")).to_be_visible()
+        failure = json.loads(request(self.url + "/api/state")[1])["error"]
+        get("draft").fill("draft after failure")
+        get("settings").click()
+        page.get_by_role("button", name="Back to chat", exact=True).click()
+        expect(page.get_by_role("alert").filter(has_text=failure)).to_be_visible()
+        expect(get("draft")).to_have_value("draft after failure")
+        get("context").fill('{"location":"Retry context"}')
+        get("apply-context").click()
         get("retry").click()
         expect(get("conversation")).to_contain_text("Fixture response")
+        self.assertIn("Retry context", json.loads(request(self.url + "/api/development")[1])["lastFixtureRequest"]["context"]["json"])
         self.assertEqual(get("conversation").get_by_text("retry me", exact=False).count(), 1)
+        expect(get("draft")).to_have_value("draft after failure")
 
         get("scenario").select_option("slow")
         get("open").click()
@@ -175,7 +222,7 @@ class SampleAppTests(unittest.TestCase):
         get("use-provider").click()
         get("context").fill('{"location":"Forest"}')
         get("apply-context").click()
-        expect(page.locator("#devStatus")).to_have_text("Developer settings applied.")
+        expect(page.locator("#devStatus")).to_contain_text("saved for the next message")
         get("draft").fill("first snapshot")
         get("send").click()
         expect(get("waiting")).to_be_visible()
@@ -211,9 +258,233 @@ class SampleAppTests(unittest.TestCase):
         get("open").click()
         expect(get("provider-copilot")).to_be_visible()
         get("provider-copilot").click()
-        expect(get("path")).to_be_visible()
         get("use-provider").click()
         expect(page.get_by_role("alert")).to_be_visible()
+
+    def test_real_setup_guidance_and_manual_path_recovery(self):
+        page = self.page
+        get = page.get_by_test_id
+        page.locator("#developerTools > summary").click()
+        self.context.grant_permissions(["clipboard-read", "clipboard-write"])
+        expect(get("context")).to_be_hidden()
+        get("mode").select_option("installed")
+        expect(page.locator("#modeBadge")).to_contain_text("INSTALLED CLIENTS")
+        expect(get("scenario")).to_be_disabled()
+        get("open").click()
+        platform = "Windows PowerShell" if os.name == "nt" else "macOS Terminal" if os.uname().sysname == "Darwin" else "Linux terminal"
+        login_arguments = {"codex": ["login"], "antigravity": [],
+                           "copilot": ["login", "--web-flow"], "claude": ["auth", "login"]}
+        for provider, arguments in login_arguments.items():
+            with self.subTest(provider=provider):
+                get("provider-" + provider).click()
+                self.capture("setup-" + provider)
+                page.set_viewport_size({"width": 320, "height": 740})
+                self.assert_fits_viewport()
+                self.capture("setup-" + provider + "-narrow")
+                page.set_viewport_size({"width": 1280, "height": 720})
+                guide = get("installation-guide")
+                if not guide.evaluate("element => element.open"):
+                    guide.locator("summary").first.click()
+                expect(get("setup-steps")).to_be_visible()
+                expect(get("setup-steps").locator("li")).to_have_count(3)
+                install = get("setup-steps").locator("code").first.inner_text()
+                get("setup-steps").get_by_role("button", name="Copy command").first.click()
+                expect(page.locator("#copyStatus")).to_contain_text("Command copied")
+                self.assertEqual(page.evaluate("navigator.clipboard.readText()"), install)
+                expect(page.locator("#app")).to_contain_text(platform)
+                expect(get("path")).not_to_have_value("")
+                detected_path = get("path").input_value()
+                current = json.loads(request(self.url + "/api/state")[1])
+                status = current["candidatePathStatus"]
+                self.assertEqual(current["candidate"]["setup"]["steps"][1]["executableArguments"], arguments)
+                def quote(value):
+                    return "'" + value.replace("'", "''" if os.name == "nt" else "'\\''") + "'"
+                expected_login = ("& " if os.name == "nt" else "") + " ".join(quote(value) for value in [detected_path, *arguments])
+                expect(get("setup-steps").locator("code").nth(1)).to_have_text(expected_login)
+                self.assertIn(status, ("Found", "Expected"))
+                expect(get("path-status")).to_contain_text("Found" if status == "Found" else "not found yet")
+                if status == "Found":
+                    self.assertTrue(os.access(get("path").input_value(), os.X_OK))
+                page.locator("details.locate > summary").click()
+                expect(page.locator("details.locate code")).to_contain_text("Get-Command" if os.name == "nt" else "command -v")
+                page.locator("details.official-links > summary").click()
+                links = page.locator("details.official-links a")
+                self.assertGreaterEqual(links.count(), 2)
+                for link in links.all():
+                    self.assertTrue(link.get_attribute("href").startswith("https://"))
+                self.capture("setup-" + provider + "-instructions")
+                page.set_viewport_size({"width": 320, "height": 740})
+                self.assert_fits_viewport()
+                self.capture("setup-" + provider + "-instructions-narrow")
+                page.set_viewport_size({"width": 1280, "height": 720})
+                if provider == "codex":
+                    quoted_path = "C:\\Users\\Owner's AI client\\codex.exe" if os.name == "nt" else "/tmp/Owner's AI client"
+                    expected_copy = "& 'C:\\Users\\Owner''s AI client\\codex.exe' 'login'" if os.name == "nt" else "'/tmp/Owner'\\''s AI client' 'login'"
+                    get("path").fill(quoted_path)
+                    expect(get("setup-steps").locator("code").nth(1)).to_have_text(expected_copy)
+                    get("setup-steps").get_by_role("button", name="Copy command").nth(1).click()
+                    self.assertEqual(page.evaluate("navigator.clipboard.readText()"), expected_copy)
+                get("path").fill("/missing/AI front client")
+                get("use-provider").click()
+                expect(page.get_by_role("alert").filter(has_text="No executable")).to_be_visible()
+                expect(get("path")).to_have_value("/missing/AI front client")
+                page.get_by_role("button", name="Back", exact=True).click()
+                get("provider-" + provider).click()
+                expect(get("path")).to_have_value("/missing/AI front client")
+                get("find-installation").click()
+                expect(get("path")).to_have_value(detected_path)
+                expect(get("path-status")).to_contain_text("Found" if status == "Found" else "not found yet")
+                page.get_by_role("button", name="Back", exact=True).click()
+        self.assertIsNone(json.loads(request(self.url + "/api/development")[1])["lastFixtureRequest"])
+        get("mode").select_option("fixture")
+        expect(get("open")).to_be_visible()
+        expect(page.locator("#modeBadge")).to_contain_text("OFFLINE DEMO")
+        expect(get("scenario")).to_be_enabled()
+        get("open").click()
+        get("provider-codex").click()
+        expect(get("path")).to_have_count(0)
+        expect(page.locator("#app")).to_contain_text("skip installation and sign-in")
+        get("use-provider").click()
+        expect(get("draft")).to_be_visible()
+
+    @unittest.skipIf(os.name == "nt", "The offline CLI fixture uses a POSIX shell")
+    def test_saved_installed_setup_auth_recovery_and_invalidation(self):
+        page = self.page
+        get = page.get_by_test_id
+        client = Path(self.tmp.name) / "offline client"
+        preflight = "#!/bin/sh\nif [ \"$1\" = --version ]; then echo 'codex-cli 0.167.0'; exit; fi\nif [ \"$1 $2\" = 'exec --help' ]; then echo '--json --ephemeral --ignore-user-config --skip-git-repo-check --sandbox --disable'; exit; fi\n"
+        def write_client(logged_in, delay=False):
+            login = "echo 'Logged in using ChatGPT' >&2; exit 0" if logged_in else "echo 'Not logged in' >&2; exit 1"
+            client.write_text(preflight.replace("echo 'codex-cli", "sleep 2; echo 'codex-cli") if delay else preflight)
+            with client.open("a") as script:
+                script.write("if [ \"$1 $2\" = 'login status' ]; then " + login + "; fi\nexit 99\n")
+            client.chmod(0o700)
+        write_client(False, delay=True)
+        get("mode").select_option("installed")
+        get("open").click()
+        get("provider-codex").click()
+        get("path").fill(str(client))
+        with page.expect_response(lambda response: response.url.endswith("/api/command") and response.request.post_data_json.get("type") == "confirm"):
+            get("use-provider").click()
+            expect(get("use-provider")).to_be_disabled()
+            page.get_by_role("button", name="Back", exact=True).click()
+        expect(get("provider-codex")).to_be_visible()
+        write_client(False)
+        get("provider-codex").click()
+        expect(get("path")).to_have_value(str(client))
+        get("path").press("Enter")
+        expect(page.get_by_role("alert").filter(has_text="codex login")).to_be_visible()
+        expect(get("path")).to_have_value(str(client))
+        write_client(True)
+        get("use-provider").click()
+        expect(get("draft")).to_be_focused()
+        self.assertEqual(get("conversation").locator(".message").count(), 0)
+        saved = json.loads(self.settings_path.read_text())
+        self.assertEqual(saved, {"ProviderId": "codex", "Path": str(client)})
+        page.get_by_role("button", name="Close", exact=True).click()
+        get("open").click()
+        expect(get("draft")).to_be_visible()
+        get("settings").click()
+        get("change-provider").click()
+        get("provider-codex").click()
+        expect(get("path")).to_have_value(str(client))
+        expect(get("path-status")).to_contain_text("Saved")
+        page.get_by_role("button", name="Back", exact=True).click()
+        page.get_by_role("button", name="Back", exact=True).click()
+        page.get_by_role("button", name="Back to chat", exact=True).click()
+        page.get_by_role("button", name="Close", exact=True).click()
+        client.unlink()
+        get("open").click()
+        expect(get("provider-codex")).to_be_visible()
+        expect(page.get_by_role("alert")).to_contain_text("No executable")
+        get("provider-codex").click()
+        expect(get("path")).to_have_value(str(client))
+        expect(get("path-status")).to_contain_text("Saved")
+        get("use-provider").click()
+        expect(page.get_by_role("alert")).to_contain_text("No executable")
+
+    def test_rejected_message_keeps_draft(self):
+        get = self.page.get_by_test_id
+        self.enter_chat()
+        text = "a" * 16385
+        get("draft").fill(text)
+        get("send").click()
+        expect(self.page.locator("#connectionStatus")).to_contain_text("draft is kept")
+        expect(get("draft")).to_have_value(text)
+        self.assertEqual(get("conversation").locator(".user").count(), 0)
+        self.assertIsNone(json.loads(request(self.url + "/api/development")[1])["lastFixtureRequest"])
+        get("draft").fill("shortened message")
+        get("send").click()
+        expect(get("conversation")).to_contain_text("Fixture response")
+
+    def test_composition_focus_and_navigation(self):
+        page = self.page
+        get = page.get_by_test_id
+        self.enter_chat()
+        expect(get("send")).to_be_disabled()
+        get("draft").fill("   ")
+        expect(get("send")).to_be_disabled()
+        page.evaluate("""() => {
+            window.composingInput = document.querySelector('#draft');
+            composingInput.dispatchEvent(new CompositionEvent('compositionstart', {bubbles: true}));
+            composingInput.value = '日本語';
+            composingInput.dispatchEvent(new InputEvent('input', {bubbles: true, data: '日本語', isComposing: true}));
+        }""")
+        page.wait_for_timeout(900)
+        self.assertTrue(page.evaluate("composingInput.isConnected"), "Polling must not replace an active IME input")
+        expect(get("draft")).to_be_focused()
+        page.evaluate("""() => {
+            composingInput.dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', keyCode: 229, bubbles: true}));
+        }""")
+        self.assertIsNone(json.loads(request(self.url + "/api/development")[1])["lastFixtureRequest"])
+        page.evaluate("""() => {
+            composingInput.dispatchEvent(new CompositionEvent('compositionend', {bubbles: true, data: '日本語'}));
+        }""")
+        get("draft").press("Enter")
+        expect(get("conversation")).to_contain_text("Fixture response")
+        self.assertEqual(get("conversation").locator(".user").count(), 1)
+        get("draft").fill("keep this draft")
+        get("settings").click()
+        get("change-provider").click()
+        get("provider-claude").click()
+        page.get_by_role("button", name="Back", exact=True).click()
+        page.get_by_role("button", name="Back", exact=True).click()
+        page.get_by_role("button", name="Back to chat", exact=True).click()
+        expect(get("draft")).to_have_value("keep this draft")
+        expect(get("draft")).to_be_focused()
+        expect(get("conversation")).to_contain_text("日本語")
+        get("settings").click()
+        page.get_by_role("button", name="Back to chat", exact=True).click()
+        expect(get("draft")).to_have_value("keep this draft")
+        page.get_by_role("button", name="Close", exact=True).click()
+        get("open").click()
+        expect(get("draft")).to_have_value("keep this draft")
+        self.assertEqual(get("conversation").locator(".user").count(), 1)
+
+    def test_local_connection_recovery_preserves_draft(self):
+        page = self.page
+        get = page.get_by_test_id
+        self.enter_chat()
+        failed = False
+
+        def fail_first_send(route):
+            nonlocal failed
+            if route.request.post_data_json.get("type") == "send" and not failed:
+                failed = True
+                route.abort("failed")
+            else:
+                route.continue_()
+
+        page.route("**/api/command", fail_first_send)
+        get("draft").fill("keep on connection failure")
+        get("send").click()
+        expect(page.locator("#connectionStatus")).to_contain_text("Try the action again")
+        expect(get("draft")).to_have_value("keep on connection failure")
+        self.assertIsNone(json.loads(request(self.url + "/api/development")[1])["lastFixtureRequest"])
+        get("send").click()
+        expect(get("conversation")).to_contain_text("Fixture response")
+        expect(page.locator("#connectionStatus")).to_be_hidden()
+        self.assertEqual(get("conversation").locator(".user").count(), 1)
 
     def test_http_boundary(self):
         valid = {"Origin": self.url, "X-AIFront-Test": "1"}

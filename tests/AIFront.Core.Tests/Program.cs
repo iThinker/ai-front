@@ -79,7 +79,9 @@ service.CheckPending.SetResult(SetupReadiness.Ready);
 await confirm;
 Check(store.Value?.Path == "path", "stale confirmation saved");
 vm.Close();
-Console.WriteLine("AIFront core offline checks passed.");
+await SetupChecks.RunAsync();
+await CliSetupChecks.RunAsync();
+Console.WriteLine("AIFront core and CLI setup offline checks passed.");
 
 sealed class Store : ISettingsStore
 {

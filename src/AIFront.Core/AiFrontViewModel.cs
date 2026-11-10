@@ -13,7 +13,9 @@ public sealed class AiFrontViewModel
     readonly object gate = new();
     readonly List<ChatMessage> messages = new();
     readonly List<ChatTurn> history = new();
-    ProviderConfig? config;
+    ProviderConfig? config, savedConfig;
+    ProviderPath candidatePath = new("", ExecutablePathStatus.Unavailable, "No installation found");
+    bool checkingSetup;
     ProviderDescriptor? candidate;
     IChatSession? session;
     CancellationTokenSource? attempt, lifetime;
@@ -26,7 +28,17 @@ public sealed class AiFrontViewModel
     public event Action<AiFrontState>? Changed;
     public AiFrontViewModel(IReadOnlyList<ProviderDescriptor> providers, ISettingsStore settings, IContextSource context, IProviderService service)
     {
-        this.providers = Array.AsReadOnly(providers.Select(p => p with { Links = Array.AsReadOnly(p.Links.ToArray()) }).ToArray());
+        this.providers = Array.AsReadOnly(providers.Select(p => p with
+        {
+            Links = Array.AsReadOnly(p.Links.ToArray()),
+            Setup = p.Setup is { } guide ? guide with
+            {
+                Steps = Array.AsReadOnly(guide.Steps.Select(step => step with
+                {
+                    ExecutableArguments = step.ExecutableArguments is { } arguments ? Array.AsReadOnly(arguments.ToArray()) : null
+                }).ToArray())
+            } : null
+        }).ToArray());
         this.settings = settings;
         this.context = context;
         this.service = service;
@@ -39,7 +51,14 @@ public sealed class AiFrontViewModel
                 return Snapshot();
         }
     }
-    AiFrontState Snapshot() => new(screen, providers, candidate, providers.FirstOrDefault(p => p.Id == config?.ProviderId), candidate?.Id == config?.ProviderId ? config?.Path ?? "" : "", readiness, Array.AsReadOnly(messages.ToArray()), draft, attemptId != null, screen == Screen.Setup ? setupError : error, retryText != null && attemptId == null, providers.FirstOrDefault(p => p.Id == config?.ProviderId)?.AttachmentsSupported ?? false);
+    AiFrontState Snapshot()
+    {
+        var activeProvider = providers.FirstOrDefault(p => p.Id == config?.ProviderId);
+        return new(screen, providers, candidate, activeProvider, candidatePath.Path, readiness,
+            Array.AsReadOnly(messages.ToArray()), draft, attemptId != null,
+            screen == Screen.Setup ? setupError : error, retryText != null && attemptId == null,
+            activeProvider?.AttachmentsSupported ?? false, candidatePath.Status, candidatePath.Source, checkingSetup);
+    }
     void Publish() => Changed?.Invoke(State);
     public async Task OpenAsync()
     {
@@ -59,16 +78,22 @@ public sealed class AiFrontViewModel
         {
             var saved = await settings.LoadAsync(token);
             var provider = providers.FirstOrDefault(p => p.Id == saved?.ProviderId);
-            var result = provider == null ? SetupReadiness.NeedsSetup : await service.CheckAsync(saved!, token);
+            if (provider != null && !string.IsNullOrWhiteSpace(saved!.Path))
+                saved = saved! with { Path = service.ResolvePath(provider.Id, saved!.Path).Path };
+            var result = provider == null ? new ProviderSetupResult(SetupReadiness.NeedsSetup) : await service.CheckSetupAsync(saved!, token);
             lock (gate)
             {
                 if (!opened || version != generation)
                     return;
-                readiness = result;
-                if (provider != null && result is SetupReadiness.Ready or SetupReadiness.UnknownAuth)
+                readiness = result.Readiness;
+                savedConfig = saved;
+                if (config != saved || result.Readiness is not (SetupReadiness.Ready or SetupReadiness.UnknownAuth))
+                    ClearConversationLocked();
+                if (provider != null && result.Readiness is SetupReadiness.Ready or SetupReadiness.UnknownAuth)
                 {
                     config = saved;
                     candidate = provider;
+                    candidatePath = service.ResolvePath(provider.Id, saved!.Path);
                     session = service.CreateSession(saved!);
                     screen = Screen.Chat;
                 }
@@ -77,10 +102,12 @@ public sealed class AiFrontViewModel
                     candidate = provider;
                     config = null;
                     session = null;
+                    if (saved != null)
+                        error = result.Error ?? "Saved setup is no longer available. Choose a provider to repair the path or sign in again.";
                     screen = Screen.Providers;
                 }
             }
-            if (provider != null && result is SetupReadiness.Ready or SetupReadiness.UnknownAuth)
+            if (provider != null && result.Readiness is SetupReadiness.Ready or SetupReadiness.UnknownAuth)
                 await CaptureAsync(token);
         }
         catch { lock (gate) { if (!opened || version != generation) return; error = "Setup or context could not be checked."; if (config == null) screen = Screen.Providers; } }
@@ -94,6 +121,7 @@ public sealed class AiFrontViewModel
             if (!opened)
                 return;
             candidate = providers.FirstOrDefault(p => p.Id == id) ?? throw new ArgumentException("Unknown provider.", nameof(id));
+            candidatePath = service.ResolvePath(id, id == config?.ProviderId ? config.Path : id == savedConfig?.ProviderId ? savedConfig.Path : null);
             screen = Screen.Setup;
             readiness = SetupReadiness.NeedsSetup;
             setupError = null;
@@ -110,31 +138,38 @@ public sealed class AiFrontViewModel
         CancellationToken token;
         lock (gate)
         {
-            if (!opened || screen != Screen.Setup)
+            if (!opened || screen != Screen.Setup || checkingSetup)
                 return;
             selected = candidate;
+            checkingSetup = true;
             version = ++generation;
             setupError = null;
             token = lifetime?.Token ?? CancellationToken.None;
         }
+        Publish();
         if (selected == null)
             return;
         try
         {
-            var next = new ProviderConfig(selected.Id, path ?? "");
-            var result = await service.CheckAsync(next, token);
+            var resolved = service.ResolvePath(selected.Id, string.IsNullOrWhiteSpace(path) ? null : path);
+            var next = new ProviderConfig(selected.Id, resolved.Path);
             lock (gate)
             {
                 if (!opened || version != generation)
                     return;
-                readiness = result;
+                candidatePath = string.IsNullOrWhiteSpace(path) ? resolved : resolved with { Status = ExecutablePathStatus.Explicit, Source = "Entered path" };
             }
-            if (result is not (SetupReadiness.Ready or SetupReadiness.UnknownAuth))
+            var result = await service.CheckSetupAsync(next, token);
+            lock (gate)
             {
-                lock (gate)
-                    setupError = "Provider setup is not ready.";
-                Publish();
-                return;
+                if (!opened || version != generation)
+                    return;
+                readiness = result.Readiness;
+                if (result.Readiness is not (SetupReadiness.Ready or SetupReadiness.UnknownAuth))
+                {
+                    setupError = result.Error ?? "Setup is not ready. Check the executable path and complete the sign-in steps above, then try again.";
+                    return;
+                }
             }
             var nextSession = service.CreateSession(next);
             token.ThrowIfCancellationRequested();
@@ -147,14 +182,11 @@ public sealed class AiFrontViewModel
                 if (config != next)
                 {
                     cancelled = CancelLocked();
-                    messages.Clear();
-                    history.Clear();
-                    retryText = null;
-                    error = null;
+                    ClearConversationLocked();
                 }
                 if (config != next || session == null)
                     session = nextSession;
-                config = next;
+                config = savedConfig = next;
                 screen = Screen.Chat;
             }
             Cancel(cancelled);
@@ -164,8 +196,44 @@ public sealed class AiFrontViewModel
             }
             catch { lock (gate) { if (!opened || version != generation) return; error = "Context could not be captured. Try again before sending."; } }
         }
-        catch { lock (gate) { if (!opened || version != generation) return; setupError = "Provider setup could not be saved or checked."; } }
+        catch (OperationCanceledException)
+        {
+            lock (gate)
+                if (opened && version == generation)
+                    setupError = "Setup check was cancelled. Try again when ready.";
+        }
+        catch
+        {
+            lock (gate)
+                if (opened && version == generation)
+                    setupError = "Setup could not be checked or saved. Check the path and sign-in steps, then try again.";
+        }
+        finally
+        {
+            lock (gate)
+                if (version == generation)
+                    checkingSetup = false;
+            Publish();
+        }
+    }
+    public void RediscoverCandidatePath()
+    {
+        lock (gate)
+        {
+            if (!opened || screen != Screen.Setup || candidate == null || checkingSetup)
+                return;
+            candidatePath = service.ResolvePath(candidate.Id);
+            readiness = SetupReadiness.NeedsSetup;
+            setupError = null;
+        }
         Publish();
+    }
+    void ClearConversationLocked()
+    {
+        messages.Clear();
+        history.Clear();
+        retryText = null;
+        error = null;
     }
     public void ShowSettings()
     {
@@ -394,6 +462,7 @@ public sealed class AiFrontViewModel
     CancellationTokenSource? ResetLifetimeLocked()
     {
         var old = lifetime;
+        checkingSetup = false;
         lifetime = opened ? new CancellationTokenSource() : null;
         return old;
     }

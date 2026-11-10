@@ -2,9 +2,11 @@
 
 Updated 2026-11-09. **The product has pivoted.** Read [PRODUCT.md](PRODUCT.md) and [the specification](spec/README.md). AI-front is a reusable frontend for personal subscription-based AI services. The standalone test app establishes the architecture before any host-specific frontend is rebuilt.
 
-## Current iteration
+## Latest iteration
 
-First-use UX review is in progress: Sol agents own provider setup/discovery, app interaction improvements and independent acceptance testing. Priorities are inline platform-specific installation/sign-in, detected versus suggested client paths, actionable recovery, clear test modes and keyboard/focus behavior. Preserve the working reference flow; no legacy game work or new providers are part of this iteration.
+Sol agents completed the first-use UX pass and independent acceptance checks. Setup now includes inline platform-specific installation/sign-in, exact copyable commands, detected versus suggested paths, explicit rediscovery and actionable failures. Found clients put confirmation before expandable instructions; missing clients or errors expand the guide. Sign-in commands use the selected executable, including paths outside PATH. Claude's guide states its paid-plan requirement. No legacy game work or new providers were added.
+
+The app has a prominent immediate mode switch, fixture setup that requires no installation, secondary collapsed developer tools and separate context Apply. It preserves rejected drafts and setup edits, handles input-method composition, prevents blank/double sends and exposes waiting/cancellation/recovery. Changed or invalidated saved setup clears prior-provider conversation history. [AGENTS.md](../AGENTS.md) now requires complete user journeys and visual review, using Sol for complex UX/integration work.
 
 ## Current implementation
 
@@ -19,9 +21,9 @@ First-use UX review is in progress: Sol agents own provider setup/discovery, app
 
 - .NET app and bridge build with zero warnings/errors.
 - Focused core tests pass: duplicate/deep/oversized context, fresh retry, stale events, cancellation during capture/setup, reopening, retained error/draft and validated path prefill.
-- Two headless Chromium scenarios pass, covering complete screen flow, setup/reopen, streaming, retry, Stop, context snapshots, keyboard input, provider change and localhost request restrictions.
+- Seven headless Chromium scenarios pass, covering all-provider inline guidance and copied commands, discovery/manual correction, mock sign-in recovery, invalid saved setup, setup cancellation, navigation/drafts, IME composition, oversized-message rejection, connection recovery, streaming/retry/Stop, context snapshots and localhost request restrictions.
 - Desktop and narrow screenshots were inspected: provider selection, setup and chat are legible; developer controls stay separate.
-- **One authorized live Codex request through the new app/Core/bridge passed.** It correctly returned the synthetic application and status. Evidence: .local/test-results/aifront-live.json. No Antigravity, Copilot or Claude inference ran.
+- **The latest authorized live Codex request passed using automatic discovery and the existing ChatGPT login, with no pasted executable path.** It correctly returned the synthetic application and status. Evidence: .local/test-results/aifront-live.json. One earlier reference-app request also passed. No Antigravity, Copilot or Claude inference ran.
 - Latest tests, commands and limits: [AI-front testing](testing/aifront.md). Screenshots: .local/test-results/aifront/. These checks do not qualify every account, platform or distribution path.
 
 Review fixes include launcher Back/Open getting stuck, stale setup results, cancellation during context capture, preserved inline failure across Settings, candidate path prefill, duplicate-confirm prevention, polling backoff and quiet request logging. Confirming unchanged setup retains the active session; editing context preserves the draft; resetting or stopping the test host cancels active work. The final browser suite passed after these fixes.
@@ -32,7 +34,7 @@ Run `./scripts/run-aifront.sh` and open http://127.0.0.1:5187/. The VS Code task
 
 Core checks: `dotnet run --project tests/AIFront.Core.Tests`. Browser checks use tests/AIFront.App.Tests/run.py and the isolated .local/aifront-qa-venv; see the test guide. The separate live_codex.py requires explicit live opt-in and uses isolated settings. No inference belongs in the offline suite.
 
-The installed-mode setup store is .local/aifront/settings.json, overridable with AIFRONT_SETTINGS_PATH. It contains only provider ID/path. Fixtures use a separate memory store. The sample is one trusted local session shared across tabs, not a multi-user server. Do not expose it beyond loopback.
+The installed-mode setup store is .local/aifront/settings.json, overridable with AIFRONT_SETTINGS_PATH. It contains only provider ID/path. Fixtures use a separate memory store. General discovery checks PATH and standard platform locations; the test harness additionally supplies known local tools and a bounded macOS VS Code Codex cache lookup. AIFRONT_CODEX_PATH can supply a test-app location. Those development fallbacks are not production dependencies. All four installed clients were located on this Mac; only Codex's account and inference have live evidence. The sample is one trusted local session shared across tabs, not a multi-user server. Do not expose it beyond loopback.
 
 Available SDK: /Applications/Unity/Hub/Editor/6000.6.8f1/Unity.app/Contents/Resources/Scripting/DotNetSdk/dotnet. Use TMPDIR=/tmp where needed. The currently tested Codex executable is /Users/romant/Library/Application Support/Code/agent-host/sdk-cache/codex/0.163.0/darwin-arm64/node_modules/@openai/codex-darwin-arm64/vendor/aarch64-apple-darwin/bin/codex. Other clients remain under .local/tools/antigravity/agy, .local/tools/copilot/bin/copilot and .local/tools/claude-inspect/claude.
 

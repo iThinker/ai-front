@@ -5,47 +5,116 @@ namespace AIFront.Providers.Cli;
 
 public sealed class CliProviderService : IProviderService
 {
-    public static IReadOnlyList<ProviderDescriptor> Providers
+    readonly IReadOnlyDictionary<string, string> hostCandidates;
+
+    public CliProviderService(IReadOnlyDictionary<string, string>? hostCandidates = null) =>
+        this.hostCandidates = hostCandidates == null ? new Dictionary<string, string>() : new Dictionary<string, string>(hostCandidates);
+
+    public static IReadOnlyList<ProviderDescriptor> Providers => CliSetupCatalog.Providers;
+
+    public ProviderPath ResolvePath(string providerId, string? savedPath = null)
     {
-        get;
-    } = new ProviderDescriptor[]
+        if (!string.IsNullOrWhiteSpace(savedPath))
+            return new(NormalizePath(savedPath), ExecutablePathStatus.Saved, "Saved path");
+        if (!Providers.Any(p => p.Id == providerId))
+            return new("", ExecutablePathStatus.Unavailable, "Unsupported provider");
+        var name = CliSetupCatalog.Command(providerId) + (OperatingSystem.IsWindows() ? ".exe" : "");
+        foreach (var directory in (Environment.GetEnvironmentVariable("PATH") ?? "").Split(Path.PathSeparator).Take(256))
+        {
+            var fullDirectory = NormalizePath(directory);
+            if (!Path.IsPathFullyQualified(fullDirectory))
+                continue;
+            var path = Path.Combine(fullDirectory, name);
+            if (IsExecutable(path))
+                return new(path, ExecutablePathStatus.Found, "PATH");
+        }
+        var defaults = CliSetupCatalog.DefaultPaths(providerId, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData));
+        foreach (var path in defaults)
+            if (IsExecutable(path))
+                return new(path, ExecutablePathStatus.Found, "Standard installation location");
+        if (hostCandidates.TryGetValue(providerId, out var hostPath) && IsExecutable(NormalizePath(hostPath)))
+            return new(NormalizePath(hostPath), ExecutablePathStatus.Found, "Host-provided location");
+        return defaults.Count > 0
+            ? new(defaults[0], ExecutablePathStatus.Expected, "Expected installation location")
+            : new("", ExecutablePathStatus.Unavailable, "No installation found");
+    }
+
+    static string NormalizePath(string path)
     {
-        new("codex", "Codex", "codex", "Install the official Codex CLI and sign in with a ChatGPT account that includes Codex access. Enter its executable path.", new[] { new ProviderLink("Codex setup", "https://developers.openai.com/codex/cli/") }),
-        new("antigravity", "Antigravity", "antigravity", "Install the official Antigravity CLI and sign in with an account that has CLI access. Enter its executable path. Authentication cannot be verified here.", new[] { new ProviderLink("Antigravity", "https://antigravity.google/docs/getting-started?tab=cli") }),
-        new("copilot", "Copilot", "copilot", "Install the official Copilot CLI and sign in with a GitHub account that has Copilot access. Enter its executable path. Authentication cannot be verified here.", new[] { new ProviderLink("Copilot CLI", "https://docs.github.com/en/copilot/how-tos/copilot-cli/set-up-copilot-cli/authenticate-copilot-cli") }),
-        new("claude", "Claude", "claude", "Install the official Claude Code CLI and sign in with an account that includes Claude Code access. A Claude Desktop login alone may not include that access. Enter its executable path.", new[] { new ProviderLink("Claude Code", "https://code.claude.com/docs/en/setup") })
-    };
-    public async Task<SetupReadiness> CheckAsync(ProviderConfig config, CancellationToken cancellationToken = default)
+        var value = path.Trim();
+        if (value.Length >= 2 && ((value[0] == '"' && value[^1] == '"') || (value[0] == '\'' && value[^1] == '\'')))
+            value = value[1..^1];
+        if (value == "~" || value.StartsWith("~/", StringComparison.Ordinal) || value.StartsWith("~\\", StringComparison.Ordinal))
+            value = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), value.Length > 2 ? value[2..] : "");
+        return value;
+    }
+
+    static bool IsExecutable(string path)
     {
-        if (string.IsNullOrWhiteSpace(config.Path) || !Path.IsPathFullyQualified(config.Path))
-            return SetupReadiness.NeedsSetup;
         try
         {
+            if (!Path.IsPathFullyQualified(path) || !File.Exists(path))
+                return false;
+            return OperatingSystem.IsWindows() ? Path.GetExtension(path).Equals(".exe", StringComparison.OrdinalIgnoreCase)
+                : (File.GetUnixFileMode(path) & (UnixFileMode.UserExecute | UnixFileMode.GroupExecute | UnixFileMode.OtherExecute)) != 0;
+        }
+        catch { return false; }
+    }
+
+    public async Task<SetupReadiness> CheckAsync(ProviderConfig config, CancellationToken cancellationToken = default) =>
+        (await CheckSetupAsync(config, cancellationToken)).Readiness;
+
+    public async Task<ProviderSetupResult> CheckSetupAsync(ProviderConfig config, CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var provider = Providers.FirstOrDefault(p => p.Id == config.ProviderId);
+        if (provider == null)
+            return new(SetupReadiness.Unavailable, "Choose a supported provider.");
+        var path = NormalizePath(config.Path);
+        if (string.IsNullOrWhiteSpace(path) || !Path.IsPathFullyQualified(path))
+            return new(SetupReadiness.NeedsSetup, "Enter the full executable path. Use the find-path command below if it is installed elsewhere.");
+        if (!File.Exists(path))
+            return new(SetupReadiness.NeedsSetup, "No executable was found at this path. Install the CLI above or paste its existing full path, then try again.");
+        if (!IsExecutable(path))
+            return new(SetupReadiness.NeedsSetup, "This file cannot be run as a CLI executable. Select the executable installed by the provider and check its permissions.");
+        try
+        {
+            ProviderSetupResult result;
             if (config.ProviderId == "codex")
             {
-                var r = await Gcli.CodexReadinessCheck.CheckAsync(config.Path, cancellationToken);
-                if (r.Capability.Status != "experimental_unverified")
-                    return SetupReadiness.Unavailable;
-                return r.AuthMode == "chatgpt" && r.LoggedIn == true ? SetupReadiness.Ready : SetupReadiness.NeedsSetup;
+                var r = await Gcli.CodexReadinessCheck.CheckAsync(path, cancellationToken);
+                result = r.Capability.Status != "experimental_unverified" ? Unsupported(provider)
+                    : r.AuthMode == "chatgpt" && r.LoggedIn == true ? new(SetupReadiness.Ready)
+                    : new(SetupReadiness.NeedsSetup, "ChatGPT sign-in was not verified. Run codex login, sign in with your ChatGPT account, then try again. API-key login is not accepted.");
             }
-            if (config.ProviderId == "claude")
+            else if (config.ProviderId == "claude")
             {
-                var r = await Gcli.ClaudeReadinessCheck.CheckAsync(config.Path, cancellationToken);
-                if (r.Capability.Status != "experimental_unverified")
-                    return SetupReadiness.Unavailable;
-                return r.AuthMode == "claude.ai" && r.LoggedIn == true ? SetupReadiness.Ready : r.LoggedIn == null ? SetupReadiness.UnknownAuth : SetupReadiness.NeedsSetup;
+                var r = await Gcli.ClaudeReadinessCheck.CheckAsync(path, cancellationToken);
+                result = r.Capability.Status != "experimental_unverified" ? Unsupported(provider)
+                    : r.AuthMode == "claude.ai" && r.LoggedIn == true ? new(SetupReadiness.Ready)
+                    : r.LoggedIn == null ? new(SetupReadiness.UnknownAuth)
+                    : new(SetupReadiness.NeedsSetup, "Claude subscription sign-in was not verified. Run claude auth login, choose your Claude account, then try again. Console or API billing is not accepted.");
             }
-            var cap = config.ProviderId switch
+            else
             {
-                "antigravity" => await new Gcli.AntigravitySession(config.Path).CheckAsync(cancellationToken),
-                "copilot" => await new Gcli.CopilotSession(config.Path).CheckAsync(cancellationToken),
-                _ => null
-            };
-            return cap?.Status == "experimental_unverified" ? SetupReadiness.UnknownAuth : SetupReadiness.Unavailable;
+                var capability = config.ProviderId == "antigravity"
+                    ? await new Gcli.AntigravitySession(path).CheckAsync(cancellationToken)
+                    : await new Gcli.CopilotSession(path).CheckAsync(cancellationToken);
+                result = capability.Status == "experimental_unverified" ? new(SetupReadiness.UnknownAuth) : Unsupported(provider);
+            }
+            cancellationToken.ThrowIfCancellationRequested();
+            return result;
         }
         catch (OperationCanceledException) { throw; }
-        catch { return SetupReadiness.Unavailable; }
+        catch
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            return Unsupported(provider);
+        }
     }
+
+    static ProviderSetupResult Unsupported(ProviderDescriptor provider) => new(SetupReadiness.Unavailable,
+        $"{provider.Name} CLI could not be checked or lacks required features. Run {CliSetupCatalog.Command(provider.Id)} --version in a terminal, update from the installation link, and check the selected path before trying again.");
     public IChatSession CreateSession(ProviderConfig config) => new Bridge(config.ProviderId switch
     {
         "codex" => new Gcli.CodexSession(config.Path, true),
