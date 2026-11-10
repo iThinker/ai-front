@@ -6,9 +6,9 @@
 | --- | --- | --- |
 | Host launcher | One Open AI-front action | Validate saved setup; usable → Chat, absent/invalid → Providers |
 | Providers | Supported provider buttons with name and icon | Choose → Setup; Back returns to Settings when connected, otherwise launcher |
-| Setup | Provider name, inline install/sign-in steps, supplemental official links, required nonsecret configuration, Back, confirm | Back → Providers; successful confirmation → Chat |
+| Setup | Provider name, method-appropriate inline instructions, supplemental official links, required nonsecret configuration, Back, confirm/connect | Back → Providers; successful confirmation → Chat |
 | Chat | Conversation, composer, Send/Stop, Settings, waiting feedback; optional attachments | Settings → Settings; dismiss → launcher |
-| Settings | Change provider, Back | Change provider → Providers; Back → Chat |
+| Settings | Change provider, Back; account disconnect and usage link when supported | Change provider → Providers; Back → Chat; disconnect → Providers |
 
 ```mermaid
 stateDiagram-v2
@@ -25,7 +25,7 @@ stateDiagram-v2
 
 The same Providers screen handles both first use and invalid saved setup. Invalid setup must not silently select another provider. A setup check must not perform inference. Providers that cannot verify account status must say so; an explicit confirmation can accept a usable experimental client with unknown authentication, but must not label its login verified.
 
-Back cancels pending setup navigation. Choosing a candidate is not a provider switch. Only confirmation commits a new setup; a changed provider/configuration cancels the previous request and starts a new conversation. The reference app saves only provider identity and executable path.
+Back cancels pending setup navigation. Choosing a candidate is not a provider switch. Only confirmation commits a new setup; a changed provider/configuration cancels the previous request and starts a new conversation. The setup store saves only provider identity and nonsecret configuration; account credentials are stored separately by the adapter.
 
 ## Complete setup
 
@@ -36,7 +36,9 @@ Back cancels pending setup navigation. Choosing a candidate is not a provider sw
 - Show progress while checking setup, prevent duplicate checks and keep Back usable. Explain failures with a next action: correct the path, install a compatible client or sign in. Preserve entered configuration so it can be corrected.
 - Missing or invalid saved setup returns to provider selection with an explanation. A changed or invalidated saved provider must not carry the previous provider's conversation into a new session.
 
-Executable paths and terminal commands are requirements of the current CLI adapters, not every future provider. Frontends should render the setup information supplied by the adapter rather than embed their own provider instructions.
+For a browser-account adapter, replace installation/path controls with concise account eligibility and sign-in steps. A user-initiated action opens the provider's trusted browser flow; show waiting feedback with Cancel and keep Back/Close usable. Validate the returned account and inference permission before entering chat. A cancelled, denied or expired attempt has an inline explanation and explicit retry; it never consumes a test prompt. Offer account usage management and disconnect in Settings. Local disconnection must remain effective even when remote revocation cannot be confirmed; explain that distinction with the provider's account-management link.
+
+Executable paths and terminal commands are requirements of CLI adapters. Frontends render the adapter's declared setup method rather than embed provider-specific instructions or require every provider to install a client.
 
 ## Chat behavior
 

@@ -10,11 +10,17 @@ An optional structured setup guide supplies the host platform, instructions for 
 
 Configuration contains provider identity and provider-specific **nonsecret** setup values. The current CLI bridge uses an absolute executable path. No password or API-key field belongs in this setup flow.
 
+Setup method is a provider capability. Installed-client setup uses discovery and executable paths; browser-account setup uses an opaque connection reference and a provider-approved sign-in action. A frontend must not require a file path or terminal instructions for an account-based adapter. Account status may expose safe connection and entitlement information, never credentials or raw authentication responses.
+
+When the provider supports saved registrations, identify them with stable opaque connection references and distinct readable labels. Allow choosing an existing registration or adding another. Email alone cannot identify a workspace or registration. Bind a chat session to its confirmed connection; a later login must not silently redirect that session to another account. Retain nonsecret registration mappings after sign-out when the provider requires reuse, while clearing credential material. Changing the confirmed account clears account-bound conversation history.
+
 The provider service exposes:
 
 - **Check configuration:** return Ready, NeedsSetup, Unavailable or UnknownAuth without inference. UnknownAuth means the client can be tried but account status is not established. Checks must be cancellable and return safe diagnostic information.
 - **Resolve a local client, when applicable:** return a path with its source and status: Unavailable, Expected, Found, Saved or Explicit. Discovery checks bounded known locations without executing candidates or scanning unrelated files. Normal resolution preserves saved/explicit choices; an explicit rediscovery action can request a fresh suggestion.
 - **Create session:** bind a session to that confirmed provider/configuration. Creating it must not send a prompt or silently select another account/provider.
+- **Connect account, when applicable:** begin a cancellable browser authorization attempt, provide progress/recovery, and activate only its validated connection after explicit confirmation. Identity and inference permission are separate results. Preserve the previous connection and draft while a replacement is pending.
+- **Disconnect account, when applicable:** cancel owned work, clear local credentials and account-bound history, and return a safe result that distinguishes local disconnection from confirmed remote revocation. Supply the provider's account/usage management link when available.
 
 Provider instructions may link to official installation, login and account facilities. Returning from an external link does not itself validate setup; confirmation checks it again.
 
@@ -48,4 +54,4 @@ Open, select provider, confirm setup, show settings, show providers, Back, edit 
 
 Setup state also exposes whether a check is running and, for local clients, the candidate path's source/status. This supports progress, explicit rediscovery and corrective feedback without guessing readiness in the view.
 
-Future host preferences, native authentication and richer content extend these contracts through capabilities. They must not make development controls or the sample HTTP server production dependencies.
+Host preferences, additional authentication methods and richer content extend these contracts through capabilities. They must not make development controls or the sample HTTP server production dependencies.

@@ -25,6 +25,7 @@ This blueprint defines a reusable frontend for the user's own AI entitlement. Th
 ## Required acceptance evidence
 
 - First open, valid saved setup, missing client, expired/invalid setup and an unavailable target all have a usable next action.
+- Setup follows the adapter's declared method. Browser-account setup has no executable-path field; verify browser handoff, declined or missing inference permission, cancellation, reconnect and disconnect. A sign-in callback may activate only its current attempt. Account credentials stay in the adapter's protected runtime storage.
 - Context is automatic and fresh per attempt. Failed capture never silently reuses old state. A JSON context editor or approval gate is not part of the user flow.
 - A new or unfamiliar provider goes through the same content pipeline. Plain responses, Markdown, recognized response wrappers, intentional JSON, code and unsafe markup behave according to the content contract.
 - The frontend works with a plain-text-only renderer. Formatting support cannot be required to understand an answer.

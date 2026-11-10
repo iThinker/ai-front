@@ -18,6 +18,8 @@ An unknown target must not silently receive Linux, macOS or Windows instructions
 
 No frontend or host developer is required to operate a billable relay to fill a platform gap. Preserve the user's own entitlement, approved authentication, automatic bounded host context and credential boundary. Do not substitute an API key, introduce JSON review or ask users to share credentials with the host.
 
+A browser-account adapter removes the executable-installation dependency, but does not establish universal OS support. Qualify the system-browser handoff, supported callback mechanism, credential protection, process lifecycle and provider eligibility separately. A desktop loopback callback cannot simply be assumed to work in a mobile app, console or browser-only frontend. The [ChatGPT sign-in guide](../providers/chatgpt-sign-in.md) records the direct-account reference route and its current evidence.
+
 ## Qualification evidence
 
 Record each tested OS/version, OS architecture, adapter/client version and shell. Distinguish native ARM64 clients, x64 clients under Windows emulation and native Windows x64 systems. Windows ARM64 VM evidence does not qualify Windows x64, Linux, a mobile device or engine integrations.

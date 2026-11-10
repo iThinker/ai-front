@@ -10,6 +10,7 @@ These experimental adapters share the .NET session contract. Capability checks d
 
 | Provider | Documentation / adapter | Evidence |
 | --- | --- | --- |
+| ChatGPT sign-in | [Guide](chatgpt-sign-in.md) / [adapter](../../src/AIFront.Providers.ChatGpt/) | Direct browser account route; no CLI installation. See guide for current fixture/native/live evidence and distribution limits |
 | Codex | [Guide](codex-cli.md) / [adapter](../../transports/dotnet/GameChat.Cli/CodexSession.cs) | Mac and Windows context checks using the owner's login; wider qualification remains open |
 | Antigravity | [Guide](antigravity-cli.md) / [adapter](../../transports/dotnet/GameChat.Cli/AntigravitySession.cs) | One Windows context check passed; release blocked by published third-party access restrictions |
 | GitHub Copilot | [Guide](copilot-cli.md) / [adapter](../../transports/dotnet/GameChat.Cli/CopilotSession.cs) | One Windows context check passed; account-mode, tool and distribution qualification remain open |
@@ -23,7 +24,7 @@ See the [subscription comparison](../research/subscription-access.md), [free CLI
 
 | Provider | Consumer account integration | Developer API | Website fallback |
 | --- | --- | --- | --- |
-| [ChatGPT](chatgpt.md) | Local open-source preview; paid distribution requires access | Available | Yes |
+| [ChatGPT](chatgpt.md) | Open-source or local personal-project preview; paid/hosted distribution requires access | Available, with separate billing unless using the approved plan-usage flow | Yes |
 | [Claude](claude.md) | Third-party Claude.ai login prohibited by published policy | Available | Yes |
 | [Gemini](gemini.md) | Unverified | Available | Yes |
 | [Grok](grok.md) | Unverified | Available | Yes |

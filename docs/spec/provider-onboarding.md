@@ -22,9 +22,12 @@ These checks are required before calling an adapter supported. Use synthetic off
 | Streaming | Split text/JSON prefixes; streamed plus final result without duplication; format consistency; bounded buffered output; cancellation and late events |
 | Context/history | Fresh bounded context, normalized completed history, no failed partial turn, explicit response preference retained on retry |
 | Setup/platform | Missing client; detected versus suggested location; saved/custom path; `~`, spaces and apostrophes; sign-out/unknown auth; unsupported OS/architecture |
+| Direct account authorization | PKCE/state/nonce and signature validation; denied consent; identity without inference permission; expired/revoked credentials; single-use callback; cancel/close/replacement races; atomic refresh rotation; safe disconnect; no credentials in frontend state, URLs forwarded to the app, or logs |
 | UI fallback | Same answer usable with formatting disabled; no provider-specific parsing or development controls inside AI-front |
 
 Adding a provider to the reference ViewModel automatically applies shared content normalization and produces PlainText. That does **not** automatically decode a new wire protocol or qualify an account/platform. New adapters must supply the mapping evidence above before registration is considered complete.
+
+Apply setup cases to the declared method: a browser-account adapter needs no executable discovery test, but does need native callback and protected-storage evidence on each supported OS. Model choices must come from the selected account's live catalog or a documented provider default; a static model copied from an example is not a default contract. Distinguish metadata calls and token refresh from inference, and do not retry inference automatically after an ambiguous network failure.
 
 ## Current adapter distinctions
 

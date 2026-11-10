@@ -16,7 +16,7 @@ These decisions are provisional until the reference app and another frontend val
 | Context | Automatic bounded capture on open and before attempts | No JSON review; the editor is test-app-only |
 | Retries | Explicit user retry, fresh context, new attempt, same visible user turn | Automatic retry risks duplicate usage and stale context |
 | Conversation | In-memory history and drafts; successful turns only in model history | Persistent history requires a later privacy/storage decision |
-| Authentication | Approved provider client owns credentials; persist only nonsecret setup | Future native OAuth needs provider-specific qualification |
+| Authentication | Approved installed client or direct account adapter owns protected credentials; frontend setup contains only nonsecret references | Each browser callback, credential store and host deployment requires qualification; sign-in identity alone does not enable inference |
 | Access routes | Evaluate protocol, account allowance and permitted deployment independently; prioritize official app-specific authorization/SDK surfaces | An open-source gateway may still use paid APIs or unsupported credential/endpoints; working code is not a permission grant |
 | Model choices | Provider defaults/capabilities | No fixed model identifiers in the frontend |
 | Attachments | Capability-gated and hidden in the initial text-only app | No placeholder control that cannot deliver an attachment |
