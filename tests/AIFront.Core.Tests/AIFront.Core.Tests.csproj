@@ -8,5 +8,12 @@
   <ItemGroup>
     <ProjectReference Include="../../src/AIFront.Core/AIFront.Core.csproj" />
     <ProjectReference Include="../../src/AIFront.Providers.Cli/AIFront.Providers.Cli.csproj" />
+    <ProjectReference Include="../AIFront.CliFixture/AIFront.CliFixture.csproj" ReferenceOutputAssembly="false" />
   </ItemGroup>
+  <Target Name="CopyCliFixture" AfterTargets="Build">
+    <ItemGroup>
+      <CliFixtureFiles Include="../AIFront.CliFixture/bin/$(Configuration)/net8.0/*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(CliFixtureFiles)" DestinationFolder="$(OutDir)CliFixture" />
+  </Target>
 </Project>

@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import socket
 import shutil
+import shlex
 import subprocess
 import tempfile
 import time
@@ -39,6 +40,20 @@ def request(url, method="GET", data=None, headers=None):
         return error.code, error.read()
 
 
+def copy_cli_fixture(source, destination, name):
+    destination.mkdir(parents=True, exist_ok=True)
+    executable = "AIFront.CliFixture.exe" if os.name == "nt" else "AIFront.CliFixture"
+    client = destination / name
+    for file in source.iterdir():
+        if file.is_file():
+            shutil.copy2(file, client if file.name == executable else destination / file.name)
+    if os.name != "nt":
+        assembly = destination / "AIFront.CliFixture.dll"
+        client.write_text(f'#!/bin/sh\nexec {shlex.quote(find_dotnet())} {shlex.quote(str(assembly))} "$@"\n')
+        client.chmod(0o700)
+    return client
+
+
 class SampleAppTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -49,8 +64,14 @@ class SampleAppTests(unittest.TestCase):
         cls.url = f"http://127.0.0.1:{cls.port}"
         cls.log = open(Path(cls.tmp.name) / "server.log", "w+")
         cls.settings_path = Path(cls.tmp.name) / "settings.json"
-        env = {**os.environ, "TMPDIR": "/tmp", "AIFRONT_SETTINGS_PATH": str(cls.settings_path)}
-        cls.process = subprocess.Popen([find_dotnet(), "run", "--project", "apps/AIFront.TestApp", "--", "--urls", cls.url], cwd=ROOT, env=env, stdout=cls.log, stderr=subprocess.STDOUT)
+        env = {**os.environ, "AIFRONT_SETTINGS_PATH": str(cls.settings_path)}
+        dotnet = find_dotnet()
+        if os.name != "nt":
+            env["TMPDIR"] = "/tmp"
+        cls.cli_fixture = Path(cls.tmp.name) / "fixture-build"
+        subprocess.run([dotnet, "build", "tests/AIFront.CliFixture", "--output", str(cls.cli_fixture)],
+                       cwd=ROOT, env=env, stdout=cls.log, stderr=subprocess.STDOUT, check=True)
+        cls.process = subprocess.Popen([dotnet, "run", "--project", "apps/AIFront.TestApp", "--", "--urls", cls.url], cwd=ROOT, env=env, stdout=cls.log, stderr=subprocess.STDOUT)
         deadline = time.monotonic() + 60
         while time.monotonic() < deadline:
             if cls.process.poll() is not None:
@@ -131,11 +152,13 @@ class SampleAppTests(unittest.TestCase):
         self.assertTrue(self.page.evaluate(
             "document.documentElement.scrollWidth <= window.innerWidth"),
             "The page must not require horizontal scrolling")
-        for element in self.page.locator("#app button, #app input, #app textarea, #app select").all():
-            if element.is_visible():
-                box = element.bounding_box()
-                self.assertGreaterEqual(box["x"], 0)
-                self.assertLessEqual(box["x"] + box["width"], self.page.viewport_size["width"] + 1)
+        boxes = self.page.locator("#app button, #app input, #app textarea, #app select").evaluate_all("""elements => elements
+            .filter(element => getComputedStyle(element).visibility !== 'hidden')
+            .map(element => element.getBoundingClientRect().toJSON())
+            .filter(box => box.width > 0 && box.height > 0)""")
+        for box in boxes:
+            self.assertGreaterEqual(box["x"], 0)
+            self.assertLessEqual(box["x"] + box["width"], self.page.viewport_size["width"] + 1)
 
     def test_player_flow(self):
         page = self.page
@@ -361,23 +384,22 @@ class SampleAppTests(unittest.TestCase):
                         else "\"$HOME\"'/Owner'\\''s AI client' 'login'"
                     )
                     self.assertEqual(home_command, expected_home)
-                    if os.name != "nt":
-                        with tempfile.TemporaryDirectory(prefix="aifront-qa-", dir=Path.home()) as directory:
-                            mock_client = Path(directory) / "Owner's AI client"
-                            mock_client.write_text('#!/bin/sh\nprintf "%s\\n" "$@"\n')
-                            mock_client.chmod(0o700)
-                            get("path").fill("~/" + mock_client.relative_to(Path.home()).as_posix())
-                            get("setup-steps").get_by_role("button", name="Copy command").nth(1).click()
-                            copied_command = page.evaluate("navigator.clipboard.readText()")
-                            copied = subprocess.run(["/bin/sh", "-c", copied_command], capture_output=True, text=True, check=True)
-                            self.assertEqual(copied.stdout, "login\n")
-                get("path").fill("/missing/AI front client")
+                    with tempfile.TemporaryDirectory(prefix="aifront-qa-", dir=Path.home()) as directory:
+                        mock_client = copy_cli_fixture(self.cli_fixture, Path(directory), "Owner's AI client.exe" if os.name == "nt" else "Owner's AI client")
+                        get("path").fill("~/" + mock_client.relative_to(Path.home()).as_posix())
+                        get("setup-steps").get_by_role("button", name="Copy command").nth(1).click()
+                        copied_command = page.evaluate("navigator.clipboard.readText()")
+                        shell = ["powershell.exe", "-NoProfile", "-NonInteractive", "-Command"] if os.name == "nt" else ["/bin/sh", "-c"]
+                        copied = subprocess.run([*shell, copied_command], capture_output=True, text=True, check=True)
+                        self.assertEqual(copied.stdout, "login\n")
+                missing_path = str(Path(self.tmp.name) / "missing AI front client")
+                get("path").fill(missing_path)
                 get("use-provider").click()
                 expect(page.get_by_role("alert").filter(has_text="No client was found")).to_be_visible()
-                expect(get("path")).to_have_value("/missing/AI front client")
+                expect(get("path")).to_have_value(missing_path)
                 page.get_by_role("button", name="Back", exact=True).click()
                 get("provider-" + provider).click()
-                expect(get("path")).to_have_value("/missing/AI front client")
+                expect(get("path")).to_have_value(missing_path)
                 get("find-installation").click()
                 expect(get("path")).to_have_value(detected_path)
                 expect(get("path-status")).to_contain_text("Found" if status == "Found" else "not found yet")
@@ -395,18 +417,17 @@ class SampleAppTests(unittest.TestCase):
         get("use-provider").click()
         expect(get("draft")).to_be_visible()
 
-    @unittest.skipIf(os.name == "nt", "The offline CLI fixture uses a POSIX shell")
     def test_saved_installed_setup_auth_recovery_and_invalidation(self):
         page = self.page
         get = page.get_by_test_id
-        client = Path(self.tmp.name) / "offline client"
-        preflight = "#!/bin/sh\nif [ \"$1\" = --version ]; then echo 'codex-cli 0.167.0'; exit; fi\nif [ \"$1 $2\" = 'exec --help' ]; then echo '--json --ephemeral --ignore-user-config --skip-git-repo-check --sandbox --disable'; exit; fi\n"
+        fixture_directory = Path(self.tmp.name) / "readiness-fixture"
+        client = copy_cli_fixture(self.cli_fixture, fixture_directory, "offline client.exe" if os.name == "nt" else "offline client")
         def write_client(logged_in, delay=False):
-            login = "echo 'Logged in using ChatGPT' >&2; exit 0" if logged_in else "echo 'Not logged in' >&2; exit 1"
-            client.write_text(preflight.replace("echo 'codex-cli", "sleep 2; echo 'codex-cli") if delay else preflight)
-            with client.open("a") as script:
-                script.write("if [ \"$1 $2\" = 'login status' ]; then " + login + "; fi\nexit 99\n")
-            client.chmod(0o700)
+            (fixture_directory / "fixture.json").write_text(json.dumps({
+                "LoginStatus": "Logged in using ChatGPT" if logged_in else "Not logged in",
+                "LoginExitCode": 0 if logged_in else 1,
+                "DelayMilliseconds": 2000 if delay else 0,
+            }))
         write_client(False, delay=True)
         get("mode").select_option("installed")
         get("open").click()
