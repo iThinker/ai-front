@@ -19,6 +19,7 @@ The provider service exposes:
 - **Check configuration:** return Ready, NeedsSetup, Unavailable or UnknownAuth without inference. UnknownAuth means the client can be tried but account status is not established. Checks must be cancellable and return safe diagnostic information.
 - **Resolve a local client, when applicable:** return a path with its source and status: Unavailable, Expected, Found, Saved or Explicit. Discovery checks bounded known locations without executing candidates or scanning unrelated files. Normal resolution preserves saved/explicit choices; an explicit rediscovery action can request a fresh suggestion.
 - **Create session:** bind a session to that confirmed provider/configuration. Creating it must not send a prompt or silently select another account/provider.
+- **Resume the active connection:** return to its existing session without revalidation, registration, settings writes or session creation. Keep explicit configuration/reconnect separate from ordinary provider selection. A different saved account still requires a readiness check before activation.
 - **Connect account, when applicable:** begin a cancellable browser authorization attempt, provide progress/recovery, and activate only its validated connection after explicit confirmation. Identity and inference permission are separate results. Preserve the previous connection and draft while a replacement is pending.
 - **Disconnect account, when applicable:** cancel owned work, clear local credentials and account-bound history, and return a safe result that distinguishes local disconnection from confirmed remote revocation. Supply the provider's account/usage management link when available.
 
@@ -50,7 +51,7 @@ The setup store loads and atomically saves provider configuration. Saves contain
 
 ## ViewModel commands
 
-Open, select provider, confirm setup, show settings, show providers, Back, edit draft, Send, Stop, Retry and Close are the required interactions. State supplies the current screen, catalog/candidate/active provider, readiness, messages, draft, waiting status, safe failure/retry state and attachment capability. A frontend must use this state rather than reimplement independent navigation or request logic.
+Open, select provider, explicitly configure the active provider, confirm setup, continue a saved account, show settings, show providers, Back, edit draft, Send, Stop, Retry and Close are the required interactions. Selecting the active provider and confirming unchanged configuration resume the same chat. State supplies the current screen, catalog/candidate/active provider, readiness, messages, draft, waiting status, safe failure/retry state and attachment capability. A frontend must use this state rather than reimplement independent navigation or request logic.
 
 Setup state also exposes whether a check is running and, for local clients, the candidate path's source/status. This supports progress, explicit rediscovery and corrective feedback without guessing readiness in the view.
 

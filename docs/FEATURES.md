@@ -4,8 +4,9 @@ AI-front is a reusable frontend for users' own eligible AI subscriptions.
 
 - One-button launch; saved setup is checked before entering chat.
 - Provider selection with a name and icon for each supported integration.
+- Selecting the active provider returns directly to its existing chat, preserving messages and drafts.
 - Provider-appropriate setup: direct browser sign-in or an installed official client.
-- Saved account selection, cancellable sign-in, account switching, usage management and disconnect where the provider supports them.
+- Saved connected accounts open chat without signing in again; explicit reconnect, account switching, usage management and disconnect remain available where supported.
 - Inline platform-specific installation/sign-in steps, copyable commands, supplemental official links, Back and confirmation.
 - Automatic client discovery, clearly labeled path suggestions, manual correction and explicit rediscovery after installation.
 - A focused chat composer, conversation view, waiting/streaming feedback, Send/Stop and Settings.

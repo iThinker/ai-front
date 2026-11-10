@@ -4,8 +4,8 @@
 
 | Target | Evidence | Limits |
 | --- | --- | --- |
-| macOS ARM64 | Core, 24 direct-account protocol cases, 14 browser journeys and synthetic Keychain storage; earlier authorized Codex context replies | Direct ChatGPT flow reached consent but live inference is not yet verified. Native accessibility and distribution qualification remain open |
-| Windows ARM64 | Core/account lifecycle, native process cancellation, 24 direct-account protocol cases, synthetic DPAPI storage and all 14 browser scenarios; earlier native Edge smoke and three CLI live replies | Full Chromium suite uses x64 emulation; direct ChatGPT live inference and native x64 OS are not qualified. Exact evidence and release restrictions are in the [Windows guide](windows-vm.md) and [provider guides](../providers/README.md) |
+| macOS ARM64 | Core, 15 browser journeys and saved-account reuse with the owner's connected account; earlier 24 direct-account protocol cases, synthetic Keychain storage and authorized Codex replies | No inference during the account-reuse fix. Native accessibility and distribution qualification remain open |
+| Windows ARM64 | Core and three focused account-reuse journeys; earlier native process cancellation, 24 direct-account protocol cases, synthetic DPAPI storage, full 14-browser baseline, native Edge smoke and three CLI live replies | Chromium uses x64 emulation; direct ChatGPT live inference and native x64 OS are not qualified. Exact evidence and release restrictions are in the [Windows guide](windows-vm.md) and [provider guides](../providers/README.md) |
 | Windows x64 / Linux | No current native qualification run | Do not infer support from ARM64 Windows or macOS results |
 | Mobile / browser-only / consoles | No qualified personal-account execution route in this reference | Requires platform-specific architecture and provider support; desktop CLI behavior is not portable by assumption |
 

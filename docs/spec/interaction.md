@@ -5,20 +5,23 @@
 | Screen | Required elements | Transitions |
 | --- | --- | --- |
 | Host launcher | One Open AI-front action | Validate saved setup; usable → Chat, absent/invalid → Providers |
-| Providers | Supported provider buttons with name and icon | Choose → Setup; Back returns to Settings when connected, otherwise launcher |
+| Providers | Supported provider buttons with name and icon | Current provider → existing Chat; another provider → Setup; Back returns to Settings when connected, otherwise launcher |
 | Setup | Provider name, method-appropriate inline instructions, supplemental official links, required nonsecret configuration, Back, confirm/connect | Back → Providers; successful confirmation → Chat |
 | Chat | Conversation, composer, Send/Stop, Settings, waiting feedback; optional attachments | Settings → Settings; dismiss → launcher |
-| Settings | Change provider, Back; account disconnect and usage link when supported | Change provider → Providers; Back → Chat; disconnect → Providers |
+| Settings | Change provider, explicit account/client setup management, Back; disconnect and usage link when supported | Change provider → Providers; manage → Setup; Back → Chat; disconnect → Providers |
 
 ```mermaid
 stateDiagram-v2
     Launcher --> Providers: Open / missing or invalid setup
     Launcher --> Chat: Open / saved setup usable
     Providers --> Setup: Select provider
+    Providers --> Chat: Select active provider
     Setup --> Providers: Back
+    Setup --> Settings: Back from explicit management
     Setup --> Chat: Confirm usable setup
     Chat --> Settings: Settings
     Settings --> Providers: Change provider
+    Settings --> Setup: Manage account or client setup
     Settings --> Chat: Back
     Chat --> Launcher: Close
 ```
@@ -26,6 +29,8 @@ stateDiagram-v2
 The same Providers screen handles both first use and invalid saved setup. Invalid setup must not silently select another provider. A setup check must not perform inference. Providers that cannot verify account status must say so; an explicit confirmation can accept a usable experimental client with unknown authentication, but must not label its login verified.
 
 Back cancels pending setup navigation. Choosing a candidate is not a provider switch. Only confirmation commits a new setup; a changed provider/configuration cancels the previous request and starts a new conversation. The setup store saves only provider identity and nonsecret configuration; account credentials are stored separately by the adapter.
+
+Selecting the active provider resumes the existing chat without a readiness check, browser authorization, settings write or session replacement. Preserve its transcript, draft, retry state, readiness and any active turn. Explicit management stays reachable from Settings so this shortcut cannot hide setup repair or account changes. Back from management returns to Settings; Back from a provider-selection setup returns to Providers.
 
 ## Complete setup
 
@@ -37,6 +42,8 @@ Back cancels pending setup navigation. Choosing a candidate is not a provider sw
 - Missing or invalid saved setup returns to provider selection with an explanation. A changed or invalidated saved provider must not carry the previous provider's conversation into a new session.
 
 For a browser-account adapter, replace installation/path controls with concise account eligibility and sign-in steps. A user-initiated action opens the provider's trusted browser flow; show waiting feedback with Cancel and keep Back/Close usable. Validate the returned account and inference permission before entering chat. A cancelled, denied or expired attempt has an inline explanation and explicit retry; it never consumes a test prompt. Offer account usage management and disconnect in Settings. Local disconnection must remain effective even when remote revocation cannot be confirmed; explain that distinction with the provider's account-management link.
+
+Show saved accounts in distinct rows or cards. **Open chat** reuses a connected account locally; reusing the active configuration preserves its session without another setup check. A different saved connection is checked before activation. **Reconnect** explicitly starts browser authorization, and **Use another account** is a separate secondary action below the saved list. Disconnected accounts require sign-in. Guidance and progress labels must distinguish a local connection check from browser sign-in; never open OAuth merely because the user wants to continue an existing chat.
 
 Executable paths and terminal commands are requirements of CLI adapters. Frontends render the adapter's declared setup method rather than embed provider-specific instructions or require every provider to install a client.
 

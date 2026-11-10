@@ -11,7 +11,7 @@ This repository's local proof of concept and each future embedding application m
 1. Run the [test app](../../apps/AIFront.TestApp/README.md), open Developer tools and choose **Your accounts**. Close Developer tools to use the product pane.
 2. Open AI-front, choose **ChatGPT**, then **Continue with ChatGPT**. If another provider is already connected, use Settings → Choose provider.
 3. In the system browser, sign in, review the **AI-front** registration and grant ChatGPT plan usage. Return to the app; successful authorization opens chat automatically. No inference occurs during sign-in.
-4. Send a question. The host's bounded context is included automatically. Settings offers saved account selection, another account, disconnect and Manage usage. Disconnect clears local tokens; a warning explains if remote revocation could not be confirmed.
+4. Send a question. The host's bounded context is included automatically. Selecting the current provider resumes chat. **Settings → Change account** shows saved connections: **Open chat** reuses one, **Reconnect** starts sign-in again, and **Use another account** adds a connection. Disconnect clears local tokens; a warning explains if remote revocation could not be confirmed.
 
 The account catalog supplies model names on each request. The initial adapter selects the first visible model in the server's order; this is an app selection policy, not a claim that the provider declares it the default. No model ID is bundled. Responses use the shared rich/plain normalization contract.
 
@@ -21,7 +21,8 @@ macOS uses Keychain. Windows uses current-user DPAPI with atomic encrypted-file 
 
 - macOS: 24 offline protocol/lifecycle scenarios and all 14 browser journeys passed. Synthetic native storage testing covered 16 KiB round-trip, replacement and deletion in an isolated namespace. Desktop and narrow account screens were reviewed.
 - The dependency audit, including transitive packages, reported no known vulnerabilities for the pinned identity-validation dependency.
-- A real Firefox handoff reached OpenAI's **Connect AI-front to ChatGPT** plan-permission screen. Owner consent and completed live inference are separate evidence; reaching that screen alone does not prove either.
+- A real Firefox handoff reached OpenAI's **Connect AI-front to ChatGPT** plan-permission screen. The owner subsequently connected their account. Current-account selection and Open chat were exercised with that saved connection without OAuth or a new prompt; no live inference was performed during the reuse fix.
+- The reuse/navigation follow-up passes 15 Mac browser journeys and three focused Windows journeys, plus core checks and reviewed 1280/390/320px account layouts. [Progress](../PROGRESS.md) distinguishes this from the earlier full Windows run.
 - Windows ARM64: 24 provider cases and isolated DPAPI storage passed on `989ecd3`; core/account lifecycle and all 14 browser journeys passed on `cba877a`. Chromium runs under x64 emulation; the storage/runtime checks are native ARM64. Earlier Codex CLI successes do not qualify this separate direct route's live inference.
 
 ## Integration acceptance

@@ -1,8 +1,16 @@
 # AI-front progress and handoff
 
-Updated 2026-11-09 (Los Angeles). Read [PRODUCT.md](PRODUCT.md) and the [blueprint](spec/README.md). The primary deliverable is a portable frontend/provider/platform contract, validated by the reference app. Game plugins and mods remain legacy experiments.
+Updated 2026-11-10 (Los Angeles). Read [PRODUCT.md](PRODUCT.md) and the [blueprint](spec/README.md). The primary deliverable is a portable frontend/provider/platform contract, validated by the reference app. Game plugins and mods remain legacy experiments.
 
 ## Latest outcome
+
+**Active providers and connected accounts resume without sign-in.** Selecting the current provider returns to its existing chat, preserving transcript, draft, readiness, retry state and an active turn. Confirming unchanged configuration also skips setup checks and session creation. Settings now exposes explicit **Change account** or **Check provider setup**; Back from that management screen returns to Settings. Saved connected accounts have **Open chat**, with separate **Reconnect** and **Use another account** actions. Account cards and the secondary add action remain distinct at narrow widths.
+
+Core checks and all **15 Mac browser journeys** passed; an additional two-account layout check passed. Desktop, 390px and 320px screenshots were reviewed. Windows ARM64 core plus **three focused browser journeys** passed on `ca3d38f`, including saved-account reuse, active-provider resume and disconnected-account recovery. A later focused Mac core regression on `b102347` also verifies that browsing another candidate cannot erase the active account's display label. This was a focused follow-up, not another full Windows/provider/vault run. Evidence: `.local/test-results/active-provider/` and `.local/test-results/resume-ux-windows/results.json`. Windows QA tasks/helpers/servers were removed and the owner's guest session was preserved.
+
+The owner has now connected ChatGPT. The original Mac review at **5188** contains two messages and was preserved without restart. The fixed preview is **http://127.0.0.1:5190/**, launched with `./scripts/run-aifront.sh --urls http://127.0.0.1:5190`. Its real saved account opened chat; selecting the active provider preserved an unsent draft, and Open chat reused the connection without OAuth. The synthetic draft was removed. No new inference, consent grant or account change was performed. Use 5190 for current testing; 5188 retains the older running backend and conversation.
+
+### Direct account implementation baseline
 
 **Direct ChatGPT sign-in is implemented.** The provider-neutral setup contract now supports browser accounts alongside executable clients. The separate [adapter and guide](providers/chatgpt-sign-in.md) covers app-specific OAuth, protected storage, saved accounts, refresh, account-bound sessions and public Responses streaming. There is no Codex installation dependency, credential import, API-key fallback or AI-front inference relay. Models are discovered per account; the initial policy selects the first visible model in server order.
 
@@ -12,7 +20,7 @@ macOS: 24 offline provider scenarios, the core suite and all 14 browser journeys
 
 Windows evidence is under `.local/test-results/chatgpt-windows/summary.json`, alongside final logs and reviewed narrow/setup and desktop/settings screenshots. The isolated guest checkout `~/source/game_chat_plugin-chatgpt-qa` remains clean at `cba877a`; its temporary tasks/helpers/servers were removed. The main guest checkout and owner's installed-mode session remain untouched at `95b8e29`.
 
-The updated Mac review preview at http://127.0.0.1:5188/ is in **Your accounts**, at ChatGPT setup in both the shared preview and Firefox. A real system-browser handoff reached OpenAI's **Connect AI-front to ChatGPT** plan-permission screen. Owner approval was requested before granting this new app access and sending one synthetic context request; the attempt expired without approval and its browser tab was closed. Firefox now shows the app with a fresh Continue action. Start a new sign-in after the owner's reply. No direct-route inference has run; prior Codex authorization/evidence is distinct.
+During the initial implementation, a real system-browser handoff reached OpenAI's **Connect AI-front to ChatGPT** plan-permission screen, then expired awaiting owner approval. The owner subsequently completed sign-in and used the app. The current task verified saved-connection reuse without making an inference request; the earlier automated Codex results remain separate from direct-route inference evidence.
 
 An independent review fixed a concurrent disconnect/account-switch race in `c491b48`: the disconnect target is captured under the state lock. The overlapping disconnect/reconnect regression and Mac core suite passed. No other critical OAuth/storage/stream issues were identified by that focused review; it is not an external security audit.
 
@@ -44,7 +52,7 @@ The [frontend recipe](spec/frontend-blueprint.md), [content contract](spec/conte
 ## Running sessions and tools
 
 - Mac original session: http://127.0.0.1:5187/ still contains the owner's conversation. Do not stop it casually.
-- Mac current preview: http://127.0.0.1:5188/, through **AI-front: Review preview**. Default fresh launch is `./scripts/run-aifront.sh` on 5187. Both VS Code tasks choose [PowerShell](../scripts/run-aifront.ps1) on Windows.
+- Mac current fixed preview: http://127.0.0.1:5190/ via the explicit launcher command above. The **AI-front: Review preview** task on 5188 retains the owner's earlier conversation; do not restart it casually. Default fresh launch is `./scripts/run-aifront.sh` on 5187. Both VS Code tasks choose [PowerShell](../scripts/run-aifront.ps1) on Windows.
 - Windows guest review: http://127.0.0.1:5187/ in the guest's Edge, using separate `.local/aifront/windows-review-settings.json`. The owner has switched it to **installed** mode; preserve that session. New account-route tests use an isolated guest checkout. Host and guest loopback URLs are different machines.
 - Standard prerequisite: .NET SDK/ASP.NET Core runtime 8. Mac has the Unity-bundled SDK at `/Applications/Unity/Hub/Editor/6000.6.8f1/Unity.app/Contents/Resources/Scripting/DotNetSdk/dotnet`; set `TMPDIR=/tmp` where needed. Browser tools use `.local/aifront-qa-venv`.
 - Windows has .NET SDK 8.0.427 / runtime 8.0.33 at `%LOCALAPPDATA%\Microsoft\dotnet\dotnet.exe`; Git 2.56.0.windows.4, Python 3.13.17 and PowerShell 7.6.9 are ARM64. Use `AIFRONT_DOTNET` for the private SDK. The native Windows test fixture includes its own runtime.

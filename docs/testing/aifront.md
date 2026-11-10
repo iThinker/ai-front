@@ -1,12 +1,12 @@
 # AI-front sample verification
 
-Recorded 2026-11-09 on macOS: app/bridge builds, focused core checks and **14 headless Chromium scenarios** pass, including first-use setup, account sign-in fixtures, recovery, navigation, keyboard and responsive checks. Desktop and narrow screenshots were reviewed. This is reference-app evidence, not production or universal platform qualification. The offline suite makes no live requests.
+Updated 2026-11-10: app/bridge builds, focused core checks and **15 Mac headless Chromium scenarios** pass, including active-provider resume, saved-account reuse, explicit setup management, first-use setup, recovery, keyboard and responsive checks. Desktop and 390/320px single/multiple account layouts were reviewed. Windows ARM64 core and three focused reuse/account journeys also pass on `ca3d38f`; the earlier full Windows baseline below remains separate. The offline suite makes no live requests.
 
 Earlier authorized Codex CLI evidence automatically found the owner's installation and verified its ChatGPT login. One request, “What app am I using?”, rendered the app name with basic emphasis. Broader formatting is covered by offline fixtures. This CLI result does not establish the new direct ChatGPT route's authorization or inference.
 
 The sample app is a local harness for the shared presenter. Its default mode uses offline fixtures: it does not log in, launch provider executables, or make inference requests. **Your accounts** is a separate, explicit mode for direct account and installed-client adapters; it does not by itself establish provider eligibility or distribution approval.
 
-The ChatGPT account addition passes 24 offline provider scenarios and expands the browser suite to **14 scenarios** on macOS. New cases cover local fixture browser handoff, missing permission/expiry/cancellation, saved accounts, preserved work during a cancelled account change and cleared history after a confirmed account switch. The existing CLI cases remain. The [provider guide](../providers/chatgpt-sign-in.md) records real-sign-in and platform evidence separately.
+The initial ChatGPT account addition passed 24 offline provider scenarios and 14 browser scenarios. The subsequent reuse fix adds an active-provider journey and extends saved-account checks: transcript/draft/request preservation without OAuth, local Open chat, explicit Reconnect, cancelled account changes and cleared history after a confirmed account switch. Existing CLI and permission/expiry/cancellation cases remain. The [provider guide](../providers/chatgpt-sign-in.md) records real-sign-in and platform evidence separately.
 
 Run the direct provider protocol suite without contacting OpenAI:
 

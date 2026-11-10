@@ -19,6 +19,8 @@ Antigravity used its [official installer](https://antigravity.google/docs/gettin
 
 ## Direct ChatGPT account checks
 
+The 2026-11-10 reuse/navigation follow-up passed native core and three focused browser cases on `ca3d38f`: active provider resume, saved account Open chat/switch/cancel, and disconnected-account recovery. Desktop and 390/320px account layouts were captured and reviewed. This did not repeat the entire browser, provider or native-store suite. Evidence is `.local/test-results/resume-ux-windows/results.json` and its sibling screenshots directory. Temporary tasks and QA servers were removed; the owner's session remained untouched.
+
 The direct [ChatGPT sign-in adapter](../providers/chatgpt-sign-in.md) was tested in a separate guest checkout, `~/source/game_chat_plugin-chatgpt-qa`, so the owner's existing installed-provider session and main checkout remained untouched at `95b8e29`.
 
 | Check | Result | Source |

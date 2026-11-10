@@ -4,7 +4,7 @@ AI-front is a reusable frontend for personal subscription-based AI services. Use
 
 Start with the [frontend blueprint](docs/spec/frontend-blueprint.md), [specification index](docs/spec/README.md) and [test app](apps/AIFront.TestApp/README.md). The contracts cover interaction, normalized rich/plain responses, provider onboarding and execution platforms. The app implements the provider/setup/chat/settings flow; mode, context and fixture controls live in a separate developer pane.
 
-**Status:** Direct ChatGPT sign-in is implemented. macOS and Windows ARM64 pass 24 provider scenarios, core checks, 14 browser journeys and isolated native credential-storage checks. The real browser flow reached OpenAI consent; direct-route inference awaits owner authorization. Earlier CLI live results are separate evidence. [Progress](docs/PROGRESS.md) and [provider qualification](docs/providers/README.md) record platform and distribution limits.
+**Status:** Direct ChatGPT sign-in, saved-account reuse and active-provider resume are implemented. Protocol, lifecycle, native credential-storage and responsive UI checks pass on macOS and Windows ARM64; [progress](docs/PROGRESS.md) records the exact full and focused test scopes. Live-account results and [provider distribution qualification](docs/providers/README.md) remain separate evidence.
 
 ## Layout
 

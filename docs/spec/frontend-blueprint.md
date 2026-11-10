@@ -30,6 +30,7 @@ This blueprint defines a reusable frontend for the user's own AI entitlement. Th
 - A new or unfamiliar provider goes through the same content pipeline. Plain responses, Markdown, recognized response wrappers, intentional JSON, code and unsafe markup behave according to the content contract.
 - The frontend works with a plain-text-only renderer. Formatting support cannot be required to understand an answer.
 - Send/Stop, explicit Retry, late callbacks, cancelled setup, changing providers and closing do not duplicate usage, mix histories or lose unsent work.
+- Selecting the active provider or continuing its unchanged connection resumes the same conversation without sign-in or another setup check. Explicit account/client management remains reachable; Back returns to its entry screen. Saved account actions and adding an account remain distinct and usable at narrow widths.
 - Keyboard/touch input, composition, reading older messages, narrow layouts and accessibility are checked in the actual presentation environment.
 - Credentials remain with the approved provider mechanism. No rendering failure, missing subscription or unsupported OS selects a billable alternative.
 
