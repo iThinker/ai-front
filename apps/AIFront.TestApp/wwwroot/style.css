@@ -304,7 +304,7 @@ aside button {
 }
 .setup-steps > li {
   padding-left: 0.4rem;
-  margin-bottom: 1.3rem;
+  margin-bottom: 1.8rem;
 }
 .setup-steps > li::marker {
   color: #b9c5ff;
@@ -313,6 +313,18 @@ aside button {
 .setup-steps p {
   font-size: 0.93rem;
   margin: 0.4rem 0 0.65rem;
+}
+.terminal-help {
+  padding: 1rem;
+  border: 1px solid #48516d;
+  border-radius: 8px;
+  background: #20263b;
+}
+.terminal-help p:last-child {
+  margin-bottom: 0;
+}
+.path-discovery {
+  font-size: 0.88rem;
 }
 .command {
   display: flex;

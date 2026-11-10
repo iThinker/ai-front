@@ -15,7 +15,8 @@ python3 -m venv .local/aifront-qa-venv
 
 The runner starts and stops its own server on an available loopback port, uses temporary settings, and launches headless Chromium. It covers:
 
-- All four providers’ inline install/sign-in instructions, selected-executable command mapping and exact command copying (including spaces/apostrophes), platform-specific path guidance, found versus suggested locations, manual correction and rediscovery.
+- All four providers’ terminal-opening, install/sign-in and optional locate/paste instructions; separate copyable commands and expected lookup output; found versus suggested locations, manual correction and rediscovery.
+- Home-directory paths displayed with `~`, canonical saved paths and unchanged-session/history preservation after equivalent path confirmation. Exact login-command copying covers spaces/apostrophes; a copied POSIX `~/…` command runs against a harmless temporary executable beneath the existing home directory.
 - Offline versus installed mode, collapsed developer controls, missing-client errors, canceled setup checks, mock sign-in recovery, saved setup reuse and a deleted executable.
 - Composer focus, Enter/Shift+Enter, synthetic IME composition across polling, draft/history preservation during navigation, oversized-message rejection and local connection recovery.
 - Waiting/Stop, explicit retry with fresh context, retained errors, provider switching, reset and loopback request restrictions.
@@ -29,7 +30,7 @@ For manual inspection, run `./scripts/run-aifront.sh` and open http://127.0.0.1:
 
 Before accepting a native platform, check the cases browser automation cannot establish:
 
-- On a fresh supported OS, follow the displayed install/sign-in steps in the actual terminal, reopen the app, and verify automatic discovery. Confirm manual path recovery after moving the executable or installing outside PATH. Installation and sign-in stay owner actions.
+- On a fresh supported OS, follow the displayed terminal-opening, install/sign-in steps, reopen the app, and verify automatic discovery. Confirm manual path recovery after moving the executable or installing outside PATH. In Windows PowerShell, run a copied login command for a `~` path containing spaces/apostrophes; macOS automation cannot establish native PowerShell execution. Installation and sign-in stay owner actions.
 - Use a real Japanese/Chinese/Korean IME, keyboard-only navigation and a screen reader. Composition must survive polling; Enter must select a composition candidate before it sends a message.
 - Check browser zoom, native clipboard permissions and a narrow window. Wrapped command display must copy the exact command, and every setup/chat action must remain reachable.
 - With the intended account, verify provider eligibility, quota/auth failures and recovery through its own client. Only Codex with the owner's existing ChatGPT login is authorized for focused live checks; other providers' inference and purchases require explicit owner action.

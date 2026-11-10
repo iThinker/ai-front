@@ -15,7 +15,7 @@ public sealed class CliProviderService : IProviderService
     public ProviderPath ResolvePath(string providerId, string? savedPath = null)
     {
         if (!string.IsNullOrWhiteSpace(savedPath))
-            return new(NormalizePath(savedPath), ExecutablePathStatus.Saved, "Saved path");
+            return DescribePath(NormalizePath(savedPath), ExecutablePathStatus.Saved, "Saved path");
         if (!Providers.Any(p => p.Id == providerId))
             return new("", ExecutablePathStatus.Unavailable, "Unsupported provider");
         var name = CliSetupCatalog.Command(providerId) + (OperatingSystem.IsWindows() ? ".exe" : "");
@@ -26,17 +26,30 @@ public sealed class CliProviderService : IProviderService
                 continue;
             var path = Path.Combine(fullDirectory, name);
             if (IsExecutable(path))
-                return new(path, ExecutablePathStatus.Found, "PATH");
+                return DescribePath(path, ExecutablePathStatus.Found, "PATH");
         }
         var defaults = CliSetupCatalog.DefaultPaths(providerId, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData));
         foreach (var path in defaults)
             if (IsExecutable(path))
-                return new(path, ExecutablePathStatus.Found, "Standard installation location");
+                return DescribePath(path, ExecutablePathStatus.Found, "Standard installation location");
         if (hostCandidates.TryGetValue(providerId, out var hostPath) && IsExecutable(NormalizePath(hostPath)))
-            return new(NormalizePath(hostPath), ExecutablePathStatus.Found, "Host-provided location");
+            return DescribePath(NormalizePath(hostPath), ExecutablePathStatus.Found, "Host-provided location");
         return defaults.Count > 0
-            ? new(defaults[0], ExecutablePathStatus.Expected, "Expected installation location")
+            ? DescribePath(defaults[0], ExecutablePathStatus.Expected, "Expected installation location")
             : new("", ExecutablePathStatus.Unavailable, "No installation found");
+    }
+
+    static ProviderPath DescribePath(string path, ExecutablePathStatus status, string source)
+    {
+        var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        var comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+        var display = path;
+        if (home.Length > 0 &&
+            (path.Equals(home, comparison) ||
+             path.StartsWith(home + Path.DirectorySeparatorChar, comparison) ||
+             path.StartsWith(home + Path.AltDirectorySeparatorChar, comparison)))
+            display = "~" + path[home.Length..];
+        return new(path, status, source, display);
     }
 
     static string NormalizePath(string path)
@@ -72,9 +85,9 @@ public sealed class CliProviderService : IProviderService
             return new(SetupReadiness.Unavailable, "Choose a supported provider.");
         var path = NormalizePath(config.Path);
         if (string.IsNullOrWhiteSpace(path) || !Path.IsPathFullyQualified(path))
-            return new(SetupReadiness.NeedsSetup, "Enter the full executable path. Use the find-path command below if it is installed elsewhere.");
+            return new(SetupReadiness.NeedsSetup, "Enter the client file location. Use the optional Find the client’s location step if automatic discovery missed it.");
         if (!File.Exists(path))
-            return new(SetupReadiness.NeedsSetup, "No executable was found at this path. Install the CLI above or paste its existing full path, then try again.");
+            return new(SetupReadiness.NeedsSetup, "No client was found at this location. Follow the installation step or paste its existing file location, then try again.");
         if (!IsExecutable(path))
             return new(SetupReadiness.NeedsSetup, "This file cannot be run as a CLI executable. Select the executable installed by the provider and check its permissions.");
         try
@@ -85,7 +98,7 @@ public sealed class CliProviderService : IProviderService
                 var r = await Gcli.CodexReadinessCheck.CheckAsync(path, cancellationToken);
                 result = r.Capability.Status != "experimental_unverified" ? Unsupported(provider)
                     : r.AuthMode == "chatgpt" && r.LoggedIn == true ? new(SetupReadiness.Ready)
-                    : new(SetupReadiness.NeedsSetup, "ChatGPT sign-in was not verified. Run codex login, sign in with your ChatGPT account, then try again. API-key login is not accepted.");
+                    : new(SetupReadiness.NeedsSetup, "ChatGPT sign-in was not verified. Follow Sign in with your account below using your ChatGPT account, then try again. API-key login is not accepted.");
             }
             else if (config.ProviderId == "claude")
             {
@@ -93,7 +106,7 @@ public sealed class CliProviderService : IProviderService
                 result = r.Capability.Status != "experimental_unverified" ? Unsupported(provider)
                     : r.AuthMode == "claude.ai" && r.LoggedIn == true ? new(SetupReadiness.Ready)
                     : r.LoggedIn == null ? new(SetupReadiness.UnknownAuth)
-                    : new(SetupReadiness.NeedsSetup, "Claude subscription sign-in was not verified. Run claude auth login, choose your Claude account, then try again. Console or API billing is not accepted.");
+                    : new(SetupReadiness.NeedsSetup, "Claude subscription sign-in was not verified. Follow Sign in with your account below using your Claude subscription, then try again. Console or API billing is not accepted.");
             }
             else
             {
@@ -114,7 +127,7 @@ public sealed class CliProviderService : IProviderService
     }
 
     static ProviderSetupResult Unsupported(ProviderDescriptor provider) => new(SetupReadiness.Unavailable,
-        $"{provider.Name} CLI could not be checked or lacks required features. Run {CliSetupCatalog.Command(provider.Id)} --version in a terminal, update from the installation link, and check the selected path before trying again.");
+        $"{provider.Name}’s client could not be checked or needs an update. Follow the installation step below to install the latest client, sign in and check its file location, then try again.");
     public IChatSession CreateSession(ProviderConfig config) => new Bridge(config.ProviderId switch
     {
         "codex" => new Gcli.CodexSession(config.Path, true),

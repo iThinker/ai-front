@@ -57,7 +57,7 @@ public sealed class AiFrontViewModel
         return new(screen, providers, candidate, activeProvider, candidatePath.Path, readiness,
             Array.AsReadOnly(messages.ToArray()), draft, attemptId != null,
             screen == Screen.Setup ? setupError : error, retryText != null && attemptId == null,
-            activeProvider?.AttachmentsSupported ?? false, candidatePath.Status, candidatePath.Source, checkingSetup);
+            activeProvider?.AttachmentsSupported ?? false, candidatePath.Status, candidatePath.Source, checkingSetup, candidatePath.DisplayPath);
     }
     void Publish() => Changed?.Invoke(State);
     public async Task OpenAsync()

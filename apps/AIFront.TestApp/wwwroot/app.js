@@ -114,63 +114,130 @@ function setupCommand(step, guide) {
     path.at(-1) === path[0]
   )
     path = path.slice(1, -1);
+  const homeRelative = /^~[\\/]/.test(path);
   const absolute =
     path.startsWith("/") ||
     /^[a-z]:[\\/]/i.test(path) ||
     path.startsWith("\\\\");
   if (
     mode !== "installed" ||
-    !absolute ||
-    !Array.isArray(step.executableArguments)
+    (!absolute && !homeRelative) ||
+    !Array.isArray(step.executableArguments) ||
+    (state &&
+      setupPath === candidateDisplayPath(state) &&
+      ["Expected", "Unavailable"].includes(state.candidatePathStatus))
   )
     return step.command;
   const windows = guide.platform === "Windows PowerShell";
   const quote = (value) =>
     "'" + value.replaceAll("'", windows ? "''" : "'\\''") + "'";
-  return (
-    (windows ? "& " : "") +
-    [path, ...step.executableArguments].map(quote).join(" ")
-  );
+  const executable = homeRelative
+    ? windows
+      ? `($HOME + ${quote(path.slice(1))})`
+      : `"$HOME"${quote(path.slice(1))}`
+    : quote(path);
+  return [
+    (windows ? "& " : "") + executable,
+    ...step.executableArguments.map(quote),
+  ].join(" ");
+}
+function findPathStep(guide) {
+  if (!guide.findPathCommand) return "";
+  return `<li data-testid="find-path-step">
+    <h2>Find the client’s location (optional)</h2>
+    <p>${esc(guide.pathHelp)}</p>
+    ${commandBlock(guide.findPathCommand, "find-path")}
+  </li>`;
+}
+function terminalHelp(guide) {
+  const paste =
+    guide.platform === "Windows PowerShell"
+      ? "Ctrl + V"
+      : guide.platform === "macOS Terminal"
+        ? "Command + V"
+        : "Ctrl + Shift + V";
+  return `<div class="terminal-help">
+    <h2>First, open ${esc(guide.platform)}</h2>
+    <p>${esc(guide.terminalHelp || `Open ${guide.platform}.`)}</p>
+    <p>For each command: choose Copy, click in the terminal window, paste with ${paste}, then press Enter. Wait for it to finish before moving to the next step.</p>
+  </div>`;
 }
 function setupGuide(p) {
   const guide = p?.setup;
   const steps = guide?.steps || [];
-  return `<p>${esc(p?.instructions)}</p>${guide ? `<p class="eyebrow">Instructions for ${esc(guide.platform)}</p>` : ""}${
-    steps.length
-      ? `<ol class="setup-steps" data-testid="setup-steps">${steps
-          .map((step, i) => {
-            const command = setupCommand(step, guide);
-            return `<li><h2>${esc(step.title)}</h2><p>${esc(step.text)}</p>${command ? commandBlock(command, `step-${i}`) : ""}</li>`;
-          })
-          .join("")}</ol>`
-      : ""
-  }${(p?.links || []).length ? `<details class="official-links"><summary>Official documentation and account requirements</summary><ul>${p.links.map((l) => `<li><a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.label)} ↗</a></li>`).join("")}</ul></details>` : ""}`;
+  const instructions = steps
+    .map((step, i) => {
+      const command = setupCommand(step, guide);
+      return `${i === steps.length - 1 ? findPathStep(guide) : ""}
+      <li>
+        <h2>${esc(step.title)}</h2>
+        <p>${esc(step.text)}</p>
+        ${command ? commandBlock(command, `step-${i}`) : ""}
+        ${step.afterCommand ? `<p>${esc(step.afterCommand)}</p>` : ""}
+      </li>`;
+    })
+    .join("");
+  const links = (p?.links || [])
+    .map(
+      (link) =>
+        `<li><a href="${esc(link.url)}" target="_blank" rel="noopener noreferrer">${esc(link.label)} ↗</a></li>`,
+    )
+    .join("");
+  return `<p>${esc(p?.instructions)}</p>
+    ${guide ? terminalHelp(guide) : ""}
+    ${instructions ? `<ol class="setup-steps" data-testid="setup-steps">${instructions}</ol>` : ""}
+    ${links ? `<details class="official-links"><summary>More help from the provider</summary><ul>${links}</ul></details>` : ""}`;
+}
+function candidateDisplayPath(s) {
+  return s.candidatePathDisplay ?? s.candidatePath ?? "";
 }
 function pathStatus(s) {
-  const edited = setupPath !== s.candidatePath;
+  const edited = setupPath !== candidateDisplayPath(s);
   const status = edited ? "Explicit" : s.candidatePathStatus;
+  const sources = {
+    PATH: "AI-front found this among the programs your terminal can open.",
+    "Standard installation location":
+      "AI-front found this in a usual installation folder.",
+    "Expected installation location":
+      "This is a usual installation folder, but AI-front has not found the client here.",
+    "Host-provided location":
+      "The test app found this client on your computer.",
+    "Saved path": "This is the location you previously saved.",
+  };
   return {
     label: !setupPath
       ? "Will detect when you continue"
       : {
           Found: "Found on this computer",
-          Saved: "Saved executable",
+          Saved: "Saved client location",
           Expected: "Suggested location — not found yet",
-          Explicit: "Custom path — not checked yet",
-          Unavailable: "Executable not found",
-        }[status] || "Executable location",
+          Explicit: "Custom location — not checked yet",
+          Unavailable: "Client not found",
+        }[status] || "Client location",
     source: edited
-      ? "Your path will be checked when you continue."
-      : (s.candidatePathSource === "Host-provided location"
-          ? "Test-app-provided location"
-          : s.candidatePathSource) ||
-        "Use the full path to your installed provider client.",
+      ? "Your location will be checked when you continue."
+      : sources[s.candidatePathSource] ||
+        s.candidatePathSource ||
+        "AI-front will look for the installed client when you continue.",
   };
 }
 function pathHelp(s) {
   const status = pathStatus(s);
-  const guide = s.candidate?.setup;
-  return `<div class="path-heading"><h2>Executable location</h2><span class="path-status" data-testid="path-status">${esc(status.label)}</span></div><p id="path-source" class="muted">${esc(status.source)}</p><label for="path">Full executable path</label><input id="path" data-testid="path" value="${esc(setupPath)}" autocomplete="off" spellcheck="false" aria-describedby="path-help" placeholder="Full path to the installed client"><div class="actions"><button class="secondary" data-action="discover" data-testid="find-installation" ${setupPending || s.isCheckingSetup ? "disabled" : ""}>Find installation again</button></div><p id="path-help" class="muted">Paste the full executable path without surrounding quotes. Use Find installation again after installing or moving the client.</p>${guide?.findPathCommand ? `<details class="locate"><summary>Already installed? Find its path</summary><p>${esc(guide.pathHelp)}</p><p>Run this in your terminal, then paste the result above.</p>${commandBlock(guide.findPathCommand, "find-path")}</details>` : ""}`;
+  return `<div class="path-heading">
+      <h2>Client location</h2>
+      <span class="path-status" data-testid="path-status">${esc(status.label)}</span>
+    </div>
+    <p id="path-source" class="muted">${esc(status.source)}</p>
+    <label for="path">Client file location</label>
+    <input id="path" data-testid="path" value="${esc(setupPath)}" autocomplete="off" spellcheck="false" aria-describedby="path-help" placeholder="Automatic, or paste the client file location">
+    <p id="path-help" class="muted">Keep this if it is correct, or paste the whole file location from the optional step. ~ means your own home folder. Leave this blank to let AI-front find the client.</p>
+    <details class="path-discovery">
+      <summary>How was this filled in?</summary>
+      <p>AI-front uses your saved location first. Otherwise it looks among the programs your terminal can open, then in usual installation folders. This test app can also supply a detected client. A suggested location is a starting point; it does not mean a client was found.</p>
+    </details>
+    <div class="actions">
+      <button class="secondary" data-action="discover" data-testid="find-installation" ${setupPending || s.isCheckingSetup ? "disabled" : ""}>Find installation again</button>
+    </div>`;
 }
 function render(s) {
   if (composing) return;
@@ -203,7 +270,7 @@ function render(s) {
     const p = s.candidate;
     const key = `${mode}:${p?.id}`;
     if (screenChanged || lastCandidate !== key) {
-      setupPath = paths.has(key) ? paths.get(key) : s.candidatePath || "";
+      setupPath = paths.has(key) ? paths.get(key) : candidateDisplayPath(s);
       lastCandidate = key;
     }
     const checking = setupPending || s.isCheckingSetup;
@@ -213,7 +280,10 @@ function render(s) {
     const needsInstructions = Boolean(s.error) || !found;
     const action = `<div class="actions"><button class="secondary" data-action="back">Back</button><button data-action="confirm" data-testid="use-provider" ${checking ? "disabled" : ""}>${checking ? "Checking setup…" : mode === "fixture" ? "Start offline demo" : "Check and continue"}</button></div>`;
     const contextNote = `<p class="muted">${mode === "fixture" ? "No provider request will be made." : "Checks the client without sending an AI message. Sign-in stays with the provider client."}${s.activeProvider && s.activeProvider.id !== p?.id ? " Switching provider starts a new conversation after confirmation." : ""}</p>`;
-    app.innerHTML = `<h1>${mode === "fixture" ? "Try" : "Set up"} ${esc(p?.name)}</h1>${mode === "fixture" ? '<div class="notice">Offline demo: skip installation and sign-in. This only tests the frontend with simulated responses.</div>' + errorBlock(s) + contextNote + action + '<details class="real-setup"><summary>Preview real-client setup instructions</summary>' + setupGuide(p) + "</details>" : '<div class="setup-connection">' + pathHelp(s) + errorBlock(s) + contextNote + action + '</div><details class="installation-guide" data-testid="installation-guide" ' + (needsInstructions ? "open" : "") + "><summary>Install or sign in to " + esc(p?.name) + "</summary>" + setupGuide(p) + "</details>"}<p id="copyStatus" role="status"></p>`;
+    const guide = setupGuide(p);
+    const instructions = `<details class="installation-guide" data-testid="installation-guide" ${needsInstructions ? "open" : ""}><summary>Install or sign in to ${esc(p?.name)}</summary>${guide}</details>`;
+    const connection = `<div class="setup-connection">${pathHelp(s)}${contextNote}${action}</div>`;
+    app.innerHTML = `<h1>${mode === "fixture" ? "Try" : "Set up"} ${esc(p?.name)}</h1>${mode === "fixture" ? '<div class="notice">Offline demo: skip installation and sign-in. This only tests the frontend with simulated responses.</div>' + errorBlock(s) + contextNote + action + '<details class="real-setup"><summary>Preview real-client setup instructions</summary>' + guide + "</details>" : errorBlock(s) + (needsInstructions ? instructions + connection : connection + instructions)}<p id="copyStatus" role="status"></p>`;
     if (mode === "installed" && needsInstructions)
       app.querySelector(".installation-guide").dataset.required = "true";
   }

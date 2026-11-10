@@ -11,25 +11,33 @@ static class CliSetupCatalog
     {
         var windows = OperatingSystem.IsWindows();
         var platform = windows ? "Windows PowerShell" : OperatingSystem.IsMacOS() ? "macOS Terminal" : "Linux terminal";
+        var terminalHelp = windows
+            ? "Open the Start menu, type PowerShell, then open Windows PowerShell."
+            : OperatingSystem.IsMacOS()
+                ? "Press Command + Space, type Terminal, then press Return to open it."
+                : "Open your application menu, search for Terminal, then open it.";
         ProviderDescriptor Describe(string id, string name, string command, string install, string account, IReadOnlyList<string> loginArguments, string loginHelp, params ProviderLink[] links) =>
             new(id, name, id, account, links, Setup: new(platform, new ProviderSetupStep[]
             {
-                new("Install the official CLI", $"Open {platform} and run this command. Skip this step if {name} CLI is already installed. After installation, open a new terminal so changes to PATH take effect.", install),
-                new("Sign in with your account", loginHelp, string.Join(" ", new[] { command }.Concat(loginArguments)), loginArguments),
-                new("Return to AI-front", "Keep the detected path or enter the full executable path below, then choose Check and continue. Checking setup does not send a chat message.")
+                new($"Install {name}’s command-line client", $"This installs the small program AI-front connects to. Already installed this client? Skip this step and go to sign-in.", install,
+                    AfterCommand: "Wait for installation to finish. Close this terminal window and open a new one using the directions above, so it can find the newly installed program."),
+                new("Sign in with your account", loginHelp, string.Join(" ", new[] { command }.Concat(loginArguments)), loginArguments,
+                    "Finish any instructions shown in the terminal or browser. When sign-in is complete, return here. If the terminal says the program cannot be found, finish installation first or use the optional location step below."),
+                new("Connect the client to AI-front", "Choose Find installation again after installing. AI-front fills in a location when it finds the client. Keep it and choose Check and continue. If no client is found, follow the optional location step above. Checking setup does not send an AI message.")
             }, windows ? $"(Get-Command {command}.exe -CommandType Application).Source" : $"command -v {command}",
-            "Already installed elsewhere? Run the command below in a new terminal and paste its full path. Select the CLI executable, not the desktop app or its folder. If the command is not found, use the install step or check your installer's chosen location."));
+            "Use this only if automatic discovery missed an installed client. Run the command in your new terminal. It should print one file location, ending with the client’s name (or .exe on Windows). Select and copy that whole line, then paste it into Client file location. Do not paste the terminal prompt. If it prints nothing or reports that the program cannot be found, finish installation, reopen the terminal and try again. For a custom installation, use the file location shown by its installer; choose the client file, not its folder or desktop app.",
+            terminalHelp));
         return new[]
         {
             Describe("codex", "Codex", "codex",
                 windows ? "irm https://chatgpt.com/codex/install.ps1 | iex" : "curl -fsSL https://chatgpt.com/codex/install.sh | sh",
                 "Use your own ChatGPT account with Codex access.", new[] { "login" },
-                "Run this command and complete the browser sign-in with ChatGPT. AI-front checks for ChatGPT login; API-key login is not accepted.",
+                "Run the command below, then sign in with ChatGPT in the browser that opens. AI-front checks for ChatGPT login; API-key login is not accepted.",
                 new("Installation", "https://learn.chatgpt.com/docs/cli"), new("Sign-in help", "https://learn.chatgpt.com/docs/auth?surface=cli")),
             Describe("antigravity", "Antigravity", "agy",
                 windows ? "irm https://antigravity.google/cli/install.ps1 | iex" : "curl -fsSL https://antigravity.google/cli/install.sh | bash",
                 "Use your own Google account with Antigravity CLI access.", Array.Empty<string>(),
-                "Launch agy from a trusted empty folder and finish its initial setup. It uses an existing local sign-in or opens your browser to sign in. Exit the CLI when finished. AI-front cannot verify its login or entitlement.",
+                "Open a trusted empty folder in your terminal, then run the command below to begin setup. It uses an existing Google sign-in or opens your browser to sign in. Exit the client when finished. AI-front cannot verify its login or entitlement.",
                 new("Installation", "https://antigravity.google/docs/getting-started?tab=cli"), new("Sign-in help", "https://antigravity.google/docs/install/")),
             Describe("copilot", "Copilot", "copilot",
                 windows ? "winget install GitHub.Copilot" : "curl -fsSL https://gh.io/copilot-install | bash",

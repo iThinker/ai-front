@@ -286,7 +286,9 @@ class SampleAppTests(unittest.TestCase):
                 if not guide.evaluate("element => element.open"):
                     guide.locator("summary").first.click()
                 expect(get("setup-steps")).to_be_visible()
-                expect(get("setup-steps").locator("li")).to_have_count(3)
+                expect(get("setup-steps").locator("li")).to_have_count(4)
+                expect(guide).to_contain_text("PowerShell" if os.name == "nt" else "Command + Space" if os.uname().sysname == "Darwin" else "application menu")
+                expect(guide).to_contain_text("Wait for installation to finish")
                 install = get("setup-steps").locator("code").first.inner_text()
                 get("setup-steps").get_by_role("button", name="Copy command").first.click()
                 expect(page.locator("#copyStatus")).to_contain_text("Command copied")
@@ -295,18 +297,36 @@ class SampleAppTests(unittest.TestCase):
                 expect(get("path")).not_to_have_value("")
                 detected_path = get("path").input_value()
                 current = json.loads(request(self.url + "/api/state")[1])
+                self.assertEqual(detected_path, current["candidatePathDisplay"])
+                home = str(Path.home())
+                if current["candidatePath"].startswith(home + os.sep):
+                    self.assertTrue(detected_path.startswith("~" + os.sep))
+                    self.assertNotIn(home, detected_path)
                 status = current["candidatePathStatus"]
                 self.assertEqual(current["candidate"]["setup"]["steps"][1]["executableArguments"], arguments)
                 def quote(value):
                     return "'" + value.replace("'", "''" if os.name == "nt" else "'\\''") + "'"
-                expected_login = ("& " if os.name == "nt" else "") + " ".join(quote(value) for value in [detected_path, *arguments])
+                if detected_path.startswith(("~/", "~\\")):
+                    executable = ("($HOME + " + quote(detected_path[1:]) + ")") if os.name == "nt" else '"$HOME"' + quote(detected_path[1:])
+                else:
+                    executable = quote(detected_path)
+                expected_login = ("& " if os.name == "nt" else "") + " ".join([executable, *map(quote, arguments)])
+                if status in ("Expected", "Unavailable"):
+                    expected_login = current["candidate"]["setup"]["steps"][1]["command"]
                 expect(get("setup-steps").locator("code").nth(1)).to_have_text(expected_login)
                 self.assertIn(status, ("Found", "Expected"))
                 expect(get("path-status")).to_contain_text("Found" if status == "Found" else "not found yet")
                 if status == "Found":
-                    self.assertTrue(os.access(get("path").input_value(), os.X_OK))
-                page.locator("details.locate > summary").click()
-                expect(page.locator("details.locate code")).to_contain_text("Get-Command" if os.name == "nt" else "command -v")
+                    self.assertTrue(os.access(current["candidatePath"], os.X_OK))
+                locate = get("find-path-step")
+                expect(locate).to_contain_text("optional")
+                expect(locate).to_contain_text("one file location")
+                expect(locate).to_contain_text("If it prints nothing")
+                lookup = locate.locator("code").inner_text()
+                self.assertEqual(lookup, current["candidate"]["setup"]["findPathCommand"])
+                self.assertIn("Get-Command" if os.name == "nt" else "command -v", lookup)
+                locate.get_by_role("button", name="Copy command").click()
+                self.assertEqual(page.evaluate("navigator.clipboard.readText()"), lookup)
                 page.locator("details.official-links > summary").click()
                 links = page.locator("details.official-links a")
                 self.assertGreaterEqual(links.count(), 2)
@@ -324,9 +344,29 @@ class SampleAppTests(unittest.TestCase):
                     expect(get("setup-steps").locator("code").nth(1)).to_have_text(expected_copy)
                     get("setup-steps").get_by_role("button", name="Copy command").nth(1).click()
                     self.assertEqual(page.evaluate("navigator.clipboard.readText()"), expected_copy)
+                    home_path = "~\\Owner's AI client\\codex.exe" if os.name == "nt" else "~/Owner's AI client"
+                    get("path").fill(home_path)
+                    get("setup-steps").get_by_role("button", name="Copy command").nth(1).click()
+                    home_command = page.evaluate("navigator.clipboard.readText()")
+                    expected_home = (
+                        "& ($HOME + '\\Owner''s AI client\\codex.exe') 'login'"
+                        if os.name == "nt"
+                        else "\"$HOME\"'/Owner'\\''s AI client' 'login'"
+                    )
+                    self.assertEqual(home_command, expected_home)
+                    if os.name != "nt":
+                        with tempfile.TemporaryDirectory(prefix="aifront-qa-", dir=Path.home()) as directory:
+                            mock_client = Path(directory) / "Owner's AI client"
+                            mock_client.write_text('#!/bin/sh\nprintf "%s\\n" "$@"\n')
+                            mock_client.chmod(0o700)
+                            get("path").fill("~/" + mock_client.relative_to(Path.home()).as_posix())
+                            get("setup-steps").get_by_role("button", name="Copy command").nth(1).click()
+                            copied_command = page.evaluate("navigator.clipboard.readText()")
+                            copied = subprocess.run(["/bin/sh", "-c", copied_command], capture_output=True, text=True, check=True)
+                            self.assertEqual(copied.stdout, "login\n")
                 get("path").fill("/missing/AI front client")
                 get("use-provider").click()
-                expect(page.get_by_role("alert").filter(has_text="No executable")).to_be_visible()
+                expect(page.get_by_role("alert").filter(has_text="No client was found")).to_be_visible()
                 expect(get("path")).to_have_value("/missing/AI front client")
                 page.get_by_role("button", name="Back", exact=True).click()
                 get("provider-" + provider).click()
@@ -373,7 +413,7 @@ class SampleAppTests(unittest.TestCase):
         get("provider-codex").click()
         expect(get("path")).to_have_value(str(client))
         get("path").press("Enter")
-        expect(page.get_by_role("alert").filter(has_text="codex login")).to_be_visible()
+        expect(page.get_by_role("alert").filter(has_text="Sign in with your account")).to_be_visible()
         expect(get("path")).to_have_value(str(client))
         write_client(True)
         get("use-provider").click()
@@ -396,12 +436,12 @@ class SampleAppTests(unittest.TestCase):
         client.unlink()
         get("open").click()
         expect(get("provider-codex")).to_be_visible()
-        expect(page.get_by_role("alert")).to_contain_text("No executable")
+        expect(page.get_by_role("alert")).to_contain_text("No client was found")
         get("provider-codex").click()
         expect(get("path")).to_have_value(str(client))
         expect(get("path-status")).to_contain_text("Saved")
         get("use-provider").click()
-        expect(page.get_by_role("alert")).to_contain_text("No executable")
+        expect(page.get_by_role("alert")).to_contain_text("No client was found")
 
     def test_rejected_message_keeps_draft(self):
         get = self.page.get_by_test_id

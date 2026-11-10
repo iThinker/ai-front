@@ -29,9 +29,10 @@ Back cancels pending setup navigation. Choosing a candidate is not a provider sw
 
 ## Complete setup
 
-- Explain account eligibility and give concise numbered steps for the host platform. Show terminal commands with a copy action when appropriate; official links supplement the instructions. Copying a command must not execute it.
+- Explain account eligibility and give concise numbered steps for the host platform: open the terminal app, install, sign in, optionally locate the installed client, then connect. Explain how to paste and run each command and what to expect afterward. Show commands in separate copyable code blocks, including path lookup; error messages refer to the relevant step instead of burying executable commands in prose. Official links supplement the instructions. Copying a command must not execute it.
 - For a local-client adapter, prefill a discovered installation or a clearly labeled expected location. Preserve saved and manually entered paths. A suggested path is not a detected installation, and finding a file is not proof of login or compatibility.
 - Explain how to find a custom installation. Offer explicit rediscovery after installation without restarting AI-front; only that action may replace a stale saved path with a newly discovered location.
+- Path-lookup instructions explain which output to copy, where to paste it and what to do if no path is returned. Display paths within the current user's home folder with `~`; obtain that folder from the operating system. Keep canonical absolute paths for checks, execution and identity comparison. Copied shell commands must expand the home-folder prefix correctly rather than quote `~/…` as a literal filename.
 - Show progress while checking setup, prevent duplicate checks and keep Back usable. Explain failures with a next action: correct the path, install a compatible client or sign in. Preserve entered configuration so it can be corrected.
 - Missing or invalid saved setup returns to provider selection with an explanation. A changed or invalidated saved provider must not carry the previous provider's conversation into a new session.
 

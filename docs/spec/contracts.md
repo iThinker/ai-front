@@ -6,7 +6,7 @@ These are semantic contracts, independent of language or rendering framework. Th
 
 A provider descriptor has a stable ID, display name, icon identity, setup instructions, labeled setup links and capabilities. Icons need accessible names through the provider button; they must not be loaded from remote tracking URLs during normal rendering. Only implemented integrations appear as supported choices.
 
-An optional structured setup guide supplies the host platform, ordered steps with titles/text and optional copyable commands, plus guidance for locating an existing client. A step may supply executable arguments so the view can compose a correctly shell-quoted command using the selected absolute path, including installations outside PATH. Provider-specific facts belong to the adapter's metadata; views render them consistently. Installation commands must be grounded in official instructions and are never executed by rendering or copying them.
+An optional structured setup guide supplies the host platform, instructions for opening its terminal, ordered steps with titles/text and optional copyable commands, expected results after commands, and guidance for locating an existing client. A step may supply executable arguments so the view can compose a correctly shell-quoted command using the selected path, including installations outside PATH. Provider-specific facts belong to the adapter's metadata; views render them consistently. Installation commands must be grounded in official instructions and are never executed by rendering or copying them.
 
 Configuration contains provider identity and provider-specific **nonsecret** setup values. The current CLI bridge uses an absolute executable path. No password or API-key field belongs in this setup flow.
 
@@ -17,6 +17,8 @@ The provider service exposes:
 - **Create session:** bind a session to that confirmed provider/configuration. Creating it must not send a prompt or silently select another account/provider.
 
 Provider instructions may link to official installation, login and account facilities. Returning from an external link does not itself validate setup; confirmation checks it again.
+
+Local-client path metadata may include a home-relative display form. The canonical path still identifies the executable; changing between equivalent `~/…` and absolute spellings must not change the conversation. Only the current user's actual home path, at a complete directory boundary, is abbreviated. Host paths and usernames must not be baked into provider defaults.
 
 ## Chat session
 

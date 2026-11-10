@@ -11,12 +11,19 @@ static class CliSetupChecks
         try
         {
             var service = new CliProviderService();
+            var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+            var homePath = Path.Combine(home, "Owner's AI client", "codex");
+            var displayPath = service.ResolvePath("codex", homePath);
+            Check(displayPath.Path == homePath && displayPath.DisplayPath == Path.Combine("~", "Owner's AI client", "codex"), "saved home paths must display with tilde while retaining the absolute executable path");
+            var neighborPath = home + "-other" + Path.DirectorySeparatorChar + "codex";
+            Check(service.ResolvePath("codex", neighborPath).DisplayPath == neighborPath, "home abbreviation must respect a directory boundary");
+            Check(service.ResolvePath("codex", home).DisplayPath == "~", "the home directory itself must abbreviate to tilde");
             var missing = Path.Combine(directory, "missing");
             var result = await service.CheckSetupAsync(new("codex", missing));
-            Check(result.Readiness == SetupReadiness.NeedsSetup && result.Error?.Contains("No executable") == true, "missing executable needs an actionable install/path error");
+            Check(result.Readiness == SetupReadiness.NeedsSetup && result.Error?.Contains("No client was found") == true, "missing executable needs an actionable install/path error");
             Check(service.ResolvePath("codex", missing).Path == missing, "saved path must take precedence over automatic discovery");
             var relative = await service.CheckSetupAsync(new("codex", "codex"));
-            Check(relative.Readiness == SetupReadiness.NeedsSetup && relative.Error?.Contains("full executable path") == true, "relative executable needs a path correction");
+            Check(relative.Readiness == SetupReadiness.NeedsSetup && relative.Error?.Contains("client file location", StringComparison.OrdinalIgnoreCase) == true, "relative executable needs a path correction");
             using var cancelled = new CancellationTokenSource();
             cancelled.Cancel();
             try
@@ -26,20 +33,20 @@ static class CliSetupChecks
             }
             catch (OperationCanceledException) { }
             foreach (var provider in CliProviderService.Providers)
-                Check(provider.Setup is { Steps.Count: >= 3 } guide && guide.Steps[0].Command != null && guide.Steps[1].Command != null && guide.FindPathCommand.Length > 0, "every installed-client provider requires inline install/login/path steps");
+                Check(provider.Setup is { Steps.Count: >= 3 } guide && guide.Steps[0].Command != null && guide.Steps[1].Command != null && guide.FindPathCommand.Length > 0 && !string.IsNullOrWhiteSpace(guide.TerminalHelp), "every installed-client provider requires terminal, install, login and path guidance");
             if (OperatingSystem.IsWindows())
                 return;
             var executable = Path.Combine(directory, "codex");
             await WriteCodexAsync(executable, "Not logged in", 1);
             Environment.SetEnvironmentVariable("PATH", directory);
             var detected = service.ResolvePath("codex");
-            Check(detected.Path == executable && detected.Status == ExecutablePathStatus.Found && detected.Source == "PATH", "PATH discovery must find runnable executables without invoking them");
+            Check(detected.Path == executable && detected.DisplayPath == executable && detected.Status == ExecutablePathStatus.Found && detected.Source == "PATH", "PATH discovery must find runnable executables without invoking them and preserve external paths");
             var quoted = service.ResolvePath("codex", "\"" + executable + "\"");
             Check(quoted.Path == executable, "quoted full executable path must normalize");
-            var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
             Check(service.ResolvePath("codex", "~/aifront-test-missing").Path == Path.Combine(home, "aifront-test-missing"), "tilde path must expand without shell execution");
+            Check(service.ResolvePath("codex", "~/Owner's AI client/codex").Path == homePath, "manually entered tilde paths must canonicalize before configuration comparison");
             var signedOut = await service.CheckSetupAsync(new("codex", executable));
-            Check(signedOut.Readiness == SetupReadiness.NeedsSetup && signedOut.Error?.Contains("codex login") == true, "signed-out Codex must receive actionable ChatGPT sign-in instructions");
+            Check(signedOut.Readiness == SetupReadiness.NeedsSetup && signedOut.Error?.Contains("Sign in with your account") == true, "signed-out Codex must receive actionable ChatGPT sign-in instructions");
             await WriteCodexAsync(executable, "Logged in using ChatGPT", 0);
             Check((await service.CheckSetupAsync(new("codex", executable))).Readiness == SetupReadiness.Ready, "local ChatGPT login fixture should be ready");
             await WriteCodexAsync(executable, "Logged in using an API key", 0);
@@ -51,7 +58,7 @@ static class CliSetupChecks
             var fallback = service.ResolvePath("antigravity");
             Check(fallback.Path == Path.Combine(home, ".local", "bin", "agy") || fallback.Status == ExecutablePathStatus.Found, "missing CLI must suggest its documented platform default");
             if (fallback.Status == ExecutablePathStatus.Expected)
-                Check(!File.Exists(fallback.Path), "expected path must not claim an installed binary");
+                Check(!File.Exists(fallback.Path) && fallback.DisplayPath == Path.Combine("~", ".local", "bin", "agy"), "expected home path must display with tilde without claiming an installed binary");
         }
         finally
         {

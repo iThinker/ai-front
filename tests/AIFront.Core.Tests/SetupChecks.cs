@@ -26,9 +26,18 @@ static class SetupChecks
         Check(!vm.State.IsCheckingSetup && vm.State.Screen == Screen.Chat && vm.State.Readiness == SetupReadiness.UnknownAuth && store.Config?.Path == "detected", "unknown authentication must stay explicit after confirmation");
         service.Pending = null;
         await vm.SendAsync("old provider context");
+        vm.SetDraft("keep this draft");
+        vm.ShowSettings();
+        vm.ShowProviders();
+        vm.SelectProvider("one");
+        await vm.ConfirmSetupAsync("~/detected");
+        Check(store.Config?.Path == "detected" && vm.State.Messages.Count == 2 && vm.State.Draft == "keep this draft", "equivalent displayed path must preserve conversation and draft while saving its canonical path");
         vm.Close();
+        store.Config = new("one", "~/detected");
         await vm.OpenAsync();
-        Check(vm.State.Messages.Count == 2, "reopening unchanged setup must preserve conversation");
+        Check(vm.State.Messages.Count == 2, "reopening an equivalent saved path must preserve conversation");
+        await vm.SendAsync("continued conversation");
+        Check(service.LastRequest?.History.Single().User == "old provider context", "equivalent setup must preserve provider history");
         vm.Close();
         store.Config = new("one", "changed");
         await vm.OpenAsync();
@@ -73,7 +82,7 @@ static class SetupChecks
         public ChatRequest? LastRequest;
         public ProviderPath ResolvePath(string providerId, string? savedPath = null) => savedPath == null
             ? new("detected", ExecutablePathStatus.Found, "PATH")
-            : new(savedPath, ExecutablePathStatus.Saved, "Saved path");
+            : new(savedPath == "~/detected" ? "detected" : savedPath, ExecutablePathStatus.Saved, "Saved path");
         public async Task<SetupReadiness> CheckAsync(ProviderConfig config, CancellationToken cancellationToken = default) => (await CheckSetupAsync(config, cancellationToken)).Readiness;
         public Task<ProviderSetupResult> CheckSetupAsync(ProviderConfig config, CancellationToken cancellationToken = default)
         {

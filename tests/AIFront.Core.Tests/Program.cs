@@ -44,8 +44,8 @@ vm.SetDraft("kept draft");
 vm.ShowSettings();
 vm.ShowProviders();
 vm.SelectProvider("demo");
-await vm.ConfirmSetupAsync("path");
-Check(service.Sessions.Count == 2 && vm.State.IsWaiting, "same setup must preserve active attempt");
+await vm.ConfirmSetupAsync("~/path");
+Check(service.Sessions.Count == 2 && vm.State.IsWaiting, "equivalent displayed setup path must preserve active attempt");
 vm.Stop();
 await sameSetupPending;
 Check(service.Sessions[0].Cancels == 1 && service.Sessions[1].Cancels == 0, "stop must cancel original session");
@@ -102,6 +102,7 @@ sealed class Context : IContextSource
 sealed class Service : IProviderService
 {
     public List<Session> Sessions = new(); public Session Session => Sessions[0]; public TaskCompletionSource<SetupReadiness>? CheckPending;
+    public ProviderPath ResolvePath(string providerId, string? savedPath = null) => new(savedPath == "~/path" ? "path" : savedPath ?? "", ExecutablePathStatus.Saved, "Saved path");
     public Task<SetupReadiness> CheckAsync(ProviderConfig config, CancellationToken cancellationToken = default) => CheckPending?.Task ?? Task.FromResult(SetupReadiness.Ready);
     public IChatSession CreateSession(ProviderConfig config)
     {
