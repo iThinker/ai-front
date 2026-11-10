@@ -17,6 +17,7 @@ public sealed class AiFrontViewModel
     ProviderPath candidatePath = new("", ExecutablePathStatus.Unavailable, "No installation found");
     bool checkingSetup;
     IReadOnlyList<ProviderAccount> accounts = Array.Empty<ProviderAccount>();
+    string? activeAccountLabel;
     ProviderDescriptor? candidate;
     IChatSession? session;
     CancellationTokenSource? attempt, lifetime;
@@ -63,7 +64,7 @@ public sealed class AiFrontViewModel
         return new(screen, providers, candidate, activeProvider, candidatePath.Path, readiness,
             Array.AsReadOnly(messages.ToArray()), draft, attemptId != null,
             screen == Screen.Setup ? setupError : error, retryText != null && attemptId == null,
-            activeProvider?.AttachmentsSupported ?? false, candidatePath.Status, candidatePath.Source, checkingSetup, candidatePath.DisplayPath, accounts, accounts.FirstOrDefault(a => a.Id == config?.ConnectionId)?.Label);
+            activeProvider?.AttachmentsSupported ?? false, candidatePath.Status, candidatePath.Source, checkingSetup, candidatePath.DisplayPath, accounts, activeAccountLabel);
     }
     void Publish() => Changed?.Invoke(State);
     public async Task OpenAsync()
@@ -101,6 +102,7 @@ public sealed class AiFrontViewModel
                 {
                     activeReadiness = result.Readiness;
                     config = saved;
+                    activeAccountLabel = savedAccounts.FirstOrDefault(a => a.Id == saved?.ConnectionId)?.Label;
                     candidate = provider;
                     candidatePath = service.ResolvePath(provider.Id, saved!.Path);
                     session = service.CreateSession(saved!);
@@ -110,6 +112,7 @@ public sealed class AiFrontViewModel
                 {
                     candidate = provider;
                     config = null;
+                    activeAccountLabel = null;
                     session = null;
                     if (saved != null)
                         error = result.Error ?? "Saved setup is no longer available. Choose a provider to repair the path or sign in again.";
@@ -252,6 +255,7 @@ public sealed class AiFrontViewModel
                     session = nextSession;
                 activeReadiness = result.Readiness;
                 config = savedConfig = next;
+                activeAccountLabel = nextAccounts.FirstOrDefault(a => a.Id == next.ConnectionId)?.Label;
                 accounts = nextAccounts;
                 screen = Screen.Chat;
             }
@@ -389,6 +393,7 @@ public sealed class AiFrontViewModel
             if (!opened || version != generation) return;
             cancelled = CancelLocked();
             config = null;
+            activeAccountLabel = null;
             session = null;
             ClearConversationLocked();
             error = result.Warning;

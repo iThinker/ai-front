@@ -6,7 +6,8 @@ static class AccountSetupChecks
     {
         var provider = new ProviderDescriptor("account", "Account", "", "", [], SetupKind: ProviderSetupKind.Account);
         var service = new AccountService();
-        var vm = new AiFrontViewModel([provider], new Store(), new Context(), service);
+        var executable = new ProviderDescriptor("client", "Client", "", "", []);
+        var vm = new AiFrontViewModel([provider, executable], new Store(), new Context(), service);
         await vm.OpenAsync();
         vm.SelectProvider("account", true);
         Require(await vm.BeginSignInAsync(expectedProviderId: "other") == null && !vm.State.IsCheckingSetup, "stale provider launch must not start sign-in");
@@ -29,6 +30,16 @@ static class AccountSetupChecks
         vm.SelectProvider("account");
         Require(vm.State.Screen == Screen.Chat && vm.State.Messages.Count == 2 && vm.State.Draft == "kept draft", "active provider selection must resume conversation and draft");
         Require(service.Checks == checks && service.Sessions == sessions && vm.State.Readiness == SetupReadiness.Ready, "active selection must preserve connection and readiness without checks");
+        vm.ShowSettings();
+        vm.ShowProviders();
+        vm.SelectProvider("client");
+        var accountLists = service.AccountLists;
+        vm.ShowProviders();
+        vm.SelectProvider("account");
+        vm.ShowSettings();
+        Require(vm.State.ActiveAccountLabel == "First account", "browsing another provider must preserve the active account label in settings");
+        Require(service.Checks == checks && service.Sessions == sessions && service.AccountLists == accountLists, "resuming after browsing must reuse the session without provider calls");
+        Require(vm.State.Messages.Count == 2 && vm.State.Draft == "kept draft", "browsing another provider must preserve conversation and draft");
         vm.ConfigureProvider();
         await vm.ContinueAccountAsync("first");
         Require(vm.State.Screen == Screen.Chat && service.Checks == checks && service.Sessions == sessions, "active account continue must reuse the current session without checks");
@@ -52,12 +63,16 @@ static class AccountSetupChecks
     static void Require(bool value, string message) { if (!value) throw new Exception(message); }
     sealed class AccountService : IProviderService, IAccountProviderService
     {
-        public Task<IReadOnlyList<ProviderAccount>> ListAccountsAsync(string providerId, CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<ProviderAccount>>([]);
+        public Task<IReadOnlyList<ProviderAccount>> ListAccountsAsync(string providerId, CancellationToken cancellationToken = default)
+        {
+            AccountLists++;
+            return Task.FromResult<IReadOnlyList<ProviderAccount>>([new("first", "First account", connected), new("second", "Second account", connected)]);
+        }
         TaskCompletionSource<ProviderSetupResult>? pending;
         public TaskCompletionSource<ProviderDisconnectResult>? PendingDisconnect;
         public string? DisconnectedAccount;
         bool connected;
-        public int Checks, Sessions;
+        public int Checks, Sessions, AccountLists;
         public Task<AccountSignInAttempt> BeginSignInAsync(string providerId, string? accountId = null, CancellationToken cancellationToken = default)
         {
             pending = new(TaskCreationOptions.RunContinuationsAsynchronously);
