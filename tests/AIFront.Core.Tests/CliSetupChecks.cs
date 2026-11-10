@@ -82,7 +82,26 @@ static class CliSetupChecks
         finally
         {
             Environment.SetEnvironmentVariable("PATH", priorPath);
-            Directory.Delete(directory, true);
+            await DeleteFixtureDirectoryAsync(directory);
+        }
+    }
+
+    static async Task DeleteFixtureDirectoryAsync(string directory)
+    {
+        var elapsed = Stopwatch.StartNew();
+        while (true)
+        {
+            try
+            {
+                Directory.Delete(directory, true);
+                return;
+            }
+            catch (Exception error) when (OperatingSystem.IsWindows()
+                && (error is IOException or UnauthorizedAccessException)
+                && elapsed.Elapsed < TimeSpan.FromSeconds(5))
+            {
+                await Task.Delay(25);
+            }
         }
     }
 
@@ -112,10 +131,18 @@ static class CliSetupChecks
         finally
         {
             timeout.Cancel();
-            if (child is { HasExited: false })
-                child.Kill(entireProcessTree: true);
-            child?.Dispose();
-            await send.WaitAsync(TimeSpan.FromSeconds(5));
+            try
+            {
+                if (child is { HasExited: false })
+                    child.Kill(entireProcessTree: true);
+                await send.WaitAsync(TimeSpan.FromSeconds(5));
+                if (child != null)
+                    await child.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(5));
+            }
+            finally
+            {
+                child?.Dispose();
+            }
         }
     }
 

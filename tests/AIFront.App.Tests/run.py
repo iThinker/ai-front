@@ -639,7 +639,11 @@ class SampleAppTests(unittest.TestCase):
                     expect(answer).to_contain_text("You’re using the AI-front test app.")
                     self.assertNotIn('"response"', answer.inner_text())
                 else:
-                    content = answer.locator(".plain-content").inner_text()
+                    completed = json.loads(request(self.url + "/api/state")[1])
+                    assistant = next(message for message in reversed(completed["messages"]) if message["role"] == "assistant")
+                    rendered = answer.locator(".plain-content")
+                    expect(rendered).to_have_text(assistant["plainText"])
+                    content = rendered.inner_text()
                     expected = {"response": "You’re using the AI-front test app."} if scenario == "jsonwrapper" else {"application": "AI-front test app", "status": "ready", "response": "data field"}
                     self.assertEqual(json.loads(content), expected)
                 self.assertEqual(get("conversation").locator(".user").count(), 1)
