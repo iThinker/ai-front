@@ -420,7 +420,9 @@ class SampleAppTests(unittest.TestCase):
     def test_saved_installed_setup_auth_recovery_and_invalidation(self):
         page = self.page
         get = page.get_by_test_id
-        fixture_directory = Path(self.tmp.name) / "readiness-fixture"
+        fixture_tmp = tempfile.TemporaryDirectory(prefix="aifront-qa-", dir=Path.home())
+        self.addCleanup(fixture_tmp.cleanup)
+        fixture_directory = Path(fixture_tmp.name)
         client = copy_cli_fixture(self.cli_fixture, fixture_directory, "offline client.exe" if os.name == "nt" else "offline client")
         def write_client(logged_in, delay=False):
             (fixture_directory / "fixture.json").write_text(json.dumps({
@@ -457,6 +459,14 @@ class SampleAppTests(unittest.TestCase):
         get("change-provider").click()
         get("provider-codex").click()
         expect(get("path")).to_have_value(str(client))
+        expect(get("path-status")).to_contain_text("Saved")
+        setup = json.loads(request(self.url + "/api/state")[1])
+        self.assertEqual(setup["candidatePath"], str(client))
+        display_path = setup["candidatePathDisplay"]
+        self.assertTrue(display_path.startswith("~"))
+        get("path").fill(display_path)
+        expect(get("path-status")).to_contain_text("Saved")
+        get("path").fill(str(client))
         expect(get("path-status")).to_contain_text("Saved")
         page.get_by_role("button", name="Back", exact=True).click()
         page.get_by_role("button", name="Back", exact=True).click()

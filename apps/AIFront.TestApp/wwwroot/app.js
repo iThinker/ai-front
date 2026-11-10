@@ -193,7 +193,7 @@ function setupCommand(step, guide) {
     (!absolute && !homeRelative) ||
     !Array.isArray(step.executableArguments) ||
     (state &&
-      setupPath === candidateDisplayPath(state) &&
+      matchesCandidatePath(state) &&
       ["Expected", "Unavailable"].includes(state.candidatePathStatus))
   )
     return step.command;
@@ -260,8 +260,11 @@ function setupGuide(p) {
 function candidateDisplayPath(s) {
   return s.candidatePathDisplay ?? s.candidatePath ?? "";
 }
+function matchesCandidatePath(s) {
+  return [s.candidatePath, candidateDisplayPath(s)].includes(setupPath);
+}
 function pathStatus(s) {
-  const edited = setupPath !== candidateDisplayPath(s);
+  const edited = !matchesCandidatePath(s);
   const status = edited ? "Explicit" : s.candidatePathStatus;
   const sources = {
     PATH: "AI-front found this among the programs your terminal can open.",
