@@ -28,9 +28,10 @@ static class ContentChecks
         const string html = "<script>alert('x')</script><img src=\"https://example.com/track\" onerror=\"alert(1)\">";
         Check(Normalize(html).PlainText == html, "HTML remains literal text");
         var markdown = Normalize("# Heading\n\n**bold** and `a * b`\n\n3. third\n4. fourth\n\n[guide](https://example.com/guide) ![diagram](https://example.com/track)\n\n| A | B |\n| - | - |\n| one | two |\n\n$x_{n+1} = x_n * 2$");
-        Check(markdown.PlainText.Contains("Heading\n") && markdown.PlainText.Contains("bold and a * b") && markdown.PlainText.Contains("3. third") && markdown.PlainText.Contains("4. fourth"), "Markdown readable without syntax");
-        Check(markdown.PlainText.Contains("guide (https://example.com/guide)") && markdown.PlainText.Contains("diagram") && !markdown.PlainText.Contains("https://example.com/track"), "plain links retain destination and images use alt only");
-        Check(markdown.PlainText.Contains("A | B") && markdown.PlainText.Contains("one | two") && markdown.PlainText.Contains("x_{n+1} = x_n * 2"), "table boundaries and math retained");
+        var readable = markdown.PlainText.ReplaceLineEndings("\n");
+        Check(readable.Contains("Heading\n") && readable.Contains("bold and a * b") && readable.Contains("3. third") && readable.Contains("4. fourth"), "Markdown readable without syntax");
+        Check(readable.Contains("guide (https://example.com/guide)") && readable.Contains("diagram") && !readable.Contains("https://example.com/track"), "plain links retain destination and images use alt only");
+        Check(readable.Contains("A | B") && readable.Contains("one | two") && readable.Contains("x_{n+1} = x_n * 2"), "table boundaries and math retained");
         try { Normalize(new string('x', AssistantContentNormalizer.MaximumBytes + 1)); throw new Exception("oversize accepted"); }
         catch (ArgumentException) { }
 
