@@ -629,10 +629,12 @@ class SampleAppTests(unittest.TestCase):
         get = self.page.get_by_test_id
         for scenario, question in (("jsonwrapper", "What app am I using?"), ("jsondata", "Show the application data as JSON."), ("jsonwrapper", "Return the response object as JSON.")):
             with self.subTest(scenario=scenario):
-                get("scenario").select_option(scenario)
+                with self.page.expect_response(lambda response: response.url.endswith("/api/development") and response.request.method == "PUT"):
+                    get("scenario").select_option(scenario)
                 self.enter_chat("copilot")
                 get("draft").fill(question)
-                get("send").click()
+                with self.page.expect_response(lambda response: response.url.endswith("/api/command") and response.request.post_data_json.get("type") == "send"):
+                    get("send").click()
                 self.wait_for_answer()
                 answer = get("conversation").locator(".assistant")
                 if scenario == "jsonwrapper" and "JSON" not in question:
