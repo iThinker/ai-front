@@ -12,6 +12,7 @@ Start with the [frontend blueprint](docs/spec/frontend-blueprint.md), [specifica
 | --- | --- |
 | [src/AIFront.Core/](src/AIFront.Core) | UI-independent ViewModel and public integration contracts |
 | [src/AIFront.Providers.Cli/](src/AIFront.Providers.Cli) | Bridge to existing provider client adapters |
+| [src/AIFront.Providers.ChatGpt/](src/AIFront.Providers.ChatGpt) | Direct browser sign-in and user-funded ChatGPT plan access |
 | [apps/AIFront.TestApp/](apps/AIFront.TestApp) | Local browser test bed and development controls |
 | [tests/](tests) | Core and headless browser acceptance checks |
 | [transports/](transports) | Reused CLI adapters and earlier transport evidence |
@@ -35,6 +36,8 @@ Windows uses [run-aifront.ps1](scripts/run-aifront.ps1); the VS Code tasks selec
 ## Verify locally
 
 Run `dotnet run --project tests/AIFront.Core.Tests` for focused offline core checks. [Browser-test instructions](docs/testing/aifront.md) cover repeatable headless acceptance. Live testing is separate and explicit; default tests do not spend AI allowance.
+
+The [ChatGPT sign-in option](docs/providers/chatgpt-sign-in.md) uses an app-specific browser connection without a CLI installation or developer API key. In the test app choose **Your accounts → ChatGPT → Continue with ChatGPT**. The provider guide distinguishes local personal-project eligibility from paid or hosted distribution.
 
 Earlier Unity, Godot and mod verification remains available as legacy evidence. Those examples are not the current reference architecture.
 

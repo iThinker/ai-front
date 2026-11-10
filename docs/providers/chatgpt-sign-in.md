@@ -1,15 +1,33 @@
-# Sign in with ChatGPT: qualification
+# Sign in with ChatGPT
 
-Reviewed 2026-11-09 against OpenAI's documentation. This is a candidate integration, not evidence of a working or distributable adapter. A personal project running locally need not be open source: OpenAI lists local personal projects, open-source projects and selected private apps for ChatGPT plan usage. Paid or remotely hosted apps must request access before offering it to users. Identity-only sign-in has a separate, limited commercial-partner trial. Eligible Plus or Pro users must separately consent to plan usage. See the [cookbook](https://developers.openai.com/cookbook/articles/sign-in-with-chatgpt) and [quickstart](https://developers.openai.com/siwc/quickstart).
+Reviewed 2026-11-09 against OpenAI's documentation. The [direct adapter](../../src/AIFront.Providers.ChatGpt/) is implemented for local evaluation. It uses browser authorization and the user's ChatGPT entitlement without installing Codex, entering an API key or operating an inference relay.
 
-The current prototype retains one registration at a time; it does not yet implement OpenAI’s multiple-account picker. The user can disconnect before connecting another account. macOS and Windows credential storage and live ChatGPT plan inference require separate qualification.
+A personal project running locally need not be open source: OpenAI lists local personal projects, open-source projects and selected private apps for ChatGPT plan usage. Paid or remotely hosted apps must request access before offering it to users. Identity-only sign-in has a separate, limited commercial-partner trial. Eligible Plus or Pro users must separately consent to plan usage. See the [cookbook](https://developers.openai.com/cookbook/articles/sign-in-with-chatgpt) and [quickstart](https://developers.openai.com/siwc/quickstart).
 
 This repository's local proof of concept and each future embedding application must be assessed in their own distribution and hosting context. An open-source reusable component does not by itself establish that a private or paid host qualifies. This is an inference from OpenAI's app-specific eligibility language, not an approval determination. No license choice, publication, access request or distribution authorization is implied.
+
+## Try the reference app
+
+1. Run the [test app](../../apps/AIFront.TestApp/README.md), open Developer tools and choose **Your accounts**. Close Developer tools to use the product pane.
+2. Open AI-front, choose **ChatGPT**, then **Continue with ChatGPT**. If another provider is already connected, use Settings → Choose provider.
+3. In the system browser, sign in, review the **AI-front** registration and grant ChatGPT plan usage. Return to the app; successful authorization opens chat automatically. No inference occurs during sign-in.
+4. Send a question. The host's bounded context is included automatically. Settings offers saved account selection, another account, disconnect and Manage usage. Disconnect clears local tokens; a warning explains if remote revocation could not be confirmed.
+
+The account catalog supplies model names on each request. The initial adapter selects the first visible model in the server's order; this is an app selection policy, not a claim that the provider declares it the default. No model ID is bundled. Responses use the shared rich/plain normalization contract.
+
+macOS uses Keychain. Windows uses current-user DPAPI with atomic encrypted-file replacement. The application's stable name also namespaces its local storage; unrelated embedding hosts must supply their own truthful app identity. Registration mappings and the installation's opaque host ID survive disconnect; tokens do not. Refreshes are serialized across instances/processes. Linux, mobile and browser-only credential/callback implementations remain unqualified.
+
+## Qualification
+
+- macOS: 24 offline protocol/lifecycle scenarios and all 14 browser journeys passed. Synthetic native storage testing covered 16 KiB round-trip, replacement and deletion in an isolated namespace. Desktop and narrow account screens were reviewed.
+- The dependency audit, including transitive packages, reported no known vulnerabilities for the pinned identity-validation dependency.
+- A real Firefox handoff reached OpenAI's **Connect AI-front to ChatGPT** plan-permission screen. Owner consent and completed live inference are separate evidence; reaching that screen alone does not prove either.
+- Windows native checks and live-account outcomes are recorded in [progress](../PROGRESS.md). Earlier Codex CLI successes do not qualify this separate direct route.
 
 ## Integration acceptance
 
 - Follow the documented [registration and sign-in flow](https://developers.openai.com/siwc/token-sharing-open-source/sign-in): stable per-installation host ID, browser authorization with PKCE, state and nonce, loopback `127.0.0.1` callback, issued client ID, verified ID token and granted plan-use scope. Identity alone does not enable inference. Preserve each account/workspace registration separately.
-- Keep credentials in protected local runtime storage, never browser storage, frontend settings, logs or URLs. Atomically replace rotating tokens and serialize refreshes. Support sign-out and report unconfirmed remote revocation. See [accounts and sessions](https://developers.openai.com/siwc/token-sharing-open-source/profiles-and-sessions).
+- Keep credentials in protected local runtime storage, never browser storage, frontend settings or logs. Access/refresh tokens never enter URLs; a retained ID-token hint goes only to the approved authorization endpoint, behind an opaque local launch action. Atomically replace rotating tokens and serialize refreshes. Support sign-out and report unconfirmed remote revocation. See [accounts and sessions](https://developers.openai.com/siwc/token-sharing-open-source/profiles-and-sessions).
 - Retrieve account-specific models and use the public Responses endpoint with `store: false` and `stream: true`; require `response.completed` and handle failed, incomplete and interrupted streams. Feed completed content through the shared normalization and plain-fallback contract. See [models and inference](https://developers.openai.com/siwc/token-sharing-open-source/models-and-inference).
 - Use the approved **Continue with ChatGPT** sign-in presentation, identify plan usage, and offer **Manage usage** including on usage-limit errors. Usage can consume the user's plan allowance or available credits; do not claim unlimited or cost-free usage. OpenAI documents shared Plus usage limits and user-managed limits in [accounts and sessions](https://developers.openai.com/siwc/token-sharing-open-source/profiles-and-sessions).
 - Verify consent denial, missing entitlement, expired/revoked credentials, limit errors, cancellation, retry, account switching and credential isolation using offline fixtures before any owner-authorized live test. Preserve drafts and existing provider selection until the new setup is confirmed. A successful fixture or sign-in is not proof of live inference, host eligibility or distribution rights.

@@ -1,8 +1,26 @@
 # AI-front sample verification
 
-Recorded 2026-11-09 on macOS: app/bridge builds and focused core checks pass. Eleven headless Chromium scenarios pass, including first-use setup, recovery, navigation, keyboard and responsive checks. Desktop and narrow screenshots were reviewed. The latest authorized live check automatically found the owner's existing Codex installation and verified ChatGPT sign-in. One request, “What app am I using?”, rendered “You’re using AI-front test app.” with the app name emphasized. This verifies a short live answer with basic emphasis; broader rich formatting is established by offline fixtures. The offline suite makes no live requests. This is reference-app evidence, not production or cross-platform qualification.
+Recorded 2026-11-09 on macOS: app/bridge builds, focused core checks and **14 headless Chromium scenarios** pass, including first-use setup, account sign-in fixtures, recovery, navigation, keyboard and responsive checks. Desktop and narrow screenshots were reviewed. This is reference-app evidence, not production or universal platform qualification. The offline suite makes no live requests.
 
-The sample app is a local harness for the shared presenter. Its default mode uses offline fixtures: it does not log in, launch provider executables, or make inference requests. Installed-client mode is a separate, explicit selection and does not by itself establish provider eligibility or distribution approval.
+Earlier authorized Codex CLI evidence automatically found the owner's installation and verified its ChatGPT login. One request, “What app am I using?”, rendered the app name with basic emphasis. Broader formatting is covered by offline fixtures. This CLI result does not establish the new direct ChatGPT route's authorization or inference.
+
+The sample app is a local harness for the shared presenter. Its default mode uses offline fixtures: it does not log in, launch provider executables, or make inference requests. **Your accounts** is a separate, explicit mode for direct account and installed-client adapters; it does not by itself establish provider eligibility or distribution approval.
+
+The ChatGPT account addition passes 24 offline provider scenarios and expands the browser suite to **14 scenarios** on macOS. New cases cover local fixture browser handoff, missing permission/expiry/cancellation, saved accounts, preserved work during a cancelled account change and cleared history after a confirmed account switch. The existing CLI cases remain. The [provider guide](../providers/chatgpt-sign-in.md) records real-sign-in and platform evidence separately.
+
+Run the direct provider protocol suite without contacting OpenAI:
+
+```sh
+dotnet run --project tests/AIFront.ChatGpt.Tests
+```
+
+An additional opt-in native credential-store check uses a new random namespace, synthetic 16 KiB data, overwrite and deletion. It does not read the app's account records or authenticate:
+
+```sh
+dotnet run --project tests/AIFront.ChatGpt.Tests -- --native-store-test
+```
+
+The native-store switch runs that check only; run both commands for protocol and platform-storage evidence. The regular protocol suite verifies PKCE/callback binding, issued registrations, signed token validation, permission checks, account isolation, refresh rotation across provider instances, revoked/failed sessions, bounded streaming/refusals and safe terminal failures. Real browser consent, account-specific model availability and live response completion require owner action; an offline pass is not proof of them.
 
 Run the repeatable browser check with Python 3.9 or newer, .NET SDK 8 and the ASP.NET Core 8 runtime. The runner checks `AIFRONT_DOTNET`, then `DOTNET`, then `PATH`, and finally installed Unity SDKs on macOS:
 
@@ -15,9 +33,9 @@ python3 -m venv .local/aifront-qa-venv
 
 The runner starts and stops its own server on an available loopback port, uses temporary settings, and launches headless Chromium. It covers:
 
-- All four providers’ terminal-opening, install/sign-in and optional locate/paste instructions; separate copyable commands and expected lookup output; found versus suggested locations, manual correction and rediscovery.
+- All four CLI providers’ terminal-opening, install/sign-in and optional locate/paste instructions; separate copyable commands and expected lookup output; found versus suggested locations, manual correction and rediscovery. Direct ChatGPT setup uses account choices and browser sign-in instead of path controls.
 - Home-directory paths displayed with `~`, canonical saved paths and unchanged-session/history preservation after equivalent path confirmation. Exact login-command copying covers spaces/apostrophes; a copied POSIX `~/…` command runs against a harmless temporary executable beneath the existing home directory.
-- Offline versus installed mode through the separate Developer tools pane; every development control remains outside AI-front and hidden when that pane is collapsed, including at 320 pixels. Missing-client errors, canceled setup checks, mock sign-in recovery, saved setup reuse and a deleted executable.
+- Offline demo versus Your accounts through the separate Developer tools pane; every development control remains outside AI-front and hidden when that pane is collapsed, including at 320 pixels. Missing-client errors, canceled setup checks, mock sign-in recovery, saved setup reuse and a deleted executable.
 - Composer focus, Enter/Shift+Enter, synthetic IME composition across polling, draft/history preservation during navigation, oversized-message rejection and local connection recovery.
 - Waiting/Stop, explicit retry with fresh context, retained errors, provider switching, reset and loopback request restrictions.
 - Safe Markdown headings, emphasis, lists, quotes, code and explicit links; a development-only switch demonstrates the same completed conversation in a readable text-only frontend without another provider call or state change.

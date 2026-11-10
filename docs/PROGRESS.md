@@ -4,6 +4,20 @@ Updated 2026-11-09 (Los Angeles). Read [PRODUCT.md](PRODUCT.md) and the [bluepri
 
 ## Latest outcome
 
+**Direct ChatGPT sign-in is implemented.** The provider-neutral setup contract now supports browser accounts alongside executable clients. The separate [adapter and guide](providers/chatgpt-sign-in.md) covers app-specific OAuth, protected storage, saved accounts, refresh, account-bound sessions and public Responses streaming. There is no Codex installation dependency, credential import, API-key fallback or AI-front inference relay. Models are discovered per account; the initial policy selects the first visible model in server order.
+
+The reference UI has Continue with ChatGPT, saved account/new account choices, cancellable browser handoff, inline recovery, active account display, Manage usage and Disconnect. A confirmed account change clears conversation history; cancelled changes preserve it. The development mode is now **Your accounts**. The blueprint documents setup-method capabilities, account references, credential ownership and deployment-specific eligibility.
+
+macOS: 24 offline provider scenarios, the core suite and all 14 browser journeys passed; desktop/narrow screens reviewed. A synthetic 16 KiB Keychain round-trip/overwrite/delete passed. The new identity dependency and transitives have no reported vulnerabilities. Windows: provider tests, synthetic DPAPI storage and the three new account browser cases passed on `989ecd3`; the final broader run is resolving fixture cleanup/DOM timing failures, so do not yet claim that run passed.
+
+The updated Mac review preview at http://127.0.0.1:5188/ is in **Your accounts**, at ChatGPT setup. A real system-browser handoff reached OpenAI's **Connect AI-front to ChatGPT** plan-permission screen in Firefox. Owner approval was requested before granting this new app access and sending one synthetic context request; the attempt expired without approval and its browser tab was closed. Start a fresh sign-in after the owner's reply. No direct-route inference has run; prior Codex authorization/evidence is distinct.
+
+An independent review fixed a concurrent disconnect/account-switch race in `c491b48`: the disconnect target is captured under the state lock. The overlapping disconnect/reconnect regression and Mac core suite passed. No other critical OAuth/storage/stream issues were identified by that focused review; it is not an external security audit.
+
+OpenAI's current docs allow local personal projects without open-sourcing them. Paid/remotely hosted apps need access approval; eligibility does not automatically extend from a reusable library to every embedding host. No repository publication, project license selection or distribution approval was performed.
+
+### Previous Windows baseline and research
+
 **Windows validation passed.** The owner requested validation after completing Codex, Antigravity and Copilot sign-in. Exactly one short synthetic context query per provider succeeded, with no retries or API-key fallback. Provider switching cleared history; reopening and rich/plain presentation preserved completed replies without new requests. This was scoped authorization for this validation, not unrestricted future provider usage.
 
 - Native ARM64 .NET core/content/setup tests passed on `e5fbc7c`, including cancellation and confirmed exit of an actual fixture child process.
@@ -18,7 +32,7 @@ Antigravity is now **blocked for release** after a published restriction was fou
 ## Current implementation
 
 - [Core](../src/AIFront.Core/): UI-independent MVVM, provider/context/setup ports, bounded attempts/history, cancellation/retry and shared content normalization. Every assistant message has canonical Text, Format and PlainText fallback.
-- [CLI bridge](../src/AIFront.Providers.Cli/): reuses Codex, Antigravity, Copilot and Claude transports; credentials remain with approved provider clients. Common prompts describe user/host data. Model names are not bundled.
+- [CLI bridge](../src/AIFront.Providers.Cli/): reuses Codex, Antigravity, Copilot and Claude transports; credentials remain with approved provider clients. Common prompts describe user/host data. Model names are not bundled. The [direct ChatGPT adapter](../src/AIFront.Providers.ChatGpt/) independently owns its approved app-specific credentials in Keychain/DPAPI storage.
 - [Test app](../apps/AIFront.TestApp/): launcher, provider/setup/chat/settings flow; copyable platform instructions, discovery, `~` display, inline recovery, waiting/Stop and preserved drafts. Developer mode/context/renderer controls occupy a separate pane.
 - Known conversational response wrappers are extracted; explicit/arbitrary JSON and code are preserved. Shared parsing supplies safe rich rendering or readable plain text. Raw HTML is inactive, remote images are not loaded, active links are HTTP(S)-only and unsupported math is readable source.
 - Context is automatic and fresh per attempt; failure never reuses stale context. Saved setup is checked on open. Changed/invalid provider configuration clears prior conversation history. Fixtures and real-client configuration are separate.
@@ -29,7 +43,7 @@ The [frontend recipe](spec/frontend-blueprint.md), [content contract](spec/conte
 
 - Mac original session: http://127.0.0.1:5187/ still contains the owner's conversation. Do not stop it casually.
 - Mac current preview: http://127.0.0.1:5188/, through **AI-front: Review preview**. Default fresh launch is `./scripts/run-aifront.sh` on 5187. Both VS Code tasks choose [PowerShell](../scripts/run-aifront.ps1) on Windows.
-- Windows guest review: http://127.0.0.1:5187/ in the guest's Edge, **Offline demo**, using separate `.local/aifront/windows-review-settings.json`. Host and guest loopback URLs are different machines.
+- Windows guest review: http://127.0.0.1:5187/ in the guest's Edge, using separate `.local/aifront/windows-review-settings.json`. The owner has switched it to **installed** mode; preserve that session. New account-route tests use an isolated guest checkout. Host and guest loopback URLs are different machines.
 - Standard prerequisite: .NET SDK/ASP.NET Core runtime 8. Mac has the Unity-bundled SDK at `/Applications/Unity/Hub/Editor/6000.6.8f1/Unity.app/Contents/Resources/Scripting/DotNetSdk/dotnet`; set `TMPDIR=/tmp` where needed. Browser tools use `.local/aifront-qa-venv`.
 - Windows has .NET SDK 8.0.427 / runtime 8.0.33 at `%LOCALAPPDATA%\Microsoft\dotnet\dotnet.exe`; Git 2.56.0.windows.4, Python 3.13.17 and PowerShell 7.6.9 are ARM64. Use `AIFRONT_DOTNET` for the private SDK. The native Windows test fixture includes its own runtime.
 - Run core checks with `dotnet run --project tests/AIFront.Core.Tests`; browser instructions are in [sample verification](testing/aifront.md). Earlier Mac adapter suites passed. Legacy POSIX transport fixture suites have not been qualified on Windows; do not claim those skipped/unsupported suites passed there.
@@ -42,7 +56,7 @@ The private repository required source-only Git bundles rather than copying host
 
 Windows used the owner's signed-in Codex desktop bundle (CLI 0.167.0-alpha.3.2), Antigravity CLI 1.5.4 and Copilot CLI 1.0.108. All are native ARM64 with valid vendor signatures. Codex ChatGPT readiness passed; Antigravity/Copilot retain honest UnknownAuth preflight metadata despite successful live replies. Codex's Windows Appx bundle required `AIFRONT_CODEX_PATH`; generic discovery does not locate it automatically.
 
-Mac discovery additionally finds known local tools and the bounded VS Code Codex cache. Nonsecret installed setup is `.local/aifront/settings.json`, overridable with `AIFRONT_SETTINGS_PATH`. The frontend stores no provider credentials. The sample is one trusted local session per server, not a multi-user hosted service.
+Mac discovery additionally finds known local tools and the bounded VS Code Codex cache. Nonsecret real-provider setup is `.local/aifront/settings.json`, overridable with `AIFRONT_SETTINGS_PATH`; it contains an executable path or an opaque account connection ID. The view and setup store contain no provider credentials. The direct adapter's protected credential namespace is separate from `AIFRONT_SETTINGS_PATH`. The sample is one trusted local session per server, not a multi-user hosted service.
 
 Focused live Codex checks using the owner's existing ChatGPT login remain authorized; do not ask again. Other live provider requests need applicable owner authorization. The three Windows checks above exhausted this task's scoped test plan. No purchases, API-key fallback or distribution licensing are authorized by successful sign-in. The owner has no Claude subscription. Research found no new blanket distribution permission.
 
