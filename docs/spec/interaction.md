@@ -44,7 +44,7 @@ Executable paths and terminal commands are requirements of the current CLI adapt
 - Do not send blank messages, double-submit an active send or interpret an input-method composition key as Send. Rejected input stays editable; a failed local submission must not discard the draft.
 - Accept one active turn per conversation. Show waiting or streaming feedback and offer Stop while active. Send may become Stop, or be disabled while a separate Stop action is shown. Do not invent percentages or an ETA.
 - Keep user and assistant messages distinguishable and scrollable. Appending output should not pull a reader away from older messages. Return focus without interrupting typing.
-- Render provider content as text or safely rendered formatting, never executable markup.
+- Render the normalized content contract, using safe supported formatting or its plain-text fallback. Extracted response wrappers must not appear as JSON chat bubbles; intentional JSON/code stays intact. Never execute provider markup or load model-supplied remote images.
 - Show failures inline with the associated latest turn and an explicit Retry action when retry is possible. Navigating to Settings and back must not erase the failure or draft.
 - Retry creates a new attempt for the same visible user turn, captures fresh context and does not duplicate that user's message. Never retry automatically: the provider may already have processed a failed request.
 - Stop cancels the active attempt and suppresses late output. A local cancellation is not proof that the provider stopped processing or charging.
@@ -54,6 +54,6 @@ Opening, checking setup and editing context must not generate a reply. Reopening
 
 ## Test app only
 
-Development controls sit outside the AI-front surface and are visibly labeled. They may edit sample context, switch between fixtures and installed clients, simulate errors/delays/setup invalidation, inspect the last synthetic request and reset test state. Fixture mode must remain visibly identified on every screen; it must never imply a real account or provider response.
+Development controls sit in their own pane outside the AI-front surface and are visibly labeled. Mode selection must not sit above the chat inside the product pane. The developer pane may edit sample context, switch between fixtures and installed clients, simulate errors/delays/setup invalidation, disable rich rendering to exercise fallback, inspect the last synthetic request and reset test state. A fixture badge outside the product pane remains visible; it must never imply a real account or provider response.
 
 Fixture setup requires no installation or login. Changing test mode takes effect immediately and explains the session reset. Applying edited context is a separate action; changing mode must not silently apply unfinished context edits. Keep development controls secondary to the frontend being tested.

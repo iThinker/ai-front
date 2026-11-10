@@ -1,6 +1,8 @@
 # Provider capability index
 
-Research checked 2026-11-08 against official documentation. The product uses player entitlements, not developer-funded inference or manual API-key setup. “Unverified” means no suitable public authorization was established, not that one cannot exist. Developer API references explain differences; they are not proposed billing fallbacks. Website links are not integrated conversations.
+Access research checked 2026-11-08 against official documentation. AI-front uses user-owned entitlements, not developer-funded inference or manual API-key setup. “Unverified” means no suitable public authorization was established, not that one cannot exist. Developer API references explain differences; they are not proposed billing fallbacks. Website links are not integrated conversations.
+
+New integrations follow the [onboarding gate](../spec/provider-onboarding.md), [response contract](../spec/content.md) and [provider guide template](TEMPLATE.md). Shared normalization and readable fallback apply to every adapter; wire extraction and account/platform qualification remain provider-specific. [Progress](../PROGRESS.md) records current implementation evidence.
 
 ## Desktop adapters
 
@@ -8,10 +10,10 @@ These experimental adapters share the .NET session contract. Capability checks d
 
 | Provider | Documentation / adapter | Evidence |
 | --- | --- | --- |
-| Codex | [Guide](codex-cli.md) / [adapter](../../transports/dotnet/GameChat.Cli/CodexSession.cs) | Five live synthetic checks; owner reports Terraria chat worked |
-| Antigravity | [Guide](antigravity-cli.md) / [adapter](../../transports/dotnet/GameChat.Cli/AntigravitySession.cs) | Offline protocol/process checks; owner test button ready |
-| GitHub Copilot | [Guide](copilot-cli.md) / [adapter](../../transports/dotnet/GameChat.Cli/CopilotSession.cs) | Offline process checks; owner test button ready |
-| Claude Code | [Guide](claude-code.md) / [adapter](../../transports/dotnet/GameChat.Cli/ChatSession.cs) | Offline checks; secondary UI option because the owner has no subscription |
+| Codex | [Guide](codex-cli.md) / [adapter](../../transports/dotnet/GameChat.Cli/CodexSession.cs) | Authorized reference-app checks using the owner's login; broader qualification remains open |
+| Antigravity | [Guide](antigravity-cli.md) / [adapter](../../transports/dotnet/GameChat.Cli/AntigravitySession.cs) | Offline protocol/process checks; no agent live-account validation |
+| GitHub Copilot | [Guide](copilot-cli.md) / [adapter](../../transports/dotnet/GameChat.Cli/CopilotSession.cs) | Offline checks; owner's observed JSON response covered by a regression fixture |
+| Claude Code | [Guide](claude-code.md) / [adapter](../../transports/dotnet/GameChat.Cli/ChatSession.cs) | Offline checks; no live-account qualification |
 
 ## Other access research
 

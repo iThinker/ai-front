@@ -2,7 +2,7 @@
 
 AI-front is a reusable custom frontend for personal subscription-based AI services. It can be embedded in many applications; game engines and mods are future integrations, not the primary architecture. Users use their own eligible accounts and entitlements. Neither AI-front nor the embedding application's developer funds their inference.
 
-Current priority: formalize and validate the [AI-front specification](spec/README.md) using a standalone test app. The app uses MVVM with a headless-testable core. Context editing, simulated providers and the local web host are development tools, not mandatory production components. Existing plugins/mods are legacy experiments to rebuild after the spec stabilizes. Reuse tested provider adapters rather than repeat their research. Outreach remains deferred.
+Current priority: a comprehensive [implementation blueprint](spec/README.md) that another team or agent can use to build AI-front for another host, renderer or operating system. The standalone test app validates that blueprint using MVVM with a headless-testable core. Its layout and stack do not define every future frontend. Context editing, simulated providers and the local web host are development tools in a separate pane, not mandatory production components. Existing plugins/mods are legacy experiments to rebuild after the spec stabilizes. Reuse tested provider adapters rather than repeat their research. Outreach remains deferred.
 
 ## Required user experience
 
@@ -12,6 +12,7 @@ Current priority: formalize and validate the [AI-front specification](spec/READM
 4. Chat has a composer, conversation view, Send/Stop, Settings and a waiting indicator. Errors appear inline and can be retried explicitly. Attachments appear only when the host and adapter support them.
 5. Settings leads to provider selection and may later contain host-specific preferences. Browsing setup does not replace the current provider until confirmation.
 6. Host context is automatic. Prepare bounded read-only context on open and include a fresh snapshot with messages. Users do not review JSON or approve schemas. The context editor belongs only to the test app.
+7. Providers deliver normalized assistant content with a readable plain-text fallback. Render supported formatting safely, extract recognized response envelopes and preserve intentional JSON/code. These rules apply through the common pipeline to every provider and frontend.
 
 ## Product boundaries
 

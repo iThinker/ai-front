@@ -1,10 +1,10 @@
 # AI-front
 
-AI-front is a reusable frontend for personal subscription-based AI services. Users connect their own eligible accounts; AI-front and the embedding application's developer do not fund inference. The current focus is a test app and a specification that future frontends can implement.
+AI-front is a reusable frontend for personal subscription-based AI services. Users connect their own eligible accounts; AI-front and the embedding application's developer do not fund inference. The primary deliverable is a portable implementation blueprint, validated by a test app, for building frontends in other systems.
 
-Start with the [specification](docs/spec/README.md), [product brief](docs/PRODUCT.md) and [test app](apps/AIFront.TestApp/README.md). The app implements provider selection, setup instructions, chat with waiting/Stop/error/Retry, and Settings. Its context editor and simulated responses are development tools outside the AI-front UI.
+Start with the [frontend blueprint](docs/spec/frontend-blueprint.md), [specification index](docs/spec/README.md) and [test app](apps/AIFront.TestApp/README.md). The contracts cover interaction, normalized rich/plain responses, provider onboarding and execution platforms. The app implements the provider/setup/chat/settings flow; mode, context and fixture controls live in a separate developer pane.
 
-**Status:** the reference app builds, focused core and headless browser tests pass, and one authorized Codex request through the new app returned the supplied synthetic application context correctly. This is a working proof of concept, not production or cross-platform qualification. [Progress](docs/PROGRESS.md) distinguishes fixture, visual and live evidence.
+**Status:** core/adapter checks and eleven browser scenarios pass. An authorized live Codex request correctly answered from host context with basic formatting. A Windows ARM64 VM is prepared at the Windows installer; native Windows qualification awaits OS setup. [Progress](docs/PROGRESS.md) distinguishes offline, visual, live and platform evidence.
 
 ## Layout
 
@@ -29,6 +29,8 @@ With a .NET 8 SDK available:
 ```
 
 Open [the local test app](http://127.0.0.1:5187/). It starts in clearly labeled offline fixture mode. The VS Code task **AI-front: Run test app** runs the same launcher. The loopback web host is test infrastructure; production frontends do not have to use it.
+
+Windows uses [run-aifront.ps1](scripts/run-aifront.ps1); the VS Code tasks select that launcher automatically. The [Windows VM guide](docs/testing/windows-vm.md) includes OS setup, native test commands and the guest-agent handoff. The **AI-front: Review preview** task uses port 5188 to preserve an existing test session on 5187.
 
 ## Verify locally
 

@@ -1,0 +1,38 @@
+# Onboarding a provider
+
+Registering a provider is a qualification task, not just adding a button. Keep its adapter and [provider guide](../providers/README.md) separate from other providers. Reuse the controller and content pipeline so every frontend receives the same portable semantics.
+
+## Required decisions
+
+1. **Access and funding:** identify the approved user-account route, entitlement, quotas, supported distribution scope and who can incur charges. An unresolved route stays experimental/unavailable. Never add a shared billable key or silent API fallback.
+2. **Execution target:** state supported OS/architecture/shell combinations using the [platform contract](platforms.md). Supply inline install/sign-in/location guidance and supported defaults for each target. Record unknown targets explicitly.
+3. **Transport mapping:** identify the assistant-visible fields, content format, streaming deltas, final suffix/full-message semantics and terminal/error events. Exclude reasoning, tools, diagnostics and credentials. A silent stdout CLI needs separate evidence that its output contains only the answer.
+4. **Normalization:** route all assistant content through the [shared response contract](content.md). Declare explicit structured/plain content when it must be preserved. Add a narrow documented rule with fixtures if a new envelope genuinely needs extraction; do not add provider-name branches to frontend widgets.
+5. **Lifecycle and recovery:** bound input/output/time, cancel only the owned request, reject late events, handle setup/auth/quota/unavailable failures safely and verify retry does not duplicate a user turn.
+6. **Capabilities:** advertise only working behavior. Attachments, model customization, native authentication and richer formats need end-to-end evidence; unavailable options stay hidden or explained.
+
+## Conformance gate
+
+These checks are required before calling an adapter supported. Use synthetic offline fixtures by default; shared normalization tests cover provider-neutral behavior, while each transport needs its own raw-event mapping fixtures.
+
+| Area | Minimum cases |
+| --- | --- |
+| Wire extraction | Assistant-only answer; protocol metadata; reasoning/tool events; malformed or unknown events; missing/duplicate terminal event; stderr/nonzero exit |
+| Content | Plain sentence; emphasis/headings/lists; code; safe link; table/math fallback; observed response wrapper; arbitrary JSON; explicit JSON preservation; literal markup/unsafe link/image |
+| Streaming | Split text/JSON prefixes; streamed plus final result without duplication; format consistency; bounded buffered output; cancellation and late events |
+| Context/history | Fresh bounded context, normalized completed history, no failed partial turn, explicit response preference retained on retry |
+| Setup/platform | Missing client; detected versus suggested location; saved/custom path; `~`, spaces and apostrophes; sign-out/unknown auth; unsupported OS/architecture |
+| UI fallback | Same answer usable with formatting disabled; no provider-specific parsing or development controls inside AI-front |
+
+Adding a provider to the reference ViewModel automatically applies shared content normalization and produces PlainText. That does **not** automatically decode a new wire protocol or qualify an account/platform. New adapters must supply the mapping evidence above before registration is considered complete.
+
+## Current adapter distinctions
+
+| Adapter | Assistant extraction | Remaining distinction |
+| --- | --- | --- |
+| Codex | Completed assistant-message item text | Structured event checks do not establish distribution rights or every account's funding |
+| Claude | Text deltas, or successful final result when no deltas were emitted | Client/account eligibility and native platform behavior remain separate |
+| Antigravity | Text deltas and successful response, with streamed/final consistency | Unknown authentication and effective tool isolation remain unqualified |
+| Copilot | Bounded silent stdout | No separate assistant-channel envelope is exposed by this route; the observed one-field response object is normalized centrally |
+
+Keep version-sensitive details and sources in each provider's guide. Record fixture evidence, actual native installation, live account behavior and distribution qualification separately. Use [the guide template](../providers/TEMPLATE.md) to avoid omitting a decision during the next integration.

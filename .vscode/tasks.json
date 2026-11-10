@@ -1,60 +1,95 @@
 {
-  "version": "2.0.0",
-  "tasks": [
-    {
-      "label": "AI-front: Run test app",
-      "type": "shell",
-      "command": "${workspaceFolder}/scripts/run-aifront.sh",
-      "args": [
-        "--urls",
-        "http://127.0.0.1:5187"
-      ],
-      "isBackground": true,
-      "problemMatcher": []
-    },
-    {
-      "label": "Game Chat: Verify offline",
-      "type": "process",
-      "command": "${workspaceFolder}/.venv/bin/python",
-      "windows": {
-        "command": "${workspaceFolder}/.venv/Scripts/python.exe"
-      },
-      "args": [
-        "scripts/verify.py"
-      ],
-      "group": {
-        "kind": "test",
-        "isDefault": true
-      },
-      "problemMatcher": []
-    },
-    {
-      "label": "Game Chat: Verify with Unity",
-      "type": "process",
-      "command": "${workspaceFolder}/.venv/bin/python",
-      "windows": {
-        "command": "${workspaceFolder}/.venv/Scripts/python.exe"
-      },
-      "args": [
-        "scripts/verify.py",
-        "--unity"
-      ],
-      "group": "test",
-      "problemMatcher": []
-    },
-    {
-      "label": "Game Chat: Start companion",
-      "type": "process",
-      "command": "${workspaceFolder}/.venv/bin/python",
-      "windows": {
-        "command": "${workspaceFolder}/.venv/Scripts/python.exe"
-      },
-      "args": [
-        "-m",
-        "game_chat_companion"
-      ],
-      "isBackground": true,
-      "problemMatcher": []
-    }
-  ]
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "AI-front: Run test app",
+			"type": "shell",
+			"command": "${workspaceFolder}/scripts/run-aifront.sh",
+			"args": [
+				"--urls",
+				"http://127.0.0.1:5187"
+			],
+			"windows": {
+				"command": "powershell",
+				"args": [
+					"-NoProfile",
+					"-ExecutionPolicy",
+					"Bypass",
+					"-File",
+					"${workspaceFolder}/scripts/run-aifront.ps1",
+					"-Url",
+					"http://127.0.0.1:5187"
+				]
+			},
+			"isBackground": true,
+			"problemMatcher": []
+		},
+		{
+			"label": "Game Chat: Verify offline",
+			"type": "process",
+			"command": "${workspaceFolder}/.venv/bin/python",
+			"windows": {
+				"command": "${workspaceFolder}/.venv/Scripts/python.exe"
+			},
+			"args": [
+				"scripts/verify.py"
+			],
+			"group": {
+				"kind": "test",
+				"isDefault": true
+			},
+			"problemMatcher": []
+		},
+		{
+			"label": "Game Chat: Verify with Unity",
+			"type": "process",
+			"command": "${workspaceFolder}/.venv/bin/python",
+			"windows": {
+				"command": "${workspaceFolder}/.venv/Scripts/python.exe"
+			},
+			"args": [
+				"scripts/verify.py",
+				"--unity"
+			],
+			"group": "test",
+			"problemMatcher": []
+		},
+		{
+			"label": "Game Chat: Start companion",
+			"type": "process",
+			"command": "${workspaceFolder}/.venv/bin/python",
+			"windows": {
+				"command": "${workspaceFolder}/.venv/Scripts/python.exe"
+			},
+			"args": [
+				"-m",
+				"game_chat_companion"
+			],
+			"isBackground": true,
+			"problemMatcher": []
+		},
+		{
+			"label": "AI-front: Review preview",
+			"type": "shell",
+			"command": "${workspaceFolder}/scripts/run-aifront.sh",
+			"args": [
+				"--urls",
+				"http://127.0.0.1:5188"
+			],
+			"windows": {
+				"command": "powershell",
+				"args": [
+					"-NoProfile",
+					"-ExecutionPolicy",
+					"Bypass",
+					"-File",
+					"${workspaceFolder}/scripts/run-aifront.ps1",
+					"-Url",
+					"http://127.0.0.1:5188"
+				]
+			},
+			"isBackground": true,
+			"problemMatcher": []
+		}
+	]
 }

@@ -6,6 +6,10 @@ These decisions are provisional until the reference app and another frontend val
 | --- | --- | --- |
 | Product boundary | AI-front is host-independent; providers and context are ports | Game-specific behavior stays in later integrations |
 | Presentation | MVVM with a pure core and a thin view; test flow without rendering | Native MVP implementations may preserve the same semantic contract |
+| Response contract | Shared normalized text, declared format and mandatory plain fallback for every provider | Protocol extraction remains adapter-owned; renderer widgets do not parse provider JSON |
+| Structured answers | Exact known conversational wrappers can be unwrapped; explicit JSON/plain policy preserves data | No recursive first-string extraction; prompt heuristics cannot guarantee intent |
+| Rich output | Maintained parser, shared configuration, safe renderer and plain fallback | Raw HTML and automatic external images are not supported |
+| Platform resolution | Execution OS/architecture/shell resolved internally or supplied by the host | Browser user-agent, WSL and x64 emulation are not interchangeable platform evidence |
 | Reference stack | .NET 8 core/bridge plus a local browser test app; reuse available tooling and adapters | This does not mandate .NET, HTTP or a web server for production |
 | Setup flow | Missing/invalid saved setup opens the provider grid; selection opens instructions; confirmation enters chat | No silent fallback or automatic inference to validate an account |
 | Setup guidance | Adapter-owned inline steps and platform-aware client discovery; preserve explicit/saved choices | Links are supplemental; suggested paths and found files do not prove usable setup |
@@ -15,7 +19,7 @@ These decisions are provisional until the reference app and another frontend val
 | Authentication | Approved provider client owns credentials; persist only nonsecret setup | Future native OAuth needs provider-specific qualification |
 | Model choices | Provider defaults/capabilities | No fixed model identifiers in the frontend |
 | Attachments | Capability-gated and hidden in the initial text-only app | No placeholder control that cannot deliver an attachment |
-| Development | Deterministic fixtures, fault injection and context editing outside AI-front | Fixtures do not establish live account or platform support |
+| Development | Deterministic fixtures, mode/renderer selection and context editing in a separate pane | Development controls must not become part of AI-front or qualify live/platform support |
 | Legacy work | Preserve plugins/mods and useful transports as evidence; rebuild hosts from spec later | No further game-specific polish during this phase |
 
 ## Open decisions

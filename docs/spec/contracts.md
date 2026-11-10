@@ -22,13 +22,19 @@ Local-client path metadata may include a home-relative display form. The canonic
 
 ## Chat session
 
-Send accepts an attempt ID, user text, the captured context/guidance and bounded completed conversation history. The current text protocol emits delta, completed, error or cancelled events, carrying the same attempt ID. Completed text is only the remaining suffix after prior deltas, not a duplicate full response. Adapters using a full-response protocol normalize it to this contract.
+Send accepts an attempt ID, user text, captured context/guidance, bounded completed conversation history and an optional response preference (`markdown` by default, `plain_text` or `json` for explicit preservation). The event protocol emits delta, completed, error or cancelled events with the same attempt ID. Text events declare their format consistently within one attempt. Completed text is only the remaining suffix after prior deltas, not a duplicate full response. Adapters using a full-response protocol normalize it to this contract.
 
 Exactly one terminal event is accepted. Unknown, duplicate or stale events do not change current state. A session ending without a terminal response becomes an inline failure. Cancel targets one attempt; it must not cancel another conversation or all processes of that provider.
 
 Adapters must bound output, normalize failures for user display and avoid raw stderr, credentials or stack traces in chat. Useful failure categories are setup/authentication, unavailable, quota, network, timeout, cancelled and unknown. A generic safe failure is preferable to guessing an authentication or billing cause. The initial bridge cannot classify every existing CLI failure yet.
 
 Model IDs and tuning values are not bundled into the frontend. Use documented provider defaults or advertised capabilities. The attachment capability is false until the entire host-to-adapter path is implemented and tested; visible placeholder attachment controls are not support.
+
+## Assistant content
+
+The controller normalizes all adapter output using the [response contract](content.md). Assistant messages expose `Text`, `Format` and a required `PlainText` fallback. Known response wrappers are extracted under the readable policy; explicit structured output, arbitrary JSON and code are preserved. History uses normalized content, not renderer-generated HTML. New providers receive this behavior through the common boundary; they still need correct assistant-channel extraction in their transport.
+
+The reference .NET library exposes a shared Markdown parser configuration so its plain fallback and capable renderer agree. Other languages implement the same semantic and safety requirements rather than depending on that library. Safe HTML, when used, is renderer-local and is not the portable content format.
 
 ## Context and setup ports
 

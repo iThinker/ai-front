@@ -8,16 +8,23 @@ flowchart LR
     VM --> P[Provider service and chat session]
     VM --> C[Host context source]
     VM --> S[Nonsecret setup store]
+    VM --> N[Shared content normalization]
+    N --> M[Text / format / plain fallback]
+    M --> V
     P --> A[Approved provider client or SDK]
 ```
 
 The **view** renders state and forwards user commands. Navigation, setup validation, turn ownership, retries, history and context rules belong to the **ViewModel**, which has no browser, engine, filesystem or UI dependency. This MVVM separation allows headless tests and alternate rendering implementations.
 
-The **provider service** supplies setup readiness and creates sessions. Provider descriptors supply names, icons, instructions and links. Each adapter owns provider-specific protocol and error normalization. Reuse existing clients without letting transport details determine the screen flow.
+The **provider service** supplies setup readiness and creates sessions. Provider descriptors supply names, icons, instructions and links. Each adapter owns provider-specific protocol and error normalization, including extracting the assistant channel from wire events. Reuse existing clients without letting transport details determine the screen flow.
+
+The **content pipeline** applies to every provider. It creates canonical text, declared format and a readable plain fallback before the view receives an assistant message. Rich rendering is a separate capability; it cannot introduce provider-specific JSON parsing, execute model output or become a requirement for another frontend. Follow the [response contract](content.md).
 
 The **host** supplies bounded read-only context and native presentation/lifecycle integration. It chooses which contextual facts are appropriate. AI-front prepares context on opening and captures a new immutable snapshot before each attempt. Provider calls receive that snapshot; changes to the host during a turn affect only later attempts.
 
 The **setup store** saves only validated nonsecret configuration. Credentials remain in the provider's approved authentication mechanism. Saved configuration is rechecked on opening; an existing path or previous confirmation alone is not evidence that setup is still usable.
+
+The **execution target** is resolved by the adapter or supplied by its host. It controls platform-specific setup, client support and shell syntax; it is not inferred from a remote browser's user agent. See [platforms](platforms.md).
 
 ## State and concurrency
 
@@ -25,7 +32,7 @@ The **setup store** saves only validated nonsecret configuration. Credentials re
 - Every send/retry has a unique attempt identity. Late callbacks from cancelled or replaced attempts cannot alter current state or history.
 - Closing cancels work and invalidates pending setup callbacks. Setup checks and context capture accept cancellation. Navigation must not permit a stale check to activate a provider.
 - Only successful complete turns enter model conversation history. Failed/cancelled partial replies can remain visibly marked but must not become successful history.
-- Transcript and draft persistence are memory-only in version 0.1. Provider clients may have their own retention, documented per adapter.
+- Transcript and draft persistence are memory-only in the current reference. Provider clients may have their own retention, documented per adapter.
 - Defaults: message 16 KiB; context plus guidance 16 KiB UTF-8, depth eight; reply 64 KiB; model history at most 20 completed turns and 64 KiB serialized; visible history 256 KiB; request deadline 120 seconds. Overflow must be bounded and visible, not cause an unbounded queue or hidden resend.
 - Context must be valid JSON with unambiguous field names. Capture failure, malformed data or exceeded limits aborts that attempt; stale context is never substituted.
 
@@ -39,4 +46,4 @@ Credentials, private authentication output and raw provider diagnostics must not
 
 The reference test app is an ASP.NET Core loopback process serving a browser view. Its HTTP endpoints are a test harness around the ViewModel, not the production integration API. Native frontends can call equivalent commands directly. The sample host binds locally, rejects unrelated origins/hosts, bounds requests and supplies no remote relay.
 
-Fixtures are the default and use synthetic data. The context editor and fault controls are separate from the AI-front UI. Installed-client mode is explicit; it must not automatically install clients, log in, send prompts or fall back to API billing. Development settings and real-client setup are isolated from simulated setup.
+Fixtures are the default and use synthetic data. Mode selection, context editing, fault controls and renderer simulation stay in a separate developer pane. The AI-front pane is complete without those controls. Installed-client mode is explicit; it must not automatically install clients, log in, send prompts or fall back to API billing. Development settings and real-client setup are isolated from simulated setup.
