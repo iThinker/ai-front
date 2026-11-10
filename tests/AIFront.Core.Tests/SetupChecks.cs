@@ -10,7 +10,7 @@ static class SetupChecks
         var vm = new AiFrontViewModel(new[] { provider }, store, new EmptyContext(), service);
         await vm.OpenAsync();
         Check(vm.State.Error == "Sign in and try again.", "invalid saved setup must explain why provider selection reopened");
-        vm.SelectProvider("one");
+        vm.SelectProvider("one", true);
         Check(vm.State.CandidatePath == "missing" && vm.State.CandidatePathStatus == ExecutablePathStatus.Saved, "invalid saved path must remain repairable");
         await vm.ConfirmSetupAsync("invalid");
         Check(vm.State.Screen == Screen.Setup && vm.State.CandidatePath == "invalid" && vm.State.Error == "Sign in and try again." && store.Saves == 0, "failed manual setup must retain path and actionable error without saving");
@@ -25,12 +25,18 @@ static class SetupChecks
         await confirming;
         Check(!vm.State.IsCheckingSetup && vm.State.Screen == Screen.Chat && vm.State.Readiness == SetupReadiness.UnknownAuth && store.Config?.Path == "detected", "unknown authentication must stay explicit after confirmation");
         service.Pending = null;
+        vm.ShowSettings();
+        vm.ShowProviders();
+        vm.SelectProvider("one");
+        Check(vm.State.Screen == Screen.Chat && vm.State.Readiness == SetupReadiness.UnknownAuth, "resuming must preserve the active authentication warning");
         await vm.SendAsync("old provider context");
         vm.SetDraft("keep this draft");
         vm.ShowSettings();
         vm.ShowProviders();
-        vm.SelectProvider("one");
+        vm.SelectProvider("one", true);
+        var sameSetupChecks = service.Checks;
         await vm.ConfirmSetupAsync("~/detected");
+        Check(service.Checks == sameSetupChecks, "unchanged executable setup must not recheck authentication");
         Check(store.Config?.Path == "detected" && vm.State.Messages.Count == 2 && vm.State.Draft == "keep this draft", "equivalent displayed path must preserve conversation and draft while saving its canonical path");
         vm.Close();
         store.Config = new("one", "~/detected");

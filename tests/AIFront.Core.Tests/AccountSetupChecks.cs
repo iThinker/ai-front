@@ -8,7 +8,7 @@ static class AccountSetupChecks
         var service = new AccountService();
         var vm = new AiFrontViewModel([provider], new Store(), new Context(), service);
         await vm.OpenAsync();
-        vm.SelectProvider("account");
+        vm.SelectProvider("account", true);
         Require(await vm.BeginSignInAsync(expectedProviderId: "other") == null && !vm.State.IsCheckingSetup, "stale provider launch must not start sign-in");
         var first = await vm.BeginSignInAsync();
         Require(first != null && vm.State.IsCheckingSetup, "account setup must expose waiting state");
@@ -20,11 +20,23 @@ static class AccountSetupChecks
         service.Complete("first");
         for (var i = 0; i < 100 && vm.State.Screen != Screen.Chat; i++) await Task.Delay(10);
         Require(vm.State.Screen == Screen.Chat, "successful account setup must reach chat");
+        await vm.SendAsync("kept history");
+        vm.SetDraft("kept draft");
+        var checks = service.Checks;
+        var sessions = service.Sessions;
+        vm.ShowSettings();
+        vm.ShowProviders();
+        vm.SelectProvider("account");
+        Require(vm.State.Screen == Screen.Chat && vm.State.Messages.Count == 2 && vm.State.Draft == "kept draft", "active provider selection must resume conversation and draft");
+        Require(service.Checks == checks && service.Sessions == sessions && vm.State.Readiness == SetupReadiness.Ready, "active selection must preserve connection and readiness without checks");
+        vm.ConfigureProvider();
+        await vm.ContinueAccountAsync("first");
+        Require(vm.State.Screen == Screen.Chat && service.Checks == checks && service.Sessions == sessions, "active account continue must reuse the current session without checks");
         vm.ShowSettings();
         service.PendingDisconnect = new(TaskCreationOptions.RunContinuationsAsynchronously);
         var disconnect = vm.DisconnectAsync();
         vm.ShowProviders();
-        vm.SelectProvider("account");
+        vm.SelectProvider("account", true);
         await vm.BeginSignInAsync();
         service.Complete("second");
         for (var i = 0; i < 100 && vm.State.Screen != Screen.Chat; i++) await Task.Delay(10);
@@ -45,6 +57,7 @@ static class AccountSetupChecks
         public TaskCompletionSource<ProviderDisconnectResult>? PendingDisconnect;
         public string? DisconnectedAccount;
         bool connected;
+        public int Checks, Sessions;
         public Task<AccountSignInAttempt> BeginSignInAsync(string providerId, string? accountId = null, CancellationToken cancellationToken = default)
         {
             pending = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -57,7 +70,15 @@ static class AccountSetupChecks
             DisconnectedAccount = accountId;
             return PendingDisconnect?.Task ?? Task.FromResult(new ProviderDisconnectResult());
         }
-        public Task<SetupReadiness> CheckAsync(ProviderConfig config, CancellationToken cancellationToken = default) => Task.FromResult(connected ? SetupReadiness.Ready : SetupReadiness.NeedsSetup);
-        public IChatSession CreateSession(ProviderConfig config) => new Session();
+        public Task<SetupReadiness> CheckAsync(ProviderConfig config, CancellationToken cancellationToken = default)
+        {
+            Checks++;
+            return Task.FromResult(connected ? SetupReadiness.Ready : SetupReadiness.NeedsSetup);
+        }
+        public IChatSession CreateSession(ProviderConfig config)
+        {
+            Sessions++;
+            return new Session();
+        }
     }
 }

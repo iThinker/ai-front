@@ -67,9 +67,9 @@ async function request(url, options = {}) {
 async function command(type, extra = {}) {
   if (actionPending && !["stop", "back", "close"].includes(type)) return false;
   const version = ++commandVersion;
-  const setup = type === "open" || type === "confirm";
+  const setup = ["open", "confirm", "continue-account"].includes(type);
   actionPending = type;
-  setupPending = type === "confirm";
+  setupPending = ["confirm", "continue-account"].includes(type);
   if (state) render(state);
   try {
     await request("/api/command", {
@@ -324,23 +324,27 @@ function accountSetup(s) {
       ? "Offline sign-in demonstration. No account or provider request is used."
       : `Your eligible ${provider.name} account and plan apply. Review the requested access before continuing.`;
   const savedAccounts = s.accounts || [];
-  const accountLinks = savedAccounts
-    .map(
-      (account) =>
-        `<div class="saved-account"><p>${esc(account.label)}${account.connected ? "" : " · sign in again"}</p>
-      <a class="button" href="${esc(s.accountLaunchUrl)}?provider=${encodeURIComponent(provider.id)}&amp;account=${encodeURIComponent(account.id)}"
-         aria-label="Continue with ${esc(provider.name)} as ${esc(account.label)}"
-         target="_blank" rel="noopener noreferrer">Continue with ${esc(provider.name)}</a></div>`,
-    )
-    .join(" ");
+  const accountCards = savedAccounts
+    .map((account) => {
+      const name = `Continue with ${provider.name} as ${account.label}`;
+      const url = `${s.accountLaunchUrl}?provider=${encodeURIComponent(provider.id)}&account=${encodeURIComponent(account.id)}`;
+      const resume = account.connected
+        ? `<button data-action="continue-account" data-id="${esc(account.id)}" aria-label="${esc(name)}">Continue with ${esc(provider.name)}</button>`
+        : `<a class="button" href="${esc(url)}" aria-label="${esc(name)}" target="_blank" rel="noopener noreferrer">Continue with ${esc(provider.name)}</a>`;
+      const reconnect = account.connected
+        ? `<a class="reconnect" href="${esc(url)}" target="_blank" rel="noopener noreferrer">Reconnect ${esc(account.label)}</a>`
+        : "";
+      return `<div class="saved-account"><p>${esc(account.label)}${account.connected ? "" : " · sign in again"}</p><div class="account-actions">${resume}${reconnect}</div></div>`;
+    })
+    .join("");
   const label = savedAccounts.length
     ? "Use another account"
     : `Continue with ${provider.name}`;
   const action = s.isCheckingSetup
-    ? `<p role="status">Finish signing in in the browser. This page will continue automatically.</p>
+    ? `<p role="status">${actionPending === "continue-account" ? "Checking saved connection…" : "Finish signing in in the browser. This page will continue automatically."}</p>
        <button data-action="cancel-sign-in">Cancel sign-in</button>`
-    : `<div class="actions">${accountLinks}
-       <a class="button" data-testid="account-sign-in" href="${esc(s.accountLaunchUrl)}?provider=${encodeURIComponent(provider.id)}"
+    : `${accountCards ? `<div class="account-list">${accountCards}</div>` : ""}
+       <div class="account-add"><a class="${savedAccounts.length ? "button secondary" : "button"}" data-testid="account-sign-in" href="${esc(s.accountLaunchUrl)}?provider=${encodeURIComponent(provider.id)}"
           target="_blank" rel="noopener noreferrer">${label}</a></div>`;
   return `<h1>Connect ${esc(provider.name)}</h1>
     <p>${esc(provider.instructions)}</p>
@@ -407,7 +411,7 @@ function render(s) {
     }
   }
   if (s.screen === "Settings")
-    app.innerHTML = `<h1>Settings</h1><p>Current provider: <strong>${esc(s.activeProvider?.name || "None")}</strong></p><p>${mode === "fixture" ? "The test host is providing simulated responses." : "Your provider client manages sign-in. You can check its setup or choose another provider below."}</p><p class="muted">Browsing setup keeps your current conversation. Confirming a different provider or executable starts a new conversation.</p><div class="actions"><button data-action="providers" data-testid="change-provider">Choose provider</button><button class="secondary" data-action="back">Back to chat</button></div>`;
+    app.innerHTML = `<h1>Settings</h1><p>Current provider: <strong>${esc(s.activeProvider?.name || "None")}</strong></p><p>${mode === "fixture" ? "The test host is providing simulated responses." : "Your provider client manages sign-in. You can check its setup or choose another provider below."}</p><p class="muted">Browsing setup keeps your current conversation. Confirming a different provider or executable starts a new conversation.</p><div class="actions"><button data-action="configure-provider" data-testid="manage-provider">Check provider setup</button><button data-action="providers" data-testid="change-provider">Choose provider</button><button class="secondary" data-action="back">Back to chat</button></div>`;
   if (s.screen === "Settings" && s.activeProvider?.setupKind === "Account") {
     const usage =
       mode === "fixture"
@@ -421,6 +425,7 @@ function render(s) {
       <p>Your account’s plan permission and available credits apply.</p>
       ${usage}
       <div class="actions">
+        <button data-action="configure-provider" data-testid="manage-provider">Change account</button>
         <button data-action="disconnect">Disconnect</button>
         <button data-action="providers">Choose provider</button>
         <button class="secondary" data-action="back">Back to chat</button>
@@ -610,6 +615,7 @@ app.addEventListener("click", async (e) => {
   const action = b.dataset.action;
   if (action === "send") send();
   else if (action === "select") command("select", { id: b.dataset.id });
+  else if (action === "continue-account") command(action, { id: b.dataset.id });
   else if (action === "confirm") command("confirm", { path: setupPath });
   else {
     await draftUpdates;

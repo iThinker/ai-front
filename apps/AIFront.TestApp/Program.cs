@@ -203,6 +203,12 @@ sealed class Harness : IContextSource
             case "select":
                 current.SelectProvider(command.Id ?? "");
                 break;
+            case "configure-provider":
+                current.ConfigureProvider();
+                break;
+            case "continue-account":
+                await current.ContinueAccountAsync(command.Id ?? "");
+                break;
             case "discover":
                 current.RediscoverCandidatePath();
                 break;
@@ -303,14 +309,20 @@ sealed class FixtureService(string initialScenario) : IProviderService, IAccount
         if (Scenario == "signinslow") return true;
         signedIn = Scenario is not ("signinerror" or "signinexpired");
         var connectionId = pendingAccount ?? Guid.NewGuid().ToString("N");
-        if (signedIn && accounts.All(a => a.Id != connectionId))
-            accounts.Add(new(connectionId, "Demo account " + (accounts.Count + 1), true));
+        if (signedIn)
+        {
+            var index = accounts.FindIndex(a => a.Id == connectionId);
+            if (index < 0) accounts.Add(new(connectionId, "Demo account " + (accounts.Count + 1), true));
+            else accounts[index] = accounts[index] with { Connected = true };
+        }
         signIn.TrySetResult(signedIn ? new(SetupReadiness.Ready, ConnectionId: connectionId) : new(SetupReadiness.NeedsSetup, Scenario == "signinexpired" ? "Sign-in expired. Try again." : "Your account has not granted plan permission. Continue with ChatGPT to review access."));
         return true;
     }
     public Task<ProviderDisconnectResult> DisconnectAsync(string providerId, string? accountId = null, CancellationToken cancellationToken = default)
     {
         signedIn = false;
+        var index = accounts.FindIndex(a => a.Id == accountId);
+        if (index >= 0) accounts[index] = accounts[index] with { Connected = false };
         return Task.FromResult(new ProviderDisconnectResult());
     }
 

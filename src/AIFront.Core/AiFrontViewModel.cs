@@ -26,7 +26,9 @@ public sealed class AiFrontViewModel
     string? responseFormat;
     string requestedResponseFormat = "markdown";
     Screen screen = Screen.Launcher;
+    Screen setupReturnScreen = Screen.Providers;
     SetupReadiness readiness = SetupReadiness.NeedsSetup;
+    SetupReadiness activeReadiness = SetupReadiness.NeedsSetup;
     int generation;
     bool opened;
     public event Action<AiFrontState>? Changed;
@@ -97,6 +99,7 @@ public sealed class AiFrontViewModel
                     ClearConversationLocked();
                 if (provider != null && result.Readiness is SetupReadiness.Ready or SetupReadiness.UnknownAuth)
                 {
+                    activeReadiness = result.Readiness;
                     config = saved;
                     candidate = provider;
                     candidatePath = service.ResolvePath(provider.Id, saved!.Path);
@@ -119,26 +122,44 @@ public sealed class AiFrontViewModel
         catch { lock (gate) { if (!opened || version != generation) return; error = "Setup or context could not be checked."; if (config == null) screen = Screen.Providers; } }
         Publish();
     }
-    public void SelectProvider(string id)
+    public void SelectProvider(string id, bool configure = false)
     {
         CancellationTokenSource? old;
+        bool resume;
         lock (gate)
         {
             if (!opened)
                 return;
             candidate = providers.FirstOrDefault(p => p.Id == id) ?? throw new ArgumentException("Unknown provider.", nameof(id));
-            accounts = Array.Empty<ProviderAccount>();
-            candidatePath = service.ResolvePath(id, id == config?.ProviderId ? config.Path : id == savedConfig?.ProviderId ? savedConfig.Path : null);
-            screen = Screen.Setup;
-            readiness = SetupReadiness.NeedsSetup;
-            setupError = null;
+            resume = !configure && config?.ProviderId == id && session != null;
+            if (resume)
+            {
+                readiness = activeReadiness;
+                screen = Screen.Chat;
+            }
+            else
+            {
+                setupReturnScreen = screen == Screen.Settings && configure ? Screen.Settings : Screen.Providers;
+                accounts = Array.Empty<ProviderAccount>();
+                candidatePath = service.ResolvePath(id, id == config?.ProviderId ? config.Path : id == savedConfig?.ProviderId ? savedConfig.Path : null);
+                screen = Screen.Setup;
+                readiness = SetupReadiness.NeedsSetup;
+                setupError = null;
+            }
             generation++;
             old = ResetLifetimeLocked();
         }
         old?.Cancel();
         Publish();
-        _ = LoadAccountsAsync(id);
+        if (!resume) _ = LoadAccountsAsync(id);
     }
+    public void ConfigureProvider()
+    {
+        string? id;
+        lock (gate) id = config?.ProviderId;
+        if (id != null) SelectProvider(id, true);
+    }
+    public Task ContinueAccountAsync(string accountId) => ConfirmSetupAsync("", null, accountId);
     async Task LoadAccountsAsync(string providerId)
     {
         int version;
@@ -194,6 +215,12 @@ public sealed class AiFrontViewModel
                 if (!opened || version != generation)
                     return;
                 candidatePath = string.IsNullOrWhiteSpace(path) ? resolved : resolved with { Status = ExecutablePathStatus.Explicit, Source = "Entered path" };
+                if (next == config && session != null)
+                {
+                    readiness = activeReadiness;
+                    screen = Screen.Chat;
+                    return;
+                }
             }
             var result = await service.CheckSetupAsync(next, token);
             lock (gate)
@@ -223,6 +250,7 @@ public sealed class AiFrontViewModel
                 }
                 if (config != next || session == null)
                     session = nextSession;
+                activeReadiness = result.Readiness;
                 config = savedConfig = next;
                 accounts = nextAccounts;
                 screen = Screen.Chat;
@@ -426,11 +454,12 @@ public sealed class AiFrontViewModel
                 return;
             screen = screen switch
             {
-                Screen.Setup => Screen.Providers,
+                Screen.Setup => setupReturnScreen,
                 Screen.Providers => config != null ? Screen.Settings : Screen.Launcher,
                 Screen.Settings => config != null ? Screen.Chat : Screen.Providers,
                 _ => Screen.Launcher
             };
+            if (screen == Screen.Chat) readiness = activeReadiness;
             generation++;
             if (screen == Screen.Launcher)
             {
