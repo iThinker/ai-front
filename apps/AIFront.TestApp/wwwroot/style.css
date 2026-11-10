@@ -502,8 +502,8 @@ aside button {
 
 .button {
   display: inline-block;
-  padding: .75rem 1rem;
-  border-radius: .6rem;
+  padding: 0.75rem 1rem;
+  border-radius: 0.6rem;
   background: #167067;
   color: white;
   text-decoration: none;

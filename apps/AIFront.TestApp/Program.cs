@@ -46,17 +46,15 @@ app.MapGet("/api/state", () =>
     state["accountLaunchUrl"] = "/account/launch/" + launchId;
     return Results.Ok(state);
 });
-app.MapGet("/account/launch/{id}", async (string id, string? account, HttpContext context) =>
+app.MapGet("/account/launch/{id}", async (string id, string provider, string? account, HttpContext context) =>
 {
-    context.Response.Headers["Referrer-Policy"] = "no-referrer";
     if (id != launchId || context.Request.Headers["Sec-Fetch-Site"] == "cross-site")
         return Results.StatusCode(403);
-    var attempt = await harness.BeginSignInAsync(account);
+    var attempt = await harness.BeginSignInAsync(account, provider);
     return attempt == null ? Results.Content("Sign-in could not start. Return to AI-front and try again.", "text/plain") : Results.Redirect(attempt.AuthorizationUrl);
 });
 app.MapGet("/account/fixture/{id}", (string id, HttpContext context) =>
 {
-    context.Response.Headers["Referrer-Policy"] = "no-referrer";
     if (!harness.CompleteFixtureSignIn(id)) return Results.StatusCode(410);
     return Results.Content("<!doctype html><title>Offline sign-in complete</title><p>Offline sign-in handoff completed. Return to AI-front. You can close this tab.</p>", "text/html");
 });
@@ -127,7 +125,7 @@ sealed class Harness : IContextSource
         }
         return new(descriptors, mode == "fixture" ? fixtureSettings : installedSettings, this, service);
     }
-    public Task<AccountSignInAttempt?> BeginSignInAsync(string? accountId) => vm.BeginSignInAsync(accountId);
+    public Task<AccountSignInAttempt?> BeginSignInAsync(string? accountId, string providerId) => vm.BeginSignInAsync(accountId, providerId);
     public bool CompleteFixtureSignIn(string id) => mode == "fixture" && fixture.CompleteSignIn(id);
     static string CodexHostPath()
     {
@@ -259,6 +257,7 @@ sealed class MemorySettings : ISettingsStore
 }
 sealed class FileSettings(string path) : ISettingsStore
 {
+    static readonly JsonSerializerOptions JsonOptions = new() { DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull };
     public async Task<ProviderConfig?> LoadAsync(CancellationToken cancellationToken = default) => File.Exists(path) ? JsonSerializer.Deserialize<ProviderConfig>(await File.ReadAllTextAsync(path, cancellationToken)) : null;
     public async Task SaveAsync(ProviderConfig config, CancellationToken cancellationToken = default)
     {
@@ -266,7 +265,7 @@ sealed class FileSettings(string path) : ISettingsStore
         var temp = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
         try
         {
-            await File.WriteAllTextAsync(temp, JsonSerializer.Serialize(config), cancellationToken);
+            await File.WriteAllTextAsync(temp, JsonSerializer.Serialize(config, JsonOptions), cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
             File.Move(temp, path, true);
         }

@@ -676,7 +676,7 @@ class SampleAppTests(unittest.TestCase):
             get("open").click()
             get("provider-chatgpt").click()
             with self.page.expect_popup() as popup_info:
-                get("continue-chatgpt").click()
+                get("account-sign-in").click()
             popup = popup_info.value
             expect(popup.locator("body")).to_contain_text("Offline sign-in handoff completed")
             popup.close()
@@ -685,7 +685,7 @@ class SampleAppTests(unittest.TestCase):
             else:
                 self.page.get_by_role("button", name="Cancel sign-in", exact=True).click()
                 expect(self.page.locator("#app .error")).to_contain_text("cancelled")
-            expect(get("continue-chatgpt")).to_be_visible()
+            expect(get("account-sign-in")).to_be_visible()
             self.assertEqual(json.loads(request(self.url + "/api/state")[1])["screen"], "Setup")
 
     def test_saved_account_switch_and_cancel(self):
@@ -699,7 +699,7 @@ class SampleAppTests(unittest.TestCase):
             popup.close()
         get("open").click()
         get("provider-chatgpt").click()
-        finish(get("continue-chatgpt"))
+        finish(get("account-sign-in"))
         expect(get("draft")).to_be_visible()
         get("draft").fill("Keep this conversation")
         get("send").click()
@@ -708,9 +708,9 @@ class SampleAppTests(unittest.TestCase):
         expect(page.locator("#app")).to_contain_text("Demo account 1")
         page.get_by_role("button", name="Choose provider", exact=True).click()
         get("provider-chatgpt").click()
-        expect(page.get_by_role("link", name="Continue as Demo account 1")).to_be_visible()
+        expect(page.get_by_role("link", name="Continue with ChatGPT as Demo account 1")).to_be_visible()
         self.configure(scenario="signinslow", reset=False)
-        finish(get("continue-chatgpt"))
+        finish(get("account-sign-in"))
         page.get_by_role("button", name="Cancel sign-in", exact=True).click()
         page.get_by_role("button", name="Back", exact=True).click()
         page.get_by_role("button", name="Back", exact=True).click()
@@ -720,7 +720,7 @@ class SampleAppTests(unittest.TestCase):
         page.get_by_role("button", name="Choose provider", exact=True).click()
         get("provider-chatgpt").click()
         self.configure(scenario="success", reset=False)
-        finish(get("continue-chatgpt"))
+        finish(get("account-sign-in"))
         expect(get("draft")).to_be_visible()
         expect(get("conversation").locator(".message")).to_have_count(0)
         get("settings").click()
@@ -731,14 +731,14 @@ class SampleAppTests(unittest.TestCase):
         get = page.get_by_test_id
         get("open").click()
         get("provider-chatgpt").click()
-        expect(get("continue-chatgpt")).to_have_text("Continue with ChatGPT")
+        expect(get("account-sign-in")).to_have_text("Continue with ChatGPT")
         expect(get("path")).to_have_count(0)
         # Inspect the narrow setup and exercise its native link handoff.
         page.set_viewport_size({"width": 390, "height": 844})
         self.assertLessEqual(page.evaluate("document.documentElement.scrollWidth"), 390)
         self.capture("chatgpt-setup-narrow")
         with page.expect_popup() as popup_info:
-            get("continue-chatgpt").click()
+            get("account-sign-in").click()
         popup = popup_info.value
         expect(popup.locator("body")).to_contain_text("Offline sign-in handoff completed")
         self.assertTrue(popup.url.startswith(self.url + "/account/fixture/"))

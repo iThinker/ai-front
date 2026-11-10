@@ -254,14 +254,14 @@ public sealed class AiFrontViewModel
             Publish();
         }
     }
-    public async Task<AccountSignInAttempt?> BeginSignInAsync(string? accountId = null)
+    public async Task<AccountSignInAttempt?> BeginSignInAsync(string? accountId = null, string? expectedProviderId = null)
     {
         string providerId;
         CancellationToken token;
         int version;
         lock (gate)
         {
-            if (!opened || screen != Screen.Setup || checkingSetup || candidate?.SetupKind != ProviderSetupKind.Account)
+            if (!opened || screen != Screen.Setup || checkingSetup || candidate?.SetupKind != ProviderSetupKind.Account || expectedProviderId != null && expectedProviderId != candidate.Id)
                 return null;
             providerId = candidate.Id;
             checkingSetup = true;

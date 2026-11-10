@@ -1,6 +1,12 @@
 const app = document.querySelector("#app");
 const $ = (s) => document.querySelector(s);
-const marks = { chatgpt: "◉", codex: "◇", antigravity: "▲", copilot: "✦", claude: "✳" };
+const marks = {
+  chatgpt: "◉",
+  codex: "◇",
+  antigravity: "▲",
+  copilot: "✦",
+  claude: "✳",
+};
 const esc = (s) =>
   String(s ?? "").replace(
     /[&<>"']/g,
@@ -313,27 +319,39 @@ function pathHelp(s) {
 }
 function accountSetup(s) {
   const provider = s.candidate;
-  const notice = mode === "fixture"
-    ? "Offline sign-in demonstration. No account or provider request is used."
-    : "Your eligible personal plan applies. Review plan permission and available credits with ChatGPT before continuing.";
+  const notice =
+    mode === "fixture"
+      ? "Offline sign-in demonstration. No account or provider request is used."
+      : `Your eligible ${provider.name} account and plan apply. Review the requested access before continuing.`;
   const savedAccounts = s.accounts || [];
-  const accountLinks = savedAccounts.map(account =>
-    `<a class="button" href="${esc(s.accountLaunchUrl)}?account=${encodeURIComponent(account.id)}"
-        target="_blank" rel="noopener noreferrer">Continue as ${esc(account.label)}</a>`
-  ).join(" ");
-  const label = savedAccounts.length ? "Use another account" : "Continue with ChatGPT";
+  const accountLinks = savedAccounts
+    .map(
+      (account) =>
+        `<div class="saved-account"><p>${esc(account.label)}${account.connected ? "" : " · sign in again"}</p>
+      <a class="button" href="${esc(s.accountLaunchUrl)}?provider=${encodeURIComponent(provider.id)}&amp;account=${encodeURIComponent(account.id)}"
+         aria-label="Continue with ${esc(provider.name)} as ${esc(account.label)}"
+         target="_blank" rel="noopener noreferrer">Continue with ${esc(provider.name)}</a></div>`,
+    )
+    .join(" ");
+  const label = savedAccounts.length
+    ? "Use another account"
+    : `Continue with ${provider.name}`;
   const action = s.isCheckingSetup
     ? `<p role="status">Finish signing in in the browser. This page will continue automatically.</p>
        <button data-action="cancel-sign-in">Cancel sign-in</button>`
     : `<div class="actions">${accountLinks}
-       <a class="button" data-testid="continue-chatgpt" href="${esc(s.accountLaunchUrl)}"
+       <a class="button" data-testid="account-sign-in" href="${esc(s.accountLaunchUrl)}?provider=${encodeURIComponent(provider.id)}"
           target="_blank" rel="noopener noreferrer">${label}</a></div>`;
   return `<h1>Connect ${esc(provider.name)}</h1>
     <p>${esc(provider.instructions)}</p>
     <p class="notice">${notice}</p>
+    <ol class="account-steps">
+      <li>Continue to ${esc(provider.name)} in a new browser tab to sign in and review plan permission.</li>
+      <li>Return here after approval. AI-front will continue automatically.</li>
+    </ol>
     ${errorBlock(s)}
     ${action}
-    ${mode === "installed" ? `<p><a href="${esc(provider.usageUrl)}" target="_blank" rel="noopener noreferrer">Manage usage ↗</a></p>` : ""}
+    ${mode === "installed" && provider.usageUrl ? `<p><a href="${esc(provider.usageUrl)}" target="_blank" rel="noopener noreferrer">Manage usage ↗</a></p>` : ""}
     <div class="actions"><button class="secondary" data-action="back">Back</button></div>`;
 }
 function render(s) {
@@ -368,32 +386,35 @@ function render(s) {
     if (p?.setupKind === "Account") {
       app.innerHTML = accountSetup(s);
     } else {
-    const key = `${mode}:${p?.id}`;
-    if (screenChanged || lastCandidate !== key) {
-      setupPath = paths.has(key) ? paths.get(key) : candidateDisplayPath(s);
-      lastCandidate = key;
+      const key = `${mode}:${p?.id}`;
+      if (screenChanged || lastCandidate !== key) {
+        setupPath = paths.has(key) ? paths.get(key) : candidateDisplayPath(s);
+        lastCandidate = key;
+      }
+      const checking = setupPending || s.isCheckingSetup;
+      const found = ["Found", "Saved", "Explicit"].includes(
+        s.candidatePathStatus,
+      );
+      const needsInstructions = Boolean(s.error) || !found;
+      const action = `<div class="actions"><button class="secondary" data-action="back">Back</button><button data-action="confirm" data-testid="use-provider" ${checking ? "disabled" : ""}>${checking ? "Checking setup…" : mode === "fixture" ? "Start offline demo" : "Check and continue"}</button></div>`;
+      const contextNote = `<p class="muted">${mode === "fixture" ? "No provider request will be made." : "Checks the client without sending an AI message. Sign-in stays with the provider client."}${s.activeProvider && s.activeProvider.id !== p?.id ? " Switching provider starts a new conversation after confirmation." : ""}</p>`;
+      const guide = setupGuide(p);
+      const instructions = `<details class="installation-guide" data-testid="installation-guide" ${needsInstructions ? "open" : ""}><summary>Install or sign in to ${esc(p?.name)}</summary>${guide}</details>`;
+      const connection = `<div class="setup-connection">${pathHelp(s)}${contextNote}${action}</div>`;
+      app.innerHTML = `<h1>${mode === "fixture" ? "Try" : "Set up"} ${esc(p?.name)}</h1>${mode === "fixture" ? '<div class="notice">Offline demo: skip installation and sign-in. This only tests the frontend with simulated responses.</div>' + errorBlock(s) + contextNote + action + '<details class="real-setup"><summary>Preview real-client setup instructions</summary>' + guide + "</details>" : errorBlock(s) + (needsInstructions ? instructions + connection : connection + instructions)}<p id="copyStatus" role="status"></p>`;
+      if (mode === "installed" && needsInstructions)
+        app.querySelector(".installation-guide").dataset.required = "true";
     }
-    const checking = setupPending || s.isCheckingSetup;
-    const found = ["Found", "Saved", "Explicit"].includes(
-      s.candidatePathStatus,
-    );
-    const needsInstructions = Boolean(s.error) || !found;
-    const action = `<div class="actions"><button class="secondary" data-action="back">Back</button><button data-action="confirm" data-testid="use-provider" ${checking ? "disabled" : ""}>${checking ? "Checking setup…" : mode === "fixture" ? "Start offline demo" : "Check and continue"}</button></div>`;
-    const contextNote = `<p class="muted">${mode === "fixture" ? "No provider request will be made." : "Checks the client without sending an AI message. Sign-in stays with the provider client."}${s.activeProvider && s.activeProvider.id !== p?.id ? " Switching provider starts a new conversation after confirmation." : ""}</p>`;
-    const guide = setupGuide(p);
-    const instructions = `<details class="installation-guide" data-testid="installation-guide" ${needsInstructions ? "open" : ""}><summary>Install or sign in to ${esc(p?.name)}</summary>${guide}</details>`;
-    const connection = `<div class="setup-connection">${pathHelp(s)}${contextNote}${action}</div>`;
-    app.innerHTML = `<h1>${mode === "fixture" ? "Try" : "Set up"} ${esc(p?.name)}</h1>${mode === "fixture" ? '<div class="notice">Offline demo: skip installation and sign-in. This only tests the frontend with simulated responses.</div>' + errorBlock(s) + contextNote + action + '<details class="real-setup"><summary>Preview real-client setup instructions</summary>' + guide + "</details>" : errorBlock(s) + (needsInstructions ? instructions + connection : connection + instructions)}<p id="copyStatus" role="status"></p>`;
-    if (mode === "installed" && needsInstructions)
-      app.querySelector(".installation-guide").dataset.required = "true";
   }
-    }
   if (s.screen === "Settings")
     app.innerHTML = `<h1>Settings</h1><p>Current provider: <strong>${esc(s.activeProvider?.name || "None")}</strong></p><p>${mode === "fixture" ? "The test host is providing simulated responses." : "Your provider client manages sign-in. You can check its setup or choose another provider below."}</p><p class="muted">Browsing setup keeps your current conversation. Confirming a different provider or executable starts a new conversation.</p><div class="actions"><button data-action="providers" data-testid="change-provider">Choose provider</button><button class="secondary" data-action="back">Back to chat</button></div>`;
   if (s.screen === "Settings" && s.activeProvider?.setupKind === "Account") {
-    const usage = mode === "installed"
-      ? `<a href="${esc(s.activeProvider.usageUrl)}" target="_blank" rel="noopener noreferrer">Manage usage ↗</a>`
-      : `<p class="notice">Offline demo account. No real account is connected.</p>`;
+    const usage =
+      mode === "fixture"
+        ? `<p class="notice">Offline demo account. No real account is connected.</p>`
+        : s.activeProvider.usageUrl
+          ? `<a href="${esc(s.activeProvider.usageUrl)}" target="_blank" rel="noopener noreferrer">Manage usage ↗</a>`
+          : "";
     app.innerHTML = `<h1>Settings</h1>${errorBlock(s)}
       <p>Using ${esc(s.activeProvider.name)} plan${mode === "fixture" ? " · simulated" : ""}</p>
       ${s.activeAccountLabel ? `<p>Connected as ${esc(s.activeAccountLabel)}</p>` : ""}

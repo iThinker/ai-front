@@ -9,6 +9,7 @@ static class AccountSetupChecks
         var vm = new AiFrontViewModel([provider], new Store(), new Context(), service);
         await vm.OpenAsync();
         vm.SelectProvider("account");
+        Require(await vm.BeginSignInAsync(expectedProviderId: "other") == null && !vm.State.IsCheckingSetup, "stale provider launch must not start sign-in");
         var first = await vm.BeginSignInAsync();
         Require(first != null && vm.State.IsCheckingSetup, "account setup must expose waiting state");
         vm.CancelSignIn();
