@@ -141,6 +141,13 @@ class SampleAppTests(unittest.TestCase):
         get("use-provider").click()
         expect(get("draft")).to_be_focused()
 
+    def sign_in(self, control):
+        with self.page.expect_response(lambda response: response.url.endswith("/api/account/start")) as result:
+            control.press("Enter")
+        self.assertTrue(result.value.ok)
+        self.assertEqual(result.value.json(), {"started": True})
+        self.assertEqual(len(self.context.pages), 1)
+
     def wait_for_answer(self):
         self.page.wait_for_function("""async () => {
             const state = await (await fetch('/api/state')).json();
@@ -670,17 +677,106 @@ class SampleAppTests(unittest.TestCase):
         self.assertFalse(page.evaluate("Boolean(window.providerExecuted)"))
         self.assertEqual(remote_requests, [])
 
+    def choose_model(self):
+        get = self.page.get_by_test_id
+        expect(get("model")).to_be_visible()
+        state = json.loads(request(self.url + "/api/state")[1])
+        model_id = state["models"][-1]["id"]
+        expect(self.page.get_by_role("button", name="Open chat", exact=True)).to_be_disabled()
+        get("model").select_option(model_id)
+        self.page.get_by_role("button", name="Open chat", exact=True).press("Enter")
+        expect(get("draft")).to_be_focused()
+        self.assertEqual(json.loads(request(self.url + "/api/state")[1])["activeModelId"], model_id)
+        return model_id
+
+    def test_poe_saved_connection_models_and_chat(self):
+        page = self.page
+        get = page.get_by_test_id
+        get("open").click()
+        get("provider-poe").press("Enter")
+        self.sign_in(get("account-sign-in"))
+        expect(get("model")).to_be_visible()
+        page.get_by_role("button", name="Back", exact=True).click()
+        get("provider-poe").click()
+        page.get_by_role("button", name="Open chat as Demo account 1").press("Enter")
+        expect(get("model")).to_be_visible()
+        expect(page.get_by_role("button", name="Open chat", exact=True)).to_be_disabled()
+        expect(page.locator("#app")).to_contain_text("does not verify model access or pricing")
+        expect(get("model")).to_contain_text("Price unavailable; check Poe before sending")
+        for width in (1280, 390, 320):
+            page.set_viewport_size({"width": width, "height": 900})
+            self.assert_fits_viewport()
+            self.capture(f"poe-models-{width}")
+        model_id = self.choose_model()
+        page.get_by_role("button", name="Close", exact=True).click()
+        get("open").click()
+        expect(get("draft")).to_be_focused()
+        self.assertEqual(json.loads(request(self.url + "/api/state")[1])["activeModelId"], model_id)
+        self.configure(scenario="rich", reset=False)
+        get("draft").fill("Synthetic Poe context request")
+        get("send").press("Enter")
+        self.wait_for_answer()
+        answer = get("conversation").locator(".assistant")
+        expect(answer.get_by_role("heading", name="Context available")).to_be_visible()
+        sent = json.loads(request(self.url + "/api/development")[1])["lastFixtureRequest"]
+        self.assertIn("AI-front test app", sent["context"]["json"])
+        self.capture("poe-chat-320")
+        self.assert_fits_viewport()
+        get("renderer").select_option("plain")
+        expect(answer.locator(".plain-content")).to_contain_text("AI-front test app")
+        self.assertEqual(json.loads(request(self.url + "/api/development")[1])["lastFixtureRequest"], sent)
+        page.set_viewport_size({"width": 1280, "height": 900})
+        self.capture("poe-chat-desktop")
+        self.configure(scenario="slow", reset=False)
+        get("draft").fill("Synthetic cancelled turn")
+        get("send").click()
+        expect(get("waiting")).to_be_visible()
+        get("stop").press("Enter")
+        expect(get("waiting")).to_have_count(0)
+        self.configure(scenario="error", reset=False)
+        get("draft").fill("Synthetic retry turn")
+        get("send").click()
+        expect(get("retry")).to_be_visible()
+        expect(page.get_by_role("alert")).to_contain_text("Provider request failed")
+        with page.expect_response(lambda response: response.url.endswith("/api/command") and response.request.post_data_json.get("type") == "retry"):
+            get("retry").press("Enter")
+        self.wait_for_answer()
+        expect(get("conversation")).to_contain_text("Fixture response")
+        get("settings").click()
+        page.get_by_role("button", name="Change model", exact=True).press("Enter")
+        self.choose_model()
+        expect(get("conversation")).to_contain_text("Synthetic Poe context request")
+        get("settings").click()
+        get("manage-provider").click()
+        self.sign_in(get("account-sign-in"))
+        self.choose_model()
+        expect(get("conversation").locator(".message")).to_have_count(0)
+
+    def test_poe_model_catalog_recovery(self):
+        page = self.page
+        get = page.get_by_test_id
+        for scenario, message in (("modelerror", "Models could not be loaded"), ("modelsempty", "No models are available")):
+            with self.subTest(scenario=scenario):
+                self.configure(scenario=scenario, reset=True)
+                page.reload()
+                get("open").click()
+                get("provider-poe").click()
+                self.sign_in(get("account-sign-in"))
+                expect(page.get_by_role("alert")).to_contain_text(message)
+                expect(get("draft")).to_have_count(0)
+                self.assertIsNone(json.loads(request(self.url + "/api/development")[1])["lastFixtureRequest"])
+                self.configure(scenario="success", reset=False)
+                page.get_by_role("button", name="Reload models", exact=True).press("Enter")
+                self.choose_model()
+                expect(get("conversation").locator(".message")).to_have_count(0)
+
     def test_account_sign_in_recovery(self):
         get = self.page.get_by_test_id
         for scenario, text in (("signinerror", "plan permission"), ("signinexpired", "expired"), ("signinslow", None)):
             get("scenario").select_option(scenario)
             get("open").click()
             get("provider-chatgpt").click()
-            with self.page.expect_popup() as popup_info:
-                get("account-sign-in").click()
-            popup = popup_info.value
-            expect(popup.locator("body")).to_contain_text("Offline sign-in handoff completed")
-            popup.close()
+            self.sign_in(get("account-sign-in"))
             if text:
                 expect(self.page.locator("#app .error")).to_contain_text(text)
             else:
@@ -713,17 +809,11 @@ class SampleAppTests(unittest.TestCase):
     def test_saved_account_switch_and_cancel(self):
         page = self.page
         get = page.get_by_test_id
-        def finish(link):
-            with page.expect_popup() as popup_info:
-                link.press("Enter")
-            popup = popup_info.value
-            expect(popup.locator("body")).to_contain_text("Offline sign-in handoff completed")
-            popup.close()
         launches = []
-        self.context.on("request", lambda req: launches.append(req.url) if "/account/launch/" in req.url else None)
+        self.context.on("request", lambda req: launches.append(req.url) if req.url.endswith("/api/account/start") else None)
         get("open").click()
         get("provider-chatgpt").click()
-        finish(get("account-sign-in"))
+        self.sign_in(get("account-sign-in"))
         expect(get("draft")).to_be_visible()
         get("draft").fill("Keep this conversation")
         get("send").click()
@@ -754,7 +844,7 @@ class SampleAppTests(unittest.TestCase):
         get("settings").click()
         get("manage-provider").click()
         self.configure(scenario="signinslow", reset=False)
-        finish(get("account-sign-in"))
+        self.sign_in(get("account-sign-in"))
         page.get_by_role("button", name="Cancel sign-in", exact=True).click()
         page.get_by_role("button", name="Back", exact=True).click()
         page.get_by_role("button", name="Back to chat", exact=True).click()
@@ -763,7 +853,7 @@ class SampleAppTests(unittest.TestCase):
         get("settings").click()
         get("manage-provider").click()
         self.configure(scenario="success", reset=False)
-        finish(get("account-sign-in"))
+        self.sign_in(get("account-sign-in"))
         expect(get("draft")).to_be_visible()
         expect(get("conversation").locator(".message")).to_have_count(0)
         get("settings").click()
@@ -782,16 +872,10 @@ class SampleAppTests(unittest.TestCase):
         get("provider-chatgpt").click()
         expect(get("account-sign-in")).to_have_text("Continue with ChatGPT")
         expect(get("path")).to_have_count(0)
-        # Inspect the narrow setup and exercise its native link handoff.
         page.set_viewport_size({"width": 390, "height": 844})
         self.assertLessEqual(page.evaluate("document.documentElement.scrollWidth"), 390)
         self.capture("chatgpt-setup-narrow")
-        with page.expect_popup() as popup_info:
-            get("account-sign-in").click()
-        popup = popup_info.value
-        expect(popup.locator("body")).to_contain_text("Offline sign-in handoff completed")
-        self.assertTrue(popup.url.startswith(self.url + "/account/fixture/"))
-        popup.close()
+        self.sign_in(get("account-sign-in"))
         expect(get("draft")).to_be_visible()
         get("draft").fill("Preserved account draft")
         page.get_by_role("button", name="Close", exact=True).click()
@@ -807,15 +891,11 @@ class SampleAppTests(unittest.TestCase):
         self.assertIsNone(state["activeProvider"])
         self.assertNotIn("authorizationUrl", json.dumps(state))
         get("provider-chatgpt").click()
-        saved = page.get_by_role("link", name="Continue with ChatGPT as Demo account 1")
+        saved = page.get_by_role("button", name="Continue with ChatGPT as Demo account 1")
         expect(saved).to_be_visible()
         expect(page.locator("#app")).to_contain_text("sign in again")
         self.configure(scenario="signinerror", reset=False)
-        with page.expect_popup() as popup_info:
-            saved.press("Enter")
-        popup = popup_info.value
-        expect(popup.locator("body")).to_contain_text("Offline sign-in handoff completed")
-        popup.close()
+        self.sign_in(saved)
         expect(page.locator("#app .error")).to_contain_text("plan permission")
         self.assertEqual(json.loads(request(self.url + "/api/state")[1])["screen"], "Setup")
 
@@ -825,6 +905,8 @@ class SampleAppTests(unittest.TestCase):
         self.assertEqual(request(self.url + "/api/command", "POST", {"type": "open"}, {**valid, "Host": "foreign.example"})[0], 403)
         self.assertEqual(request(self.url + "/api/command", "POST", {"type": "open"})[0], 403)
         self.assertEqual(request(self.url + "/api/command", "POST", {"type": "x" * 70000}, valid)[0], 413)
+        for headers in ({}, {**valid, "Origin": "https://foreign.example"}):
+            self.assertEqual(request(self.url + "/api/account/start", "POST", {"provider": "poe"}, headers)[0], 403)
 
 
 if __name__ == "__main__":
