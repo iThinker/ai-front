@@ -1,7 +1,7 @@
 config_version=5
 
 [application]
-config/name="Game Chat Offline Demo"
+config/name="AI-front Native Godot Example"
 run/main_scene="res://example/main.tscn"
 
 [editor_plugins]

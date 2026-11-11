@@ -2,16 +2,14 @@
 class_name GameChat
 extends Control
 
-## Native AI-front view. The host supplies a desktop runtime and read-only context.
-@export var runtime_path := ""
+## Native AI-front view. The host supplies read-only context and optional provider ports.
 @export var application_id := "godot-aifront"
 @export var settings_path := "user://aifront-settings.json"
-@export var provider_ids := "codex,chatgpt,copilot"
 
 var context_source: Callable
-var fixture := ""
 var state: Dictionary = {}
-var runtime: AIFrontRuntimeClient
+var runtime: AIFrontPresenter
+var provider_ports: Array[AIFrontProviderPort] = []
 var _body: VBoxContainer
 var _root: VBoxContainer
 var _local_error := ""
@@ -23,6 +21,11 @@ var _rendering := false
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	var background := ColorRect.new()
+	background.color = Color("18212d")
+	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(background)
 	var margin := MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for side in ["left", "top", "right", "bottom"]:
@@ -52,24 +55,13 @@ func open_chat() -> void:
 	if runtime == null or runtime.process_id < 0:
 		if runtime != null:
 			runtime.queue_free()
-		runtime = AIFrontRuntimeClient.new()
+		runtime = AIFrontPresenter.new()
 		runtime.context_source = context_source
+		runtime.settings_path = ProjectSettings.globalize_path(settings_path)
+		runtime.ports.assign(provider_ports if not provider_ports.is_empty() else [AIFrontCodexProvider.new()])
 		runtime.state_changed.connect(_on_state)
 		runtime.failed.connect(func(message): _local_error = message; _render())
-		runtime.command_finished.connect(func(_id, error):
-			if error != null:
-				_local_error = str(error)
-				_render()
-		)
 		add_child(runtime)
-		var executable := runtime_path
-		if executable.is_empty():
-			executable = OS.get_executable_path().get_base_dir().path_join("aifront-runtime/AIFront.EngineWorker")
-		var arguments := PackedStringArray(["--settings", ProjectSettings.globalize_path(settings_path), "--application-id", application_id, "--providers", provider_ids])
-		if not fixture.is_empty():
-			arguments.append_array(["--fixture", fixture])
-		if not runtime.start(executable, arguments):
-			return
 	_send("open")
 
 ## Closes the overlay and cancels active work while retaining the draft and transcript.
@@ -126,7 +118,8 @@ func _render() -> void:
 		return
 	var focused := get_viewport().gui_get_focus_owner()
 	var focus_key: String = str(focused.get_meta("focus_key", "")) if focused != null else ""
-	var caret: int = focused.caret_column if focused is LineEdit else 0
+	var caret: int = focused.caret_column if focused is LineEdit else focused.get_caret_column() if focused is TextEdit else 0
+	var caret_line: int = focused.get_caret_line() if focused is TextEdit else 0
 	for child in _body.get_children():
 		_body.remove_child(child)
 		child.queue_free()
@@ -157,6 +150,9 @@ func _render() -> void:
 			child.grab_focus()
 			if child is LineEdit:
 				child.caret_column = caret
+			elif child is TextEdit:
+				child.set_caret_line(caret_line)
+				child.set_caret_column(caret)
 			break
 
 func _render_setup() -> void:
@@ -191,11 +187,11 @@ func _render_setup() -> void:
 func _render_settings() -> void:
 	_label("Settings")
 	_label("Model")
-	_label(str(state.get("activeModelId", "Provider default")))
+	_label(str(state.activeModelId) if state.get("activeModelId") != null else "Provider default")
 	if state.get("models") is Array and not state.models.is_empty():
 		_button("Change model", func(): _send("change-model"))
 	_label("Account / client setup")
-	_label(str(state.get("activeAccountLabel", "Your provider's installed client")))
+	_label(str(state.activeAccountLabel) if state.get("activeAccountLabel") != null else "Your provider's installed client")
 	_button("Manage account or client", func(): _send("configure-provider"))
 	_label("Provider")
 	_button("Choose provider", func(): _send("providers"))
@@ -207,6 +203,12 @@ func _render_chat() -> void:
 	var active: Dictionary = state.get("activeProvider") if state.get("activeProvider") is Dictionary else {}
 	_label(str(active.get("name", "Chat")))
 	_button("Settings", func(): _send("settings"))
+	if not state.get("isChoosingModel", false) and state.get("models") is Array and not state.models.is_empty():
+		var model_name: String = str(state.get("activeModelId", "Choose model"))
+		for model in state.models:
+			if model.id == state.get("activeModelId"):
+				model_name = model.displayName
+		_button("Model: " + model_name, func(): _send("change-model"))
 	if state.get("isChoosingModel", false):
 		_render_models()
 		return
@@ -261,7 +263,11 @@ func _render_models() -> void:
 					_label(str(model[field]))
 			_button("Use this model", func(): _send("choose-model", {"modelId": model.id}))
 	_label(str(count) + " of " + str(models.size()) + " models" if count > 0 else "No matching models")
-	if not _chosen_model.is_empty() and count == 0:
+	var selected_visible := false
+	for model in models:
+		if str(model.id) == _chosen_model and (_query.is_empty() or (str(model.id) + " " + str(model.displayName) + " " + str(model.get("publisher", ""))).to_lower().contains(_query.to_lower())):
+			selected_visible = true
+	if not _chosen_model.is_empty() and not selected_visible:
 		_label("Your pending model remains selected. Clear search to see it.")
 	_button("Reload models", func(): _send("retry-models"))
 	_error()
@@ -270,7 +276,7 @@ func _render_models() -> void:
 func _error() -> void:
 	if state.get("error") != null and not str(state.error).is_empty():
 		_label(str(state.error))
-		if state.get("screen") == "chat" and state.get("canRetry", false):
+		if state.get("screen") == "chat" and not state.get("isChoosingModel", false) and state.get("canRetry", false):
 			_button("Retry", func(): _send("retry"))
 
 func _unhandled_key_input(event: InputEvent) -> void:
