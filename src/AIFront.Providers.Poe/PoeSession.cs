@@ -25,9 +25,9 @@ sealed class PoeSession(PoeProviderService provider, HttpClient http, ProviderCo
         var ct = lifetime.Token;
         try
         {
-            if (string.IsNullOrWhiteSpace(config.ModelId)) throw new PoeFailure("Choose a Poe model before sending.");
+            if (string.IsNullOrWhiteSpace(config.ModelId)) throw new PoeFailure("Choose a Poe model before sending.", ChatErrorCode.ModelUnavailable);
             var size = (long)request.Message.Length + request.Context.Json.Length + request.Context.Guidance.Length + request.History.Sum(turn => (long)turn.User.Length + turn.Assistant.Length);
-            if (size > 131072) throw new PoeFailure("This conversation is too large. Start a new conversation.");
+            if (size > 131072) throw new PoeFailure("This conversation is too large. Start a new conversation.", ChatErrorCode.ContextTooLarge);
             var key = await provider.ApiKeyAsync(config.ConnectionId, ct);
             var input = new List<object>();
             foreach (var turn in request.History)
@@ -53,19 +53,22 @@ sealed class PoeSession(PoeProviderService provider, HttpClient http, ProviderCo
             using var response = await http.SendAsync(message, HttpCompletionOption.ResponseHeadersRead, ct);
             if (!response.IsSuccessStatusCode) throw new PoeFailure((int)response.StatusCode switch
             {
+                400 => "Poe rejected this request (HTTP 400). Check the selected model and conversation size before retrying.",
+                404 => "Poe could not find the selected model (HTTP 404). Choose another model in Settings.",
                 401 => "Poe no longer accepts this connection. Reconnect in Settings.",
                 403 => "Poe denied access to this model. Check your plan or permissions, or choose another model.",
                 402 => "Your Poe point balance is insufficient. Review usage at Poe.",
                 429 => "Poe usage is currently limited. Retry later.",
-                _ => "Poe could not complete this response. Check model availability and retry."
-            });
+                >= 500 => "Poe is temporarily unavailable (HTTP " + (int)response.StatusCode + "). Retry later.",
+                _ => "Poe rejected this request (HTTP " + (int)response.StatusCode + "). Check model availability before retrying."
+            }, PoeProtocol.StatusCode((int)response.StatusCode));
             await using var stream = await response.Content.ReadAsStreamAsync(ct);
             await PoeProtocol.ReadResponseAsync(stream, delta => onEvent(new(requestId, "delta", delta, request.ResponseFormat)), ct);
             onEvent(new(requestId, "completed", Format: request.ResponseFormat));
         }
         catch (OperationCanceledException) { onEvent(new(requestId, "cancelled")); }
-        catch (PoeFailure error) { onEvent(new(requestId, "error", error.Message)); }
-        catch { onEvent(new(requestId, "error", "Poe is unavailable. Check your connection or reconnect in Settings.")); }
+        catch (PoeFailure error) { onEvent(new(requestId, "error", error.Message, ErrorCode: error.Code)); }
+        catch { onEvent(new(requestId, "error", "Poe is unavailable. Check your connection or reconnect in Settings.", ErrorCode: ChatErrorCode.ConnectionFailed)); }
         finally { pending.TryRemove(requestId, out _); }
     }
 }
@@ -80,7 +83,7 @@ static class PoeProtocol
         int count;
         while ((count = await stream.ReadAsync(buffer, ct)) > 0)
         {
-            if (output.Length + count > maximum) throw new PoeFailure("Poe's response exceeded the supported size.");
+            if (output.Length + count > maximum) throw new PoeFailure("Poe's response exceeded the supported size.", ChatErrorCode.ResponseTooLarge);
             output.Write(buffer, 0, count);
         }
         return output.ToArray();
@@ -94,11 +97,11 @@ static class PoeProtocol
         await foreach (var line in Lines(stream, ct))
         {
             total += line.Length;
-            if (total > 4_194_304) throw new PoeFailure("Poe's response exceeded the supported size.");
+            if (total > 4_194_304) throw new PoeFailure("Poe's response exceeded the supported size.", ChatErrorCode.ResponseTooLarge);
             if (line.StartsWith("data:", StringComparison.Ordinal))
             {
                 data.AppendLine(line[5..].TrimStart());
-                if (data.Length > 262144) throw new PoeFailure("Poe's response exceeded the supported size.");
+                if (data.Length > 262144) throw new PoeFailure("Poe's response exceeded the supported size.", ChatErrorCode.ResponseTooLarge);
             }
             else if (line.Length == 0 && data.Length > 0)
             {
@@ -112,7 +115,7 @@ static class PoeProtocol
                 {
                     var delta = String(root, "delta") ?? "";
                     text += delta.Length;
-                    if (text > 65536) throw new PoeFailure("Poe's response exceeded the supported size.");
+                    if (text > 65536) throw new PoeFailure("Poe's response exceeded the supported size.", ChatErrorCode.ResponseTooLarge);
                     emit(delta);
                 }
                 else if (type == "response.completed")
@@ -123,10 +126,46 @@ static class PoeProtocol
                     break;
                 }
                 else if (type is "response.failed" or "response.incomplete" or "error")
-                    throw new PoeFailure("Poe could not finish this response. Check points and model availability before retrying.");
+                    throw new PoeFailure(StreamError(root), StreamErrorCode(root));
             }
         }
         if (!completed) throw new PoeFailure("Poe's response was interrupted. Retry the message.");
+    }
+    internal static ChatErrorCode StatusCode(int status) => status switch
+    {
+        400 => ChatErrorCode.InvalidRequest,
+        401 => ChatErrorCode.AuthenticationRequired,
+        402 => ChatErrorCode.InsufficientCredits,
+        403 => ChatErrorCode.ModelAccessDenied,
+        404 => ChatErrorCode.ModelUnavailable,
+        429 => ChatErrorCode.RateLimited,
+        _ => ChatErrorCode.ProviderUnavailable
+    };
+    static string? ErrorType(JsonElement root)
+    {
+        var error = root;
+        if (root.TryGetProperty("response", out var response)) error = response;
+        if (error.ValueKind == JsonValueKind.Object && error.TryGetProperty("error", out var nested) && nested.ValueKind == JsonValueKind.Object) error = nested;
+        return String(error, "code") ?? String(error, "type");
+    }
+    static ChatErrorCode StreamErrorCode(JsonElement root) => ErrorType(root) switch
+    {
+        "authentication_error" or "invalid_api_key" => ChatErrorCode.AuthenticationRequired,
+        "insufficient_credits" => ChatErrorCode.InsufficientCredits,
+        "rate_limit_error" or "rate_limit_exceeded" => ChatErrorCode.RateLimited,
+        "invalid_request_error" => ChatErrorCode.InvalidRequest,
+        _ => ChatErrorCode.ResponseIncomplete
+    };
+    static string StreamError(JsonElement root)
+    {
+        return ErrorType(root) switch
+        {
+            "authentication_error" or "invalid_api_key" => "Poe no longer accepts this connection. Reconnect in Settings.",
+            "insufficient_credits" => "Your Poe point balance is insufficient. Review usage at Poe.",
+            "rate_limit_error" or "rate_limit_exceeded" => "Poe usage is currently limited. Retry later.",
+            "invalid_request_error" => "Poe rejected this request. Check the selected model and conversation size before retrying.",
+            _ => "Poe could not finish this response. Check points and model availability before retrying."
+        };
     }
     static async IAsyncEnumerable<string> Lines(Stream stream, [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken ct)
     {
@@ -145,7 +184,7 @@ static class PoeProtocol
                 }
                 else
                 {
-                    if (line.Length >= 262144) throw new PoeFailure("Poe's response exceeded the supported size.");
+                    if (line.Length >= 262144) throw new PoeFailure("Poe's response exceeded the supported size.", ChatErrorCode.ResponseTooLarge);
                     line.WriteByte(buffer[index]);
                 }
             }

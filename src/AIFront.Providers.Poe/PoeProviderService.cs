@@ -95,7 +95,7 @@ public sealed class PoeProviderService : IProviderService, IAccountProviderServi
     {
         var credential = await CredentialAsync(ct);
         if (credential is null || !credential.Valid || revision != credential.Revision)
-            throw new PoeFailure("Your Poe connection changed or expired. Reconnect in Settings and start a new conversation.");
+            throw new PoeFailure("Your Poe connection changed or expired. Reconnect in Settings and start a new conversation.", ChatErrorCode.AuthenticationRequired);
         return credential.Key;
     }
 
@@ -148,4 +148,7 @@ public sealed class PoeProviderService : IProviderService, IAccountProviderServi
     static bool HasText(JsonElement architecture, string key) => architecture.TryGetProperty(key, out var values) && values.ValueKind == JsonValueKind.Array && values.EnumerateArray().Any(value => value.ValueKind == JsonValueKind.String && value.GetString() == "text");
 }
 
-sealed class PoeFailure(string message) : Exception(message);
+sealed class PoeFailure(string message, ChatErrorCode code = ChatErrorCode.ResponseIncomplete) : Exception(message)
+{
+    public ChatErrorCode Code { get; } = code;
+}

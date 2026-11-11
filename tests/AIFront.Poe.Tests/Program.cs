@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text;
+using System.Text.Json;
 using AIFront.Core;
 using AIFront.Credentials;
 using AIFront.Providers.Poe;
@@ -20,6 +21,18 @@ var events = new List<ChatEvent>();
 await session.SendAsync("ok", request, events.Add);
 Check(events.Any(e => e.Kind == "delta" && e.Text == "hello") && events.Last().Kind == "completed", "stream completion");
 Check(handler.Payload!.Contains("fixture-text") && handler.Payload.Contains("fixture") && !handler.Payload.Contains("temperature") && handler.Payload.Contains("\"tool_choice\":\"none\""), "bounded context and provider defaults");
+using (var payload = JsonDocument.Parse(handler.Payload!))
+{
+    var body = payload.RootElement;
+    var input = body.GetProperty("input");
+    Check(body.GetProperty("stream").GetBoolean() && !body.GetProperty("store").GetBoolean(), "stream without response storage");
+    Check(input.GetArrayLength() == 3 && input[0].GetProperty("role").GetString() == "user" && input[1].GetProperty("role").GetString() == "assistant" && input[2].GetProperty("content").GetString() == "hello", "ordered Responses message history");
+    Check(body.GetProperty("instructions").GetString()!.Contains(request.Context.Json), "host context included as instructions");
+}
+handler.Stream = "data: {\"type\":\"error\",\"code\":\"insufficient_credits\",\"message\":\"private-synthetic-detail\"}\n\n";
+events.Clear();
+await session.SendAsync("credits", request, events.Add);
+Check(events.Last().Kind == "error" && events.Last().ErrorCode == ChatErrorCode.InsufficientCredits && events.Last().Text.Contains("point balance") && !events.Last().Text.Contains("private-synthetic-detail"), "stream error mapped without provider text");
 handler.Stream = "data: {\"type\":\"response.output_text.delta\",\"delta\":\"partial\"}\n\ndata: [DONE]\n\n";
 events.Clear();
 await session.SendAsync("partial", request, events.Add);
@@ -47,6 +60,13 @@ handler.Status = HttpStatusCode.Forbidden;
 events.Clear();
 await session.SendAsync("forbidden", request, events.Add);
 Check(events.Last().Kind == "error" && events.Last().Text.Contains("choose another model") && !events.Last().Text.Contains("Reconnect"), "model permission repair");
+foreach (var (status, code) in new[] { (HttpStatusCode.BadRequest, ChatErrorCode.InvalidRequest), (HttpStatusCode.NotFound, ChatErrorCode.ModelUnavailable), (HttpStatusCode.ServiceUnavailable, ChatErrorCode.ProviderUnavailable) })
+{
+    handler.Status = status;
+    events.Clear();
+    await session.SendAsync("status-" + (int)status, request, events.Add);
+    Check(events.Last().Kind == "error" && events.Last().ErrorCode == code && events.Last().Text.Contains("HTTP " + (int)status), "sanitized status diagnostic " + status);
+}
 handler.Status = HttpStatusCode.OK;
 store.Json = "{\"ApiKey\":\"different-synthetic-key\",\"ExpiresAt\":null}";
 Check((await provider.CheckSetupAsync(config)).Readiness == SetupReadiness.NeedsSetup, "changed credential invalidates old config");
@@ -71,6 +91,11 @@ sealed class Fixture : HttpMessageHandler
     public HttpStatusCode Status = HttpStatusCode.OK;
     public string? Payload;
     public string Stream = "data: {\"type\":\"response.output_text.delta\",\"delta\":\"hello\"}\n\ndata: {\"type\":\"response.completed\",\"response\":{\"status\":\"completed\"}}\n\n";
+    static void CheckRequest(HttpRequestMessage request)
+    {
+        if (request.RequestUri != new Uri("https://api.poe.com/v1/responses") || request.Method != HttpMethod.Post || request.Headers.Authorization?.Scheme != "Bearer")
+            throw new Exception("Responses request contract");
+    }
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
         if (request.RequestUri!.AbsolutePath == "/v1/models")
@@ -78,6 +103,7 @@ sealed class Fixture : HttpMessageHandler
             if (request.Headers.Authorization is not null) throw new Exception("Public catalog must not send credential");
             return new(HttpStatusCode.OK) { Content = new StringContent("{\"data\":[{\"id\":\"fixture-text\",\"architecture\":{\"input_modalities\":[\"text\"],\"output_modalities\":[\"text\"]},\"pricing\":null},{\"id\":\"image\",\"architecture\":{\"input_modalities\":[\"text\"],\"output_modalities\":[\"image\"]}}]}") };
         }
+        CheckRequest(request);
         Inference++;
         Payload = await request.Content!.ReadAsStringAsync(cancellationToken);
         return new(Status) { Content = new StringContent(Stream, Encoding.UTF8, "text/event-stream") };
