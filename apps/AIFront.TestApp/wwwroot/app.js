@@ -413,6 +413,7 @@ function modelDetails(model) {
   return `<section class="model-details" aria-label="Selected model details" data-testid="model-details"><h2>Selected model</h2><p>${esc(model.displayName)}</p><dl>${id}${detail("Publisher", model.publisher, 160)}${modelDescription(model.description)}${detail("Price", model.priceDescription, 1000)}</dl>${model.priceDescription ? "" : '<p class="muted">Price unavailable. Check with your provider before sending.</p>'}</section>`;
 }
 function modelResults(s) {
+  if (s.isCheckingSetup) return '<p role="status">Loading models…</p>';
   const models = s.models || [];
   const query = models.length > 5 ? modelPicker.query.trim().toLocaleLowerCase() : "";
   const filtered = models.filter(model => [model.displayName, model.id, model.publisher]
@@ -432,7 +433,7 @@ function modelSetup(s, provider) {
   prepareModelPicker(s);
   const search = (s.models || []).length > 5
     ? `<label for="model-search">Search models</label><div class="model-search"><input id="model-search" data-testid="model-search" type="text" role="searchbox" enterkeyhint="search" value="${esc(modelPicker.query)}" placeholder="Name, model ID or publisher" autocomplete="off" spellcheck="false" aria-controls="model-results"><button class="secondary" data-action="clear-model-search" ${!modelPicker.query ? "disabled" : ""}>Clear search</button></div>` : "";
-  return `<h1>Choose a ${esc(provider.name)} model</h1><p>Your saved connection is ready. Select a model before opening chat. Loading this list does not verify model access or pricing.</p>${s.activeModelId ? '<p class="notice">Choosing a different model starts a new conversation. Your unsent question will be kept for you to send. Back or choosing the current model keeps this conversation.</p>' : ""}${errorBlock(s)}${s.isCheckingSetup ? '<p role="status">Loading models…</p>' : ""}${search}<div id="model-results">${modelResults(s)}</div><div class="actions"><button class="secondary" data-action="retry-models" ${s.isCheckingSetup ? "disabled" : ""}>Reload models</button><button class="secondary" data-action="back">Back</button></div>`;
+  return `<h1>Choose a ${esc(provider.name)} model</h1><p>Your saved connection is ready. Select a model before opening chat. Loading this list does not verify model access or pricing.</p>${s.activeModelId ? '<p class="notice">Choosing a different model starts a new conversation. Your unsent question will be kept for you to send. Back or choosing the current model keeps this conversation.</p>' : ""}${errorBlock(s)}${search}<div id="model-results">${modelResults(s)}</div><div class="actions"><button class="secondary" data-action="retry-models" ${s.isCheckingSetup ? "disabled" : ""}>Reload models</button><button class="secondary" data-action="back">Back</button></div>`;
 }
 let manualSignIn = null;
 function accountSetup(s) {
