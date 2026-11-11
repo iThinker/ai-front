@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run existing native engine offline journeys and collect their evidence."""
+"""Run existing POSIX native engine offline journeys and collect their evidence."""
 import argparse
 import json
 import os
@@ -35,6 +35,8 @@ def main():
     parser.add_argument('--output-dir', type=Path, default=ROOT / '.local/test-results/native-offline')
     parser.add_argument('--dry-run', action='store_true', help='Print commands without running engines')
     args = parser.parse_args()
+    if os.name != 'posix':
+        parser.error('This runner supports POSIX only; see docs/testing/windows-vm.md for Windows checks')
     if args.engine in ('unity', 'all') and args.unity_player is None:
         parser.error('--unity-player is required for unity or all')
     run_dir = args.output_dir.expanduser().resolve() / datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S%fZ')
@@ -76,10 +78,10 @@ def main():
                 try:
                     raw_output, _ = process.communicate(timeout=timeout)
                 except subprocess.TimeoutExpired:
-                    if os.name == 'posix':
+                    try:
                         os.killpg(process.pid, signal.SIGKILL)
-                    else:
-                        process.kill()
+                    except ProcessLookupError:
+                        pass
                     raw_output, _ = process.communicate()
                     log_path.write_bytes(raw_output)
                     raise
