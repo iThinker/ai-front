@@ -85,14 +85,14 @@ func run() -> void:
 	var active_id: int = chat.runtime._request_id
 	press("Stop")
 	assert(provider.cancelled == 1 and not chat.state.isWaiting and chat.state.draft == "stop me")
-	provider.response.emit(active_id, "completed", "LATE CALLBACK MUST BE IGNORED")
+	provider.response.emit(active_id, "completed", "LATE CALLBACK MUST BE IGNORED", "plain_text")
 	assert(not JSON.stringify(chat.state.messages).contains("LATE CALLBACK"))
 	chat.runtime.command("send", {"text": "close me"})
 	chat.close_chat()
 	assert(provider.cancelled == 2 and not chat.visible)
 	var before := captures
 	chat.open_chat()
-	assert(chat.state.draft == "close me" and captures == before)
+	assert(chat.state.draft == "close me" and captures == before + 1)
 	assert(chat.runtime._normalize('{"response":"Hello"}', "Tell me") == "Hello")
 	assert(chat.runtime._normalize('{"response":"Hello"}', "Give JSON") == '{"response":"Hello"}')
 	assert(chat.runtime._normalize('{"health":42}', "Tell me") == '{"health":42}')

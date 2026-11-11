@@ -10,8 +10,9 @@ var _timer: Timer
 func descriptor() -> Dictionary:
 	return {"id": "fixture", "name": "Offline example account", "iconKey": "fixture", "setupKind": "account", "instructions": "Simulated provider for development acceptance only. No account or inference service is contacted.", "links": []}
 
-func check_setup(_path: String) -> void:
-	setup_checked.emit(scenario != "invalidsetup", "This example account is disconnected. Reconnect to continue." if scenario == "invalidsetup" else "")
+func check_setup(_path: String, attempt: int = 0) -> void:
+	setup_attempt = attempt
+	setup_checked.emit(scenario != "invalidsetup", "This example account is disconnected. Reconnect to continue." if scenario == "invalidsetup" else "", setup_attempt)
 
 func models() -> Array:
 	var result: Array = []
@@ -37,9 +38,9 @@ func _complete(id: int, request: Dictionary) -> void:
 		return
 	_active = 0
 	if scenario == "error":
-		response.emit(id, "error", "Your example provider has insufficient credits. Review your account usage or choose another provider; no billable fallback was used.")
+		response.emit(id, "error", "Your example provider has insufficient credits. Review your account usage or choose another provider; no billable fallback was used.", "plain_text")
 	else:
-		response.emit(id, "completed", JSON.stringify({"response": "Your game's health is " + str(request.context.get("health", "unknown")) + ".\n<script>alert('literal unsafe markup')</script>"}))
+		response.emit(id, "completed", "Your game's health is " + str(request.context.get("health", "unknown")) + ".\n<script>alert('literal unsafe markup')</script>", "markdown")
 
 func cancel() -> void:
 	if _timer != null:
@@ -52,9 +53,9 @@ func cancel() -> void:
 func accounts() -> Array:
 	return [{"id": "offline-example", "label": "Saved offline example account", "connected": scenario != "invalidsetup"}]
 
-func continue_account(_account_id: String) -> void:
-	check_setup("")
+func continue_account(_account_id: String, attempt: int = 0) -> void:
+	check_setup("", attempt)
 
-func begin_sign_in(_account_id: String = "") -> void:
+func begin_sign_in(_account_id: String = "", attempt: int = 0) -> void:
 	scenario = "success" if scenario == "invalidsetup" else scenario
-	check_setup("")
+	check_setup("", attempt)

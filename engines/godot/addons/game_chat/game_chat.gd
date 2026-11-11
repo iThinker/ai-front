@@ -12,6 +12,7 @@ var runtime: AIFrontPresenter
 var provider_ports: Array[AIFrontProviderPort] = []
 var _body: VBoxContainer
 var _root: VBoxContainer
+var _header_close: Button
 var _local_error := ""
 var _opened := false
 var _query := ""
@@ -34,6 +35,19 @@ func _ready() -> void:
 	_root = VBoxContainer.new()
 	_root.add_theme_constant_override("separation", 10)
 	margin.add_child(_root)
+	var header := HBoxContainer.new()
+	_root.add_child(header)
+	var title := Label.new()
+	title.text = "AI-front"
+	title.add_theme_font_size_override("font_size", 24)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header.add_child(title)
+	_header_close = Button.new()
+	_header_close.text = "Close"
+	_header_close.tooltip_text = "Close AI-front (Escape)"
+	_header_close.custom_minimum_size.y = 38
+	_header_close.pressed.connect(close_chat)
+	header.add_child(_header_close)
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -101,6 +115,7 @@ func _button(text: String, action: Callable, key: String = "") -> Button:
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	button.set_meta("focus_key", key if not key.is_empty() else text)
 	button.pressed.connect(action)
+	button.disabled = state.get("isCheckingSetup", false) and text not in ["Back", "Cancel setup", "Cancel sign-in"]
 	_body.add_child(button)
 	return button
 
@@ -108,6 +123,7 @@ func _field(text: String, placeholder: String, key: String) -> LineEdit:
 	var input := LineEdit.new()
 	input.text = text
 	input.placeholder_text = placeholder
+	input.editable = not state.get("isCheckingSetup", false)
 	input.set_meta("focus_key", key)
 	input.custom_minimum_size.y = 38
 	_body.add_child(input)
@@ -124,8 +140,8 @@ func _render() -> void:
 		_body.remove_child(child)
 		child.queue_free()
 	_rendering = true
-	_label("AI-front").add_theme_font_size_override("font_size", 24)
 	var screen: String = state.get("screen", "launcher")
+	_header_close.visible = screen != "launcher"
 	if not _local_error.is_empty():
 		_label(_local_error)
 	if screen == "launcher":
@@ -142,8 +158,6 @@ func _render() -> void:
 		_render_settings()
 	elif screen == "chat":
 		_render_chat()
-	if screen != "launcher":
-		_button("Close AI-front", close_chat)
 	_rendering = false
 	for child in _body.get_children():
 		if child.get_meta("focus_key", "") == focus_key and not focus_key.is_empty():
@@ -180,7 +194,7 @@ func _render_setup() -> void:
 		_button(str(link.label), func(): _send("open-link", {"url": link.url}))
 	if state.get("isCheckingSetup", false):
 		_label("Checking setup… Complete sign-in in your browser if prompted.")
-		_button("Cancel sign-in", func(): _send("cancel-sign-in"))
+		_button("Cancel sign-in" if candidate.get("setupKind") == "account" else "Cancel setup", func(): _send("cancel-sign-in"))
 	_error()
 	_button("Back", func(): _send("back"))
 
@@ -197,7 +211,10 @@ func _render_settings() -> void:
 	_button("Choose provider", func(): _send("providers"))
 	_error()
 	_button("Back", func(): _send("back"))
-	_button("Disconnect", func(): _send("disconnect"))
+	_body.add_child(HSeparator.new())
+	var disconnect := _button("Disconnect local setup", func(): _send("disconnect"))
+	disconnect.flat = true
+	disconnect.tooltip_text = "Forget this frontend's saved setup; the provider client's sign-in is unchanged."
 
 func _render_chat() -> void:
 	var active: Dictionary = state.get("activeProvider") if state.get("activeProvider") is Dictionary else {}

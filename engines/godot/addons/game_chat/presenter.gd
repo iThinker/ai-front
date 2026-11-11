@@ -17,16 +17,29 @@ var _history: Array = []
 var _last_question := ""
 var _request_id := 0
 var _pending_setup := false
+var _setup_attempt := 0
+var _resuming := false
 var _return_screen := "providers"
 var _opened := false
 var _chat_error: Variant = null
 var _chat_retry := false
+var _deadline: Timer
 
 func _ready() -> void:
+	_deadline = Timer.new()
+	_deadline.one_shot = true
+	_deadline.ignore_time_scale = true
+	_deadline.process_mode = Node.PROCESS_MODE_ALWAYS
+	_deadline.timeout.connect(func():
+		if state.isWaiting and _active != null:
+			_active.cancel()
+			_response(_active, _request_id, "error", "Your provider did not respond within 120 seconds. Retry explicitly.")
+	)
+	add_child(_deadline)
 	for port in ports:
 		add_child(port)
-		port.setup_checked.connect(func(ready, error): _setup_checked(port, ready, error))
-		port.response.connect(func(id, kind, text): _response(port, id, kind, text))
+		port.setup_checked.connect(func(ready, error, attempt): _setup_checked(port, ready, error, attempt))
+		port.response.connect(func(id, kind, text, format): _response(port, id, kind, text, format))
 		state.providers.append(port.descriptor())
 	if FileAccess.file_exists(settings_path):
 		var stored: Variant = JSON.parse_string(FileAccess.get_file_as_string(settings_path))
@@ -36,9 +49,15 @@ func _ready() -> void:
 func command(action: String, fields: Dictionary = {}) -> String:
 	match action:
 		"open":
+			if _opened:
+				return action
 			_opened = true
 			if _active != null:
+				_candidate = _active
+				state.candidatePath = str(_config.get("path", ""))
+				_resuming = true
 				_navigate("chat")
+				_confirm(true)
 			elif not _config.is_empty():
 				_select(str(_config.get("providerId", "")))
 				if _candidate != null:
@@ -54,10 +73,11 @@ func command(action: String, fields: Dictionary = {}) -> String:
 			if _candidate != null and not state.isCheckingSetup:
 				state.isCheckingSetup = true
 				_pending_setup = true
+				_setup_attempt += 1
 				if action == "sign-in":
-					_candidate.begin_sign_in(str(fields.get("accountId", "")))
+					_candidate.begin_sign_in(str(fields.get("accountId", "")), _setup_attempt)
 				else:
-					_candidate.continue_account(str(fields.get("accountId", "")))
+					_candidate.continue_account(str(fields.get("accountId", "")), _setup_attempt)
 		"configure-provider":
 			_return_screen = "settings"
 			_candidate = _active
@@ -84,7 +104,7 @@ func command(action: String, fields: Dictionary = {}) -> String:
 		"send": _send(str(fields.get("text", state.draft)))
 		"retry":
 			if _chat_retry:
-				_send(_last_question)
+				_send(_last_question, true)
 		"stop": _stop()
 		"close":
 			_opened = false
@@ -100,6 +120,7 @@ func command(action: String, fields: Dictionary = {}) -> String:
 		"retry-models":
 			if _active != null:
 				state.models = _active.models()
+				_validate_model()
 		"disconnect":
 			_stop()
 			_active = null
@@ -143,27 +164,31 @@ func _discover() -> void:
 		state.candidatePath = _candidate.discover()
 		state.candidatePathSource = "Detected installed client" if not state.candidatePath.is_empty() else "No installed client detected. Select its absolute executable path."
 
-func _confirm() -> void:
+func _confirm(force: bool = false) -> void:
 	if _candidate == null or state.isCheckingSetup:
 		return
-	if _candidate == _active and state.candidatePath == _config.get("path", ""):
+	if not force and _candidate == _active and state.candidatePath == _config.get("path", ""):
 		_navigate("chat")
 		return
 	state.error = null
 	state.isCheckingSetup = true
 	_pending_setup = true
-	_candidate.check_setup(state.candidatePath)
+	_setup_attempt += 1
+	_candidate.check_setup(state.candidatePath, _setup_attempt)
 
-func _setup_checked(port: AIFrontProviderPort, ready: bool, error: String) -> void:
-	if not _pending_setup or port != _candidate:
+func _setup_checked(port: AIFrontProviderPort, ready: bool, error: String, attempt: int) -> void:
+	if not _opened or not _pending_setup or port != _candidate or attempt != _setup_attempt:
 		return
 	_pending_setup = false
 	state.isCheckingSetup = false
 	if not ready:
 		state.readiness = "needsSetup"
 		state.error = error
+		if _resuming:
+			_navigate("setup")
+			state.error = error
 	else:
-		if _active != port:
+		if _active != port or state.candidatePath != _config.get("path", ""):
 			_stop()
 			_clear_conversation()
 		_active = port
@@ -173,11 +198,12 @@ func _setup_checked(port: AIFrontProviderPort, ready: bool, error: String) -> vo
 		state.activeAccountLabel = "Offline example account" if port.descriptor().setupKind == "account" else null
 		state.models = port.models()
 		state.activeModelId = _config.get("modelId") if _config.get("providerId") == port.descriptor().id else null
-		state.isChoosingModel = not state.models.is_empty() and state.activeModelId == null
+		_validate_model()
 		_config = {"providerId": port.descriptor().id, "path": state.candidatePath, "modelId": state.activeModelId}
 		_save()
 		_navigate("chat")
 		_capture()
+	_resuming = false
 	_emit()
 
 func _capture() -> Variant:
@@ -185,7 +211,7 @@ func _capture() -> Variant:
 		state.error = "Host context is unavailable. Reopen AI-front after the host is ready."
 		return null
 	var result: Variant = context_source.call()
-	if not result is Dictionary or not result.get("state") is Dictionary and not result.get("state") is Array:
+	if not result is Dictionary or not result.get("state") is Dictionary:
 		state.error = "Could not capture fresh host context. Your message was preserved; retry explicitly."
 		return null
 	var snapshot := JSON.stringify(result.state)
@@ -212,13 +238,14 @@ func _valid_context(value: Variant, depth: int) -> bool:
 		return false
 	return true
 
-func _send(text: String) -> void:
-	if state.isWaiting or _active == null or not _opened or state.isChoosingModel:
+func _send(text: String, retry: bool = false) -> void:
+	if state.screen != "chat" or state.isCheckingSetup or state.isWaiting or _active == null or not _opened or state.isChoosingModel:
 		return
 	if text.strip_edges().is_empty() or text.to_utf8_buffer().size() > 16384:
 		state.error = "Enter a message of at most 16 KiB."
 		return
-	state.draft = text
+	if not retry:
+		state.draft = text
 	var context: Variant = _capture()
 	if context == null:
 		_chat_error = state.error
@@ -229,25 +256,29 @@ func _send(text: String) -> void:
 	state.error = null
 	state.canRetry = false
 	_last_question = text
-	state.draft = ""
-	state.messages.append({"role": "user", "text": text, "plainText": text})
+	if not retry:
+		state.draft = ""
+	if not retry:
+		state.messages.append({"role": "user", "text": text, "plainText": text})
 	_trim_messages()
 	state.isWaiting = true
 	_request_id += 1
 	var request: Dictionary = context
-	request.merge({"message": text, "history": _history.duplicate(true), "response_format": "markdown"})
+	request.merge({"message": text, "history": _history.duplicate(true), "response_format": "plain_text"})
 	if state.activeModelId != null:
 		request.model = state.activeModelId
+	_deadline.start(120.0)
 	_active.send_request(_request_id, request)
 
-func _response(port: AIFrontProviderPort, id: int, kind: String, text: String) -> void:
+func _response(port: AIFrontProviderPort, id: int, kind: String, text: String, format: String = "markdown") -> void:
 	if port != _active or id != _request_id or not state.isWaiting or not _opened:
 		return
 	state.isWaiting = false
+	_deadline.stop()
 	if kind == "completed" and text.to_utf8_buffer().size() <= 65536:
-		var normalized := _normalize(text, _last_question)
-		state.messages.append({"role": "assistant", "text": normalized, "plainText": normalized, "format": "plain_text"})
-		_history.append({"user": _last_question, "assistant": normalized})
+		var normalized := AIFrontContent.normalize(text, _last_question, format)
+		state.messages.append(normalized)
+		_history.append({"user": _last_question, "assistant": normalized.text})
 		while _history.size() > 20 or JSON.stringify(_history).to_utf8_buffer().size() > 65536:
 			_history.pop_front()
 		_trim_messages()
@@ -262,13 +293,7 @@ func _response(port: AIFrontProviderPort, id: int, kind: String, text: String) -
 	_emit()
 
 func _normalize(text: String, question: String, format: String = "markdown") -> String:
-	var explicit := RegEx.new()
-	explicit.compile("(?i)\\b(json|code|schema|literal|verbatim)\\b|```")
-	if format == "markdown" and explicit.search(question) == null:
-		var content: Variant = JSON.parse_string(text)
-		if content is Dictionary and content.size() == 1 and content.get("response") is String:
-			return content.response
-	return text
+	return AIFrontContent.normalize(text, question, format).get("text", "")
 
 func _choose_model(id: String) -> void:
 	for model in state.models:
@@ -285,6 +310,8 @@ func _choose_model(id: String) -> void:
 	state.error = "This model is no longer available. Reload the list."
 
 func _stop() -> void:
+	if _deadline != null:
+		_deadline.stop()
 	if _active != null:
 		_active.cancel()
 	if state.isWaiting and state.draft.is_empty():
@@ -336,3 +363,16 @@ func _cancel_setup() -> void:
 		_candidate.cancel()
 	_pending_setup = false
 	state.isCheckingSetup = false
+
+func _validate_model() -> void:
+	if state.models.is_empty():
+		state.activeModelId = null
+		state.isChoosingModel = false
+		return
+	var available := false
+	for model in state.models:
+		if model.id == state.activeModelId:
+			available = true
+	if not available:
+		state.activeModelId = null
+	state.isChoosingModel = not available
