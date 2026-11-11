@@ -17,6 +17,7 @@ var probe = new PoeAuthorization(http, clientId ?? "", "http://localhost:5191/ca
     await using var lease = await vault.AcquireAsync(cancellation);
     await vault.WriteAsync(JsonSerializer.Serialize(credential), cancellation);
 });
+app.Lifetime.ApplicationStopping.Register(() => probe.CancelAsync().GetAwaiter().GetResult());
 
 app.Use(async (context, next) =>
 {
@@ -70,11 +71,13 @@ app.MapPost("/api/connect", async () => string.IsNullOrWhiteSpace(clientId)
 app.MapPost("/api/cancel", async () => { await probe.CancelAsync(); return Results.NoContent(); });
 app.MapPost("/api/forget", async () =>
 {
-    await probe.CancelAsync();
     try
     {
-        await using var lease = await vault.AcquireAsync();
-        await vault.DeleteAsync();
+        await probe.ForgetAsync(async () =>
+        {
+            await using var lease = await vault.AcquireAsync();
+            await vault.DeleteAsync();
+        });
         return Results.NoContent();
     }
     catch { return Results.Problem("Protected local storage could not be cleared."); }

@@ -47,9 +47,25 @@ public sealed class PoeAuthorization(HttpClient http, string clientId, string re
         await gate.WaitAsync();
         try
         {
+            if (activeCancellation is null) return;
             activeCancellation?.Cancel();
             pending = null;
+            activeCancellation = null;
             status = new("ready", "Connection cancelled. You can try again.", null);
+        }
+        finally { gate.Release(); }
+    }
+
+    public async Task ForgetAsync(Func<Task> forget)
+    {
+        await gate.WaitAsync();
+        try
+        {
+            activeCancellation?.Cancel();
+            activeCancellation = null;
+            pending = null;
+            await forget();
+            status = new("ready", "Local credential forgotten. Revoke the key at Poe to remove provider access.", null);
         }
         finally { gate.Release(); }
     }
@@ -67,16 +83,19 @@ public sealed class PoeAuthorization(HttpClient http, string clientId, string re
             pending = null;
             if (time.GetUtcNow() >= attempt.Deadline || attempt.Cancellation.IsCancellationRequested)
             {
+                activeCancellation = null;
                 status = new("error", "Connection expired. Please try again.", null);
                 return false;
             }
             if (query.ContainsKey("error"))
             {
+                activeCancellation = null;
                 status = new("error", "Poe did not authorize this connection. You can try again.", null);
                 return false;
             }
             if (!query.TryGetValue("code", out var code) || string.IsNullOrWhiteSpace(code) || code.ToString().Length > 4096)
             {
+                activeCancellation = null;
                 status = new("error", "The callback was incomplete. Please try again.", null);
                 return false;
             }
@@ -120,6 +139,7 @@ public sealed class PoeAuthorization(HttpClient http, string clientId, string re
                 timeout.Token.ThrowIfCancellationRequested();
                 await save(new(key, expires), timeout.Token);
                 status = new("connected", "Credential saved in protected local storage. No inference was performed.", expires);
+                activeCancellation = null;
             }
             finally { gate.Release(); }
             return true;
@@ -127,7 +147,11 @@ public sealed class PoeAuthorization(HttpClient http, string clientId, string re
         catch (Exception)
         {
             await gate.WaitAsync();
-            try { if (!attempt.Cancellation.IsCancellationRequested) status = new("error", "Connection could not be saved. Please retry; provider details are withheld to protect credentials.", null); }
+            try
+            {
+                if (!attempt.Cancellation.IsCancellationRequested) status = new("error", "Connection could not be saved. Please retry; provider details are withheld to protect credentials.", null);
+                if (ReferenceEquals(activeCancellation, attempt.Cancellation)) activeCancellation = null;
+            }
             finally { gate.Release(); }
             return false;
         }

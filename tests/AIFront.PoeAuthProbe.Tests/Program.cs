@@ -22,6 +22,8 @@ var state = await Begin();
 Check(!await probe.CompleteAsync(Callback("foreign")) && handler.Calls == 0, "foreign state rejected without network");
 Check(!await probe.CompleteAsync(new QueryCollection(new Dictionary<string, StringValues> { ["state"] = new StringValues([state, state]), ["code"] = "x" })), "duplicate state rejected");
 Check(await probe.CompleteAsync(Callback(state)) && saved == 1, "credential stored");
+await probe.CancelAsync();
+Check(probe.Status.Phase == "connected" && saved == 1, "late cancellation preserves committed connection");
 Check(!await probe.CompleteAsync(Callback(state)) && handler.Calls == 1, "callback one use");
 state = await Begin();
 Check(!await probe.CompleteAsync(Callback(state, "error", "access_denied")) && saved == 1, "denial preserves credential");
@@ -37,6 +39,9 @@ Check(!await probe.CompleteAsync(Callback(state)) && !probe.Status.Message.Conta
 handler.Body = new string('x', 65537);
 state = await Begin();
 Check(!await probe.CompleteAsync(Callback(state)) && saved == 1, "oversized response rejected");
+handler.Body = "{\"api_key\":\"fixture-key\"}";
+state = await Begin();
+Check(!await probe.CompleteAsync(Callback(state)) && saved == 1, "missing documented expiry field fails closed");
 handler.Body = "{\"api_key\":\"fixture-key\",\"api_key_expires_in\":60}";
 state = await Begin();
 Check(await probe.CompleteAsync(Callback(state)) && probe.Status.ExpiresAt == clock.Now.AddSeconds(60), "finite expiry retained");
@@ -46,6 +51,8 @@ var completing = probe.CompleteAsync(Callback(state));
 await handler.Started.Task;
 await probe.CancelAsync();
 Check(!await completing && saved == 2 && probe.Status.Phase == "ready", "cancel during exchange prevents persistence");
+await probe.ForgetAsync(() => Task.CompletedTask);
+Check(probe.Status.Phase == "ready" && probe.Status.Message.Contains("forgotten"), "forget resets connection status");
 Console.WriteLine("All Poe offline scenarios passed.");
 
 sealed class FixtureClock : TimeProvider
