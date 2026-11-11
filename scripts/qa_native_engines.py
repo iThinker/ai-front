@@ -1,0 +1,111 @@
+#!/usr/bin/env python3
+"""Run existing native engine offline journeys and collect their evidence."""
+import argparse
+import json
+import os
+from pathlib import Path
+import shlex
+import signal
+import subprocess
+import sys
+import tempfile
+from datetime import datetime, timezone
+
+ROOT = Path(__file__).resolve().parents[1]
+GODOT = ROOT / '.local/tools/godot/Godot.app/Contents/MacOS/Godot'
+FIXTURE = ROOT / 'engines/unity/example/Tools/codex-offline-fixture.sh'
+
+
+def executable(path):
+    path = path.expanduser().resolve()
+    if path.suffix == '.app':
+        contents = path / 'Contents/MacOS'
+        candidates = sorted(p for p in contents.iterdir() if p.is_file() and os.access(p, os.X_OK)) if contents.is_dir() else []
+        if len(candidates) != 1:
+            raise ValueError(f'Expected one executable in {contents}; specify the executable directly')
+        return candidates[0]
+    return path
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--engine', choices=('godot', 'unity', 'all'), default='all')
+    parser.add_argument('--godot', type=Path, default=GODOT, help='Godot executable or app')
+    parser.add_argument('--unity-player', type=Path, help='Built Unity player executable or app (required for unity or all)')
+    parser.add_argument('--output-dir', type=Path, default=ROOT / '.local/test-results/native-offline')
+    parser.add_argument('--dry-run', action='store_true', help='Print commands without running engines')
+    args = parser.parse_args()
+    if args.engine in ('unity', 'all') and args.unity_player is None:
+        parser.error('--unity-player is required for unity or all')
+    run_dir = args.output_dir.expanduser().resolve() / datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S%fZ')
+    steps = []
+    try:
+        if args.engine in ('godot', 'all'):
+            godot = executable(args.godot)
+            base = [str(godot), '--headless', '--path', str(ROOT / 'engines/godot')]
+            steps.append(('godot-import', base + ['--editor', '--import', '--quit'], None, 120))
+            for name, marker in (
+                ('contract', 'Godot native account/model/context/recovery/lifecycle journey passed'),
+                ('process', 'Godot native Codex process/readiness/environment/isolation/lifecycle checks passed'),
+                ('conformance', 'Godot shared content/context and setup/retry/path lifecycle conformance passed'),
+            ):
+                steps.append(('godot-' + name, base + ['--script', f'res://tests/{name}_test.gd'], marker, 90))
+        if args.engine in ('unity', 'all'):
+            player = executable(args.unity_player)
+            for name, extra in (('unity-offline', []), ('unity-cli-fixture', ['--aifront-cli-fixture', str(FIXTURE)])):
+                steps.append((name, [str(player), '--aifront-qa', str(run_dir / name), *extra], 'result.json', 180))
+    except ValueError as error:
+        parser.error(str(error))
+    if args.dry_run:
+        for name, command, _, _ in steps:
+            print(f'{name}: {shlex.join(command)}')
+        return 0
+
+    run_dir.mkdir(parents=True)
+    results = []
+    with tempfile.TemporaryDirectory(prefix='aifront-native-qa-') as temporary:
+        env = {key: value for key, value in os.environ.items() if not key.startswith('AIFRONT_')}
+        env.update(HOME=temporary, XDG_CONFIG_HOME=temporary, XDG_DATA_HOME=temporary)
+        for name, command, marker, timeout in steps:
+            print(f'Running {name}...', flush=True)
+            log_path = run_dir / (name + '.log')
+            status, error = 'failed', None
+            try:
+                process = subprocess.Popen(command, cwd=ROOT, env=env, stdout=subprocess.PIPE,
+                                           stderr=subprocess.STDOUT, start_new_session=True)
+                try:
+                    raw_output, _ = process.communicate(timeout=timeout)
+                except subprocess.TimeoutExpired:
+                    if os.name == 'posix':
+                        os.killpg(process.pid, signal.SIGKILL)
+                    else:
+                        process.kill()
+                    raw_output, _ = process.communicate()
+                    log_path.write_bytes(raw_output)
+                    raise
+                output = raw_output.decode('utf-8', errors='replace')
+                log_path.write_text(output, encoding='utf-8')
+                if marker == 'result.json':
+                    result_file = run_dir / name / marker
+                    result = json.loads(result_file.read_text(encoding='utf-8')) if result_file.exists() else {}
+                    passed = result.get('passed') is True
+                else:
+                    passed = marker is None or marker in output
+                if process.returncode == 0 and passed:
+                    status = 'passed'
+                else:
+                    error = f'exit code {process.returncode}; expected success evidence: {marker}'
+            except subprocess.TimeoutExpired:
+                error = f'timed out after {timeout} seconds'
+            except (OSError, ValueError) as exc:
+                error = str(exc)
+            results.append({'name': name, 'status': status, 'error': error, 'command': command, 'log': str(log_path)})
+            print(f'{name}: {status}' + (f' ({error})' if error else ''), flush=True)
+    summary = {'offline': True, 'results': results, 'passed': all(r['status'] == 'passed' for r in results)}
+    (run_dir / 'summary.json').write_text(json.dumps(summary, indent=2) + '\n', encoding='utf-8')
+    print(f'Evidence: {run_dir}')
+    return 0 if summary['passed'] else 1
+
+
+if __name__ == '__main__':
+    sys.exit(main())
