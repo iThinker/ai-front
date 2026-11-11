@@ -1,5 +1,27 @@
 # Antigravity CLI qualification
 
+Reviewed: 2026-11-10. **Verdict: Blocked for assessed third-party frontend access; live observed separately.** Technical evidence: **live observed (one Windows ARM64 request)**. Follow the [research framework](../research/provider-framework.md).
+
+## Routes and verdict
+
+| Dimension | Finding |
+| --- | --- |
+| Entitlement and payer | Owner’s Google account returned one reply; exact allowance, credit/overage and configuration-based payer were not established. No developer key supplied. |
+| Deployment/workload | Clause 6 restricts third-party access/service connection to non-Google products. No personal-local, OSS, private-free, paid, hosted or downstream exception was established for this arrangement. Blocking is a policy assessment, not technical impossibility. |
+| Primary permission source | [Additional Terms clause 6](https://antigravity.google/terms); reviewed today, not a legal approval. |
+
+## Integration and constraints
+
+Terms reviewed 2026-11-10; no displayed effective date. They describe stored interactions, reviewer access and improvement use with preferences; telemetry off is not no processing. Native Windows ARM64 1.5.4 live observed; macOS 1.5.3 inspected. Runtime/auth/chat/hook limits retained below. For any new adapter use the [onboarding gate](../spec/provider-onboarding.md) and [shared normalization/plain fallback](../spec/content.md); runtime availability does not establish permission.
+
+## Evidence and next check
+
+- **Next check:** Seek applicable authorization for this precise official-client frontend arrangement before further integration testing.
+- **Reopen trigger:** Changed clause 6 or written authorization covering the intended host, workload and distribution.
+- **Owner action:** None. Existing binaries suffice for historical evidence; another install/reply would not resolve the restriction.
+
+## Retained route details and evidence
+
 **Status: technically demonstrated, blocked for release.** On 2026-11-09, one owner-authorized Windows context query succeeded. Subsequent research found that [Google's current terms, clause 6](https://antigravity.google/terms), expressly restrict third-party access and name OpenClaw with Antigravity OAuth. An applicable authorization for our official-CLI hosting arrangement was not established. A successful request does not resolve this release blocker.
 
 ## Earlier macOS investigation

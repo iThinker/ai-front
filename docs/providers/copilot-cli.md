@@ -1,5 +1,27 @@
 # GitHub Copilot CLI and SDK
 
+Reviewed: 2026-11-10. **Verdict: Conditional official CLI/SDK candidate; limited CLI live evidence.** Technical evidence: **live observed (one Windows ARM64 CLI request)**. Follow the [research framework](../research/provider-framework.md).
+
+## Routes and verdict
+
+| Dimension | Finding |
+| --- | --- |
+| Entitlement and payer | Standard SDK requests consume each user’s Copilot allowance (Free eligible subject to availability); premium usage/overage and org policy can affect payer. BYOK and server-to-server organization billing are distinct routes, not silent fallbacks. |
+| Deployment/workload | Official SDK documents interactive desktop and OAuth app scenarios. Personal-local/OSS/private-free/paid/hosted use must satisfy applicable service/runtime terms; no universal downstream registration or general noncoding workload approval established. No bespoke approval requirement inferred. |
+| Primary permission source | [SDK authentication](https://docs.github.com/en/copilot/how-tos/copilot-sdk/auth/authenticate); reviewed today, not a legal approval. |
+
+## Integration and constraints
+
+Windows ARM64 CLI 1.0.108 one live reply; macOS 1.0.107 inspected. SDK/in-process options are docs-only, not verified by CLI results. Credentials/precedence, models, terminal streaming, tools/hooks, local persistence and plaintext credential fallback retained below. For any new adapter use the [onboarding gate](../spec/provider-onboarding.md) and [shared normalization/plain fallback](../spec/content.md); runtime availability does not establish permission.
+
+## Evidence and next check
+
+- **Next check:** Run offline SDK empty-tool/inherited-config and explicit identity/billing tests against a pinned runtime, then review workload and packaging terms.
+- **Reopen trigger:** Verified SDK isolation and payer controls, or changed service/auth/distribution terms.
+- **Owner action:** Existing installations suffice for offline work. Any new live provider request needs owner authorization; no plan purchase recommended.
+
+## Retained route details and evidence
+
 Checked 2026-11-08. **Research candidate, not a verified game integration.** Optional desktop use of a player's already installed official CLI is distinct from the product's preferred no-helper path. Official CLI 1.0.107 is installed in this workspace at `.local/tools/copilot/bin/copilot`; its release asset checksum was verified. No login, inference, credential inspection or distribution test was performed.
 
 For the owner's initial test, enable Copilot Free on the intended GitHub account if necessary, then run `.local/tools/copilot/bin/copilot login --web-flow` from the repository root. Complete GitHub's browser flow yourself; do not provide an API key. This command was verified against the installed client's help. The CLI normally uses the system credential store and documents a plaintext fallback if that store is unavailable; the SDK has not yet qualified that persistence behavior.

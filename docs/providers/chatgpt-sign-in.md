@@ -1,5 +1,27 @@
 # Sign in with ChatGPT
 
+Reviewed: 2026-11-10. **Verdict: Conditional for the local reference app; distribution remains scoped.** Technical evidence: **offline/native tested; saved account observed**. Follow the [research framework](../research/provider-framework.md).
+
+## Routes and verdict
+
+| Dimension | Finding |
+| --- | --- |
+| Entitlement and payer | App-specific plan-use consent authorizes the user’s ChatGPT allowance; optional credits remain user-managed. Identity-only OAuth does not authorize inference. |
+| Deployment/workload | Local personal projects and OSS eligible; selected private apps conditional. Private/free is not a blanket category. Paid/remote hosts request access, and SDK eligibility does not transfer to downstream hosts. |
+| Primary permission source | [Cookbook](https://developers.openai.com/cookbook/articles/sign-in-with-chatgpt); reviewed today, not a legal approval. |
+
+## Integration and constraints
+
+Implemented macOS/Windows protected OAuth runtime, account-bound model discovery and Responses streaming; exact fixtures/native/account evidence below. Linux/browser/mobile unqualified. No tools requested; retention/training and user credits follow applicable account policy, not a promise derived from store:false. For any new adapter use the [onboarding gate](../spec/provider-onboarding.md) and [shared normalization/plain fallback](../spec/content.md); runtime availability does not establish permission.
+
+## Evidence and next check
+
+- **Next check:** Exercise direct-route terminal success and a usage-limit response with the existing saved connection; retain offline denial/revocation coverage.
+- **Reopen trigger:** Changed plan consent/credits policy, new deployment or approved paid/hosted access.
+- **Owner action:** Existing connected account; no installation or purchase. A successful response cannot approve distribution.
+
+## Retained route details and evidence
+
 Reviewed 2026-11-09 against OpenAI's documentation. The [direct adapter](../../src/AIFront.Providers.ChatGpt/) is implemented for local evaluation. It uses browser authorization and the user's ChatGPT entitlement without installing Codex, entering an API key or operating an inference relay.
 
 A personal project running locally need not be open source: OpenAI lists local personal projects, open-source projects and selected private apps for ChatGPT plan usage. Paid or remotely hosted apps must request access before offering it to users. Identity-only sign-in has a separate, limited commercial-partner trial. Eligible Plus or Pro users must separately consent to plan usage. See the [cookbook](https://developers.openai.com/cookbook/articles/sign-in-with-chatgpt) and [quickstart](https://developers.openai.com/siwc/quickstart).

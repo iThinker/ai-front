@@ -1,5 +1,27 @@
 # ChatGPT / OpenAI
 
+Reviewed: 2026-11-10. **Verdict: Conditional: eligible local personal/OSS app; paid/hosted approval required.** Technical evidence: **docs only; see linked route evidence**. Follow the [research framework](../research/provider-framework.md).
+
+## Routes and verdict
+
+| Dimension | Finding |
+| --- | --- |
+| Entitlement and payer | Direct browser account API: user ChatGPT plan, plus explicitly enabled user credits. Platform API is separate project billing (mismatch for this product). |
+| Deployment/workload | Personal local need not be OSS. OSS and selected private apps are listed; private/free distribution is not automatically selected. Paid or remotely hosted access needs approval; downstream publishers assess each host independently. |
+| Primary permission source | [Cookbook](https://developers.openai.com/cookbook/articles/sign-in-with-chatgpt); reviewed today, not a legal approval. |
+
+## Integration and constraints
+
+See [direct sign-in](chatgpt-sign-in.md) for protected account storage, runtime, chat and privacy qualification; [Codex](codex-cli.md) is a separate route. For any new adapter use the [onboarding gate](../spec/provider-onboarding.md) and [shared normalization/plain fallback](../spec/content.md); runtime availability does not establish permission.
+
+## Evidence and next check
+
+- **Next check:** Review one intended host against eligibility and user credit controls.
+- **Reopen trigger:** Changed eligibility or host-specific access approval.
+- **Owner action:** Existing account; no install needed. A focused direct-route inference test establishes runtime behavior, not distribution approval.
+
+## Retained route details and evidence
+
 Account-route eligibility rechecked 2026-11-09. See the separate [direct sign-in adapter guide](chatgpt-sign-in.md) for implementation and qualification; [Codex CLI](codex-cli.md) remains a separate route.
 
 - **Consumer integration:** Sign in with ChatGPT supports PKCE and separate consent for eligible ChatGPT plan usage. OpenAI lists open-source projects, personal projects running locally and selected private apps; a local personal prototype need not be open source. It does not expose existing ChatGPT conversations. Paid or remotely hosted apps must request access; making the reusable library open source does not establish eligibility for every host application. [Overview](https://developers.openai.com/siwc/token-sharing-open-source), [integration guide](https://developers.openai.com/cookbook/articles/sign-in-with-chatgpt).

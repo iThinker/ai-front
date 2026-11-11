@@ -1,5 +1,27 @@
 # Codex CLI: optional desktop research
 
+Reviewed: 2026-11-10. **Verdict: Conditional local official-client experiment; distribution unverified.** Technical evidence: **live observed (scoped Mac/Windows ARM64)**. Follow the [research framework](../research/provider-framework.md).
+
+## Routes and verdict
+
+| Dimension | Finding |
+| --- | --- |
+| Entitlement and payer | User-owned ChatGPT login required by adapter; CLI status alone does not prove quota or credit source. API-key mode rejected. |
+| Deployment/workload | Personal local observed; OSS/private-free/paid and downstream library distribution remain unqualified for this CLI route. Commercial/hosted app-server authentication restriction is scoped to that surface; do not infer all CLI hosting is forbidden. Prefer app-specific direct sign-in for new hosts. |
+| Primary permission source | [Authentication](https://learn.chatgpt.com/docs/auth), [app-server policy](https://learn.chatgpt.com/docs/app-server#auth-endpoints); reviewed today, not a legal approval. |
+
+## Integration and constraints
+
+macOS and Windows ARM64 live observed; bounded JSONL turns, assistant extraction and process cancellation described below. Client-owned credentials; inherited hooks/tools and managed settings remain isolation risks. User/account data controls require route-specific review. For any new adapter use the [onboarding gate](../spec/provider-onboarding.md) and [shared normalization/plain fallback](../spec/content.md); runtime availability does not establish permission.
+
+## Evidence and next check
+
+- **Next check:** Review general-chat workload and downstream distribution permission before expanding the existing adapter.
+- **Reopen trigger:** Official embedding guidance or written clarification for the target host and workload.
+- **Owner action:** Existing installation/account suffices. Further inference cannot answer permission; no additional install recommended.
+
+## Retained route details and evidence
+
 Status: **experimental .NET adapter, not qualified for distribution or production**. A player installs and signs into the official CLI; chat and approved JSON context stay in the game workflow. This desktop mode does not establish support on mobile, web or consoles. See [official installation instructions](https://learn.chatgpt.com/docs/codex/cli).
 
 ## Interface and local checks

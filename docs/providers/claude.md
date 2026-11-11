@@ -1,5 +1,27 @@
 # Claude / Anthropic
 
+Reviewed: 2026-11-10. **Verdict: Blocked for third-party Claude.ai OAuth; official binary is separately conditional.** Technical evidence: **docs only; see linked route evidence**. Follow the [research framework](../research/provider-framework.md).
+
+## Routes and verdict
+
+| Dimension | Finding |
+| --- | --- |
+| Entitlement and payer | Claude subscription is separate from Console API billing/promotional credits. Third-party credential routing is prohibited; user-owned unmodified Claude Code hosting has a distinct allowance. |
+| Deployment/workload | Direct Claude.ai OAuth: blocked across personal-local/OSS/private-free/paid/remote/downstream applications under cited policy. This is not a blanket binary-hosting ban. API credentials are a different payer route; Desktop MCP is external chat, not embedded UI. |
+| Primary permission source | [Authentication and hosting policy](https://code.claude.com/docs/en/legal-and-compliance); reviewed today, not a legal approval. |
+
+## Integration and constraints
+
+See [Claude Code](claude-code.md) for the official-client route. Messages API details below are alternative research; no runtime/account testing. API/tool/privacy capabilities do not grant consumer entitlement. For any new adapter use the [onboarding gate](../spec/provider-onboarding.md) and [shared normalization/plain fallback](../spec/content.md); runtime availability does not establish permission.
+
+## Evidence and next check
+
+- **Next check:** Clarify permitted noncoding workload and billing controls for unmodified binary hosting, rather than implement third-party OAuth.
+- **Reopen trigger:** New authorized consumer app flow or applicable agreement.
+- **Owner action:** None; owner has no paid Claude entitlement. Do not buy a plan to resolve policy.
+
+## Retained route details and evidence
+
 Checked 2026-11-08.
 
 - **Consumer integration:** Anthropic explicitly prohibits third-party developers from offering Claude.ai login in their own applications, routing requests through Free, Pro, Max, or Ultra plan credentials on users’ behalf, or collecting, storing, or intermediating Claude.ai credentials or session tokens. [Authentication policy](https://code.claude.com/docs/en/legal-and-compliance). Do not treat Claude API workload OAuth as consumer login. Claude plans and Console API usage are separate; eligible plans can provide separately claimed promotional API credits. [Billing distinction](https://support.claude.com/en/articles/9876003-why-is-claude-api-usage-billed-separately-from-my-paid-claude-plan), [subscriber credits](https://platform.claude.com/docs/en/about-claude/api-credits-for-subscribers).
@@ -10,9 +32,9 @@ Checked 2026-11-08.
 - **Credentials/platforms:** Never distribute a shared secret in a game. Anthropic documents App Attest for genuine registered iOS/macOS installations and workload identity for supported cloud environments; neither is a general Unity consumer-login solution. [Authentication](https://platform.claude.com/docs/en/manage-claude/authentication).
 - **Fallback:** Open [Claude](https://claude.ai/) separately. Distribution permission and target-platform support require review.
 
-## Manual Claude Desktop test
+## Legacy Claude Desktop experiment (not current product flow)
 
-Use a test account and review provider eligibility before making a real chat request. The steps below change your own Claude Desktop configuration; automation has not changed it.
+Historical pairing/review gates below belong only to the legacy companion experiment and must not be reintroduced into AI-front. Use a test account and review provider eligibility before making a real chat request. The steps below change your own Claude Desktop configuration; automation has not changed it.
 
 1. Install the optional connector in a separate Python 3.11+ environment:
 

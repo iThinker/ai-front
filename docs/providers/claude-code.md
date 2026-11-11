@@ -1,5 +1,27 @@
 # Claude Code: optional desktop CLI research
 
+Reviewed: 2026-11-10. **Verdict: Conditional unmodified official-binary hosting; no live qualification.** Technical evidence: **docs only; see linked route evidence**. Follow the [research framework](../research/provider-framework.md).
+
+## Routes and verdict
+
+| Dimension | Finding |
+| --- | --- |
+| Entitlement and payer | Each user authenticates and pays under their own Claude subscription/API/cloud agreement. Host must not intermediate payment or usage. API options must remain available in the unmodified binary. |
+| Deployment/workload | Official hosting policy covers products/services under Commercial Terms, including hosted platforms, subject to conditions; it does not distinguish OSS/private-free/paid as automatic exemptions. General noncoding chat and reusable downstream SDK coverage remain unresolved. Third-party Claude.ai OAuth remains prohibited separately. |
+| Primary permission source | [Legal: hosting and authentication](https://code.claude.com/docs/en/legal-and-compliance); reviewed today, not a legal approval. |
+
+## Integration and constraints
+
+Desktop macOS/Windows/Linux documented; no mobile/browser/console qualification. Stream-json, models, persistence, cancellation and built-in/MCP tool controls below remain untested. Consumer privacy/retention follows selected account settings; hooks/settings can execute independently of denied model tools. For any new adapter use the [onboarding gate](../spec/provider-onboarding.md) and [shared normalization/plain fallback](../spec/content.md); runtime availability does not establish permission.
+
+## Evidence and next check
+
+- **Next check:** Resolve preserving built-in authentication while enforcing selected user subscription and no developer fallback, plus workload scope.
+- **Reopen trigger:** Provider clarification and an eligible owner account permit a narrowly scoped isolation/auth test.
+- **Owner action:** No new installation or purchase recommended until those questions are resolved. Login tests would not establish hosting permission.
+
+## Retained route details and evidence
+
 **Conditional candidate, not a verified integration.** Anthropic explicitly permits products to run the unmodified Claude Code binary under its Commercial Terms, with each user authenticating and paying under their own agreement. The host must not remove, disable or restrict any built-in authentication method, including API keys. Separately, third-party products may not use Claude.ai OAuth tokens. Ask Anthropic whether this permission covers general in-game chat, automatic game JSON, and a reusable SDK distributed by many unrelated publishers. [Legal terms](https://code.claude.com/docs/en/legal-and-compliance)
 
 - **Experience:** The player separately installs and signs in to the official CLI; the game launches it and renders responses in-game. The Claude Desktop app is a distinct interface and its installation alone does not establish an available CLI. This is the user-requested optional desktop path, not a required SDK dependency. Marketplace executable-dependency review still applies.
