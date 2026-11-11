@@ -38,6 +38,7 @@ func run() -> void:
 		captures += 1
 		return {"state": {"health": health}, "guidance": "Read-only game state"} if valid_context else null
 	root.add_child(chat)
+	assert(not chat.visible, "A newly added overlay must not intercept the game before open")
 	chat.open_chat()
 	assert(chat.state.screen == "providers")
 	press("Offline example account")

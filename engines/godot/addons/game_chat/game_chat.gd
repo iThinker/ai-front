@@ -12,7 +12,6 @@ var provider_ports: Array[AIFrontProviderPort] = []
 var _body: VBoxContainer
 var _root: VBoxContainer
 var _header_close: Button
-var _local_error := ""
 var _opened := false
 var _query := ""
 var _chosen_model := ""
@@ -57,9 +56,10 @@ func _ready() -> void:
 	scroll.add_child(_body)
 	if Engine.is_editor_hint():
 		_label("AI-front — native game overlay")
-		_label("Configure the presenter path and supply bounded read-only host context.")
+		_label("Supply bounded read-only host context and configure a qualified provider port.")
 	else:
 		_render()
+		hide()
 
 ## Opens the provider/setup/chat flow without sending an inference request.
 func open_chat() -> void:
@@ -73,7 +73,6 @@ func open_chat() -> void:
 		presenter.settings_path = ProjectSettings.globalize_path(settings_path)
 		presenter.ports.assign(provider_ports if not provider_ports.is_empty() else [AIFrontCodexProvider.new()])
 		presenter.state_changed.connect(_on_state)
-		presenter.failed.connect(func(message): _local_error = message; _render())
 		add_child(presenter)
 	_send("open")
 
@@ -84,7 +83,6 @@ func close_chat() -> void:
 	hide()
 
 func _send(action: String, fields: Dictionary = {}) -> void:
-	_local_error = ""
 	if presenter != null:
 		presenter.command(action, fields)
 
@@ -141,8 +139,6 @@ func _render() -> void:
 	_rendering = true
 	var screen: String = state.get("screen", "launcher")
 	_header_close.visible = screen != "launcher"
-	if not _local_error.is_empty():
-		_label(_local_error)
 	if screen == "launcher":
 		_label("Ask about your current game using your own AI account.")
 		_button("Open AI-front", open_chat)
@@ -230,6 +226,10 @@ func _render_chat() -> void:
 		return
 	for message in state.get("messages", []):
 		_label(("You" if message.role == "user" else "Assistant") + "\n" + str(message.get("plainText", message.text)))
+	if state.get("isCheckingSetup", false):
+		_label("Checking provider setup…")
+	elif state.get("readiness") != "ready":
+		_label("Provider setup needs attention. Open Settings to check your connection.")
 	if state.get("isWaiting", false):
 		_label("Waiting for your provider…")
 		_button("Stop", func(): _send("stop"))
@@ -252,7 +252,7 @@ func _render_chat() -> void:
 	)
 	_body.add_child(input)
 	var send := _button("Send", func(): _send("send", {"text": input.text}))
-	send.disabled = state.get("isWaiting", false)
+	send.disabled = state.get("isWaiting", false) or state.get("isCheckingSetup", false) or state.get("readiness") != "ready"
 
 func _render_models() -> void:
 	_label("Choose model")

@@ -2,8 +2,6 @@ class_name AIFrontPresenter
 extends Node
 
 signal state_changed(state: Dictionary)
-signal failed(message: String)
-signal command_finished(id: String, error: Variant)
 
 var context_source: Callable
 var settings_path := ""
@@ -54,6 +52,7 @@ func command(action: String, fields: Dictionary = {}) -> String:
 			_opened = true
 			if _active != null:
 				_candidate = _active
+				state.candidate = _active.descriptor()
 				state.candidatePath = str(_config.get("path", ""))
 				_resuming = true
 				_navigate("chat")
@@ -144,7 +143,7 @@ func _select(id: String) -> void:
 	for port in ports:
 		if port.descriptor().id != id:
 			continue
-		if port == _active:
+		if port == _active and state.readiness == "ready":
 			_navigate("chat")
 			return
 		_return_screen = "providers"
@@ -167,7 +166,7 @@ func _discover() -> void:
 func _confirm(force: bool = false) -> void:
 	if _candidate == null or state.isCheckingSetup:
 		return
-	if not force and _candidate == _active and state.candidatePath == _config.get("path", ""):
+	if not force and state.readiness == "ready" and _candidate == _active and state.candidatePath == _config.get("path", ""):
 		_navigate("chat")
 		return
 	state.error = null
@@ -243,7 +242,7 @@ func _valid_context(value: Variant, depth: int) -> bool:
 	return true
 
 func _send(text: String, retry: bool = false) -> void:
-	if state.screen != "chat" or state.isCheckingSetup or state.isWaiting or _active == null or not _opened or state.isChoosingModel:
+	if state.screen != "chat" or state.readiness != "ready" or state.isCheckingSetup or state.isWaiting or _active == null or not _opened or state.isChoosingModel:
 		return
 	if text.strip_edges().is_empty() or text.to_utf8_buffer().size() > 16384:
 		state.error = "Enter a message of at most 16 KiB."
