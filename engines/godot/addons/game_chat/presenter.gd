@@ -129,14 +129,14 @@ func command(action: String, fields: Dictionary = {}) -> String:
 				state.models = _active.models()
 				_validate_model()
 		"disconnect":
-			_stop()
-			_active = null
-			_config.clear()
-			_save()
-			state.activeProvider = null
-			state.activeAccountLabel = null
-			_clear_conversation()
-			_navigate("providers")
+			if _save({}):
+				_stop()
+				_active = null
+				_config = {}
+				state.activeProvider = null
+				state.activeAccountLabel = null
+				_clear_conversation()
+				_navigate("providers")
 		"open-link":
 			var url: String = fields.get("url", "")
 			if url.begins_with("https://") or url.begins_with("http://"):
@@ -199,19 +199,29 @@ func _setup_checked(port: AIFrontProviderPort, ready: bool, error: String, attem
 			state.error = error
 	else:
 		var account := port.current_account()
+		var models := port.models()
+		var previous_model: Variant = _config.get("modelId") if _config.get("providerId") == port.descriptor().id else null
+		var model: Variant = _available_model(models, previous_model)
+		var next_config := {"providerId": port.descriptor().id, "path": state.candidatePath, "modelId": model, "connectionId": account.get("id", "")}
+		if not _save(next_config):
+			if port == _active and port.descriptor().setupKind == "executable" and state.candidatePath != _config.get("path", ""):
+				port.check_setup(str(_config.get("path", "")), -1)
+			state.screen = "setup"
+			_resuming = false
+			_emit()
+			return
 		if _active != port or state.candidatePath != _config.get("path", "") or str(account.get("id", "")) != str(_config.get("connectionId", "")):
 			_stop()
 			_clear_conversation()
+		_config = next_config
 		_active = port
 		state.activeProvider = port.descriptor()
 		state.readiness = "ready"
 		state.error = null
 		state.activeAccountLabel = account.get("label") if port.descriptor().setupKind == "account" else null
-		state.models = port.models()
-		state.activeModelId = _config.get("modelId") if _config.get("providerId") == port.descriptor().id else null
+		state.models = models
+		state.activeModelId = model
 		_validate_model()
-		_config = {"providerId": port.descriptor().id, "path": state.candidatePath, "modelId": state.activeModelId, "connectionId": account.get("id", "")}
-		_save()
 		_navigate("chat")
 		_capture()
 	_resuming = false
@@ -312,13 +322,16 @@ func _normalize(text: String, question: String, format: String = "markdown") -> 
 func _choose_model(id: String) -> void:
 	for model in state.models:
 		if model.id == id:
+			var next_config := _config.duplicate(true)
+			next_config.modelId = id
+			if not _save(next_config):
+				return
 			if state.activeModelId != id:
 				_stop()
 				_clear_conversation()
+			_config = next_config
 			state.activeModelId = id
 			state.isChoosingModel = false
-			_config.modelId = id
-			_save()
 			_navigate("chat")
 			return
 	state.error = "This model is no longer available. Reload the list."
@@ -350,14 +363,21 @@ func _navigate(screen: String) -> void:
 	state.error = _chat_error if screen == "chat" else null
 	state.canRetry = _chat_retry if screen == "chat" else false
 
-func _save() -> void:
+func _save(config: Dictionary) -> bool:
 	if settings_path.is_empty():
-		return
-	var file := FileAccess.open(settings_path, FileAccess.WRITE)
+		return true
+	var temporary := settings_path + ".tmp-" + Crypto.new().generate_random_bytes(8).hex_encode()
+	var file := FileAccess.open(temporary, FileAccess.WRITE)
 	if file != null:
-		file.store_string(JSON.stringify(_config))
-	else:
-		state.error = "Could not save your nonsecret provider setup. Check the host's writable settings location."
+		file.store_string(JSON.stringify(config))
+		file.flush()
+		var written := file.get_error() == OK
+		file.close()
+		if written and DirAccess.rename_absolute(temporary, settings_path) == OK:
+			return true
+	DirAccess.remove_absolute(temporary)
+	state.error = "Could not save your nonsecret provider setup. Check the host's writable settings location. Your previous connection and conversation are preserved."
+	return false
 
 func _emit() -> void:
 	state_changed.emit(state.duplicate(true))
@@ -379,14 +399,11 @@ func _cancel_setup() -> void:
 	state.isCheckingSetup = false
 
 func _validate_model() -> void:
-	if state.models.is_empty():
-		state.activeModelId = null
-		state.isChoosingModel = false
-		return
-	var available := false
-	for model in state.models:
-		if model.id == state.activeModelId:
-			available = true
-	if not available:
-		state.activeModelId = null
-	state.isChoosingModel = not available
+	state.activeModelId = _available_model(state.models, state.activeModelId)
+	state.isChoosingModel = not state.models.is_empty() and state.activeModelId == null
+
+func _available_model(models: Array, id: Variant) -> Variant:
+	for model in models:
+		if model.id == id:
+			return id
+	return null
