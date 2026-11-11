@@ -49,6 +49,10 @@ func run() -> void:
 	await capture("models")
 	press("Example model 1")
 	await capture("model-details")
+	chat._query = "nothing matches"
+	chat._render()
+	await capture("models-empty-results")
+	press("Clear search")
 	press("Use this model")
 	var composer := find_composer()
 	composer.grab_focus()

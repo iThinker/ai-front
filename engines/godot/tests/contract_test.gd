@@ -48,8 +48,8 @@ func run() -> void:
 	press("Example model 1")
 	press("Use this model")
 	assert(chat.state.screen == "chat" and not chat.state.isChoosingModel)
-	provider = chat.runtime.ports[0]
-	chat.runtime.command("draft", {"text": "preserved draft"})
+	provider = chat.presenter.ports[0]
+	chat.presenter.command("draft", {"text": "preserved draft"})
 	press("Settings")
 	assert(chat.state.screen == "settings")
 	press("Choose provider")
@@ -57,7 +57,7 @@ func run() -> void:
 	assert(chat.state.screen == "chat" and chat.state.draft == "preserved draft")
 	assert(captures == 1 and provider.requests.is_empty())
 	health = 42
-	chat.runtime.command("send", {"text": "What is my health?"})
+	chat.presenter.command("send", {"text": "What is my health?"})
 	assert(chat.state.isWaiting)
 	await wait_until(func(): return not chat.state.isWaiting)
 	assert(provider.requests.size() == 1 and provider.requests[0].context.health == 42)
@@ -65,11 +65,11 @@ func run() -> void:
 	assert(chat.state.messages.back().plainText.contains("<script>"))
 	assert(not chat.state.messages.back().plainText.begins_with("{"))
 	valid_context = false
-	chat.runtime.command("send", {"text": "preserve failed capture"})
+	chat.presenter.command("send", {"text": "preserve failed capture"})
 	assert(provider.requests.size() == 1 and chat.state.draft == "preserve failed capture")
 	valid_context = true
 	provider.scenario = "error"
-	chat.runtime.command("send", {"text": "fail once"})
+	chat.presenter.command("send", {"text": "fail once"})
 	await wait_until(func(): return not chat.state.isWaiting)
 	assert(button("Retry") != null)
 	press("Settings")
@@ -81,21 +81,24 @@ func run() -> void:
 	await wait_until(func(): return not chat.state.isWaiting)
 	assert(provider.requests.size() == 3)
 	provider.scenario = "slow"
-	chat.runtime.command("send", {"text": "stop me"})
-	var active_id: int = chat.runtime._request_id
+	chat.presenter.command("send", {"text": "stop me"})
+	var active_id: int = chat.presenter._request_id
+	var before_open := captures
+	chat.open_chat()
+	assert(chat.state.isWaiting and captures == before_open and provider.cancelled == 0)
 	press("Stop")
 	assert(provider.cancelled == 1 and not chat.state.isWaiting and chat.state.draft == "stop me")
 	provider.response.emit(active_id, "completed", "LATE CALLBACK MUST BE IGNORED", "plain_text")
 	assert(not JSON.stringify(chat.state.messages).contains("LATE CALLBACK"))
-	chat.runtime.command("send", {"text": "close me"})
+	chat.presenter.command("send", {"text": "close me"})
 	chat.close_chat()
 	assert(provider.cancelled == 2 and not chat.visible)
 	var before := captures
 	chat.open_chat()
 	assert(chat.state.draft == "close me" and captures == before + 1)
-	assert(chat.runtime._normalize('{"response":"Hello"}', "Tell me") == "Hello")
-	assert(chat.runtime._normalize('{"response":"Hello"}', "Give JSON") == '{"response":"Hello"}')
-	assert(chat.runtime._normalize('{"health":42}', "Tell me") == '{"health":42}')
+	assert(chat.presenter._normalize('{"response":"Hello"}', "Tell me") == "Hello")
+	assert(chat.presenter._normalize('{"response":"Hello"}', "Give JSON") == '{"response":"Hello"}')
+	assert(chat.presenter._normalize('{"health":42}', "Tell me") == '{"health":42}')
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(chat.settings_path))
 	chat.queue_free()
 	await process_frame

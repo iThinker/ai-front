@@ -2,6 +2,7 @@ extends Control
 
 var chat: GameChat
 var health := 75
+var context_captures := 0
 
 func _ready() -> void:
 	var game := Label.new()
@@ -18,6 +19,22 @@ func _ready() -> void:
 		var fixture := preload("res://example/fixture_provider.gd").new()
 		fixture.scenario = OS.get_environment("AIFRONT_FIXTURE")
 		chat.provider_ports.append(fixture)
-	chat.context_source = func(): return {"state": {"application": "Godot AI-front example", "level": 1, "health": health}, "guidance": "Explain this game's read-only state. You cannot change the game."}
+	if OS.has_environment("AIFRONT_EXPORT_QA") or OS.has_environment("AIFRONT_LIVE_QA"):
+		chat.settings_path = "user://export-qa-" + str(OS.get_process_id()) + ".json"
+	chat.context_source = _capture_context
 	add_child(chat)
 	chat.open_chat()
+	var test_script := "res://tests/live_journey.gd" if OS.has_environment("AIFRONT_LIVE_QA") else "res://tests/export_journey.gd" if OS.has_environment("AIFRONT_EXPORT_QA") else ""
+	if not test_script.is_empty():
+		var qualification: Script = load(test_script)
+		if qualification != null:
+			var runner: Node = qualification.new()
+			add_child(runner)
+			if OS.has_environment("AIFRONT_LIVE_QA"):
+				runner.run(chat, self)
+			else:
+				runner.run(chat)
+
+func _capture_context() -> Dictionary:
+	context_captures += 1
+	return {"state": {"application": "Godot AI-front native example", "level": 1, "health": health}, "guidance": "Explain this game's read-only state. You cannot change the game."}

@@ -38,9 +38,12 @@ func run() -> void:
 	presenter.command("retry")
 	assert(presenter.state.messages.size() == count and port.requests == 2)
 	port.response.emit(presenter._request_id, "completed", "Done", "markdown")
+	presenter.command("send", {"text": "deadline"})
+	presenter._deadline.timeout.emit()
+	assert(not presenter.state.isWaiting and presenter.state.canRetry)
 	presenter.command("settings")
 	presenter.command("send", {"text": "must not send outside Chat"})
-	assert(port.requests == 2)
+	assert(port.requests == 3)
 	presenter.command("configure-provider")
 	presenter.command("confirm", {"path": "/example/second"})
 	port.setup_checked.emit(true, "", port.attempts.back())
@@ -50,7 +53,7 @@ func run() -> void:
 	for fixture in fixtures.normalization:
 		var content := AIFrontContent.normalize(fixture.input, fixture.userMessage, fixture.format)
 		assert(content.text == fixture.expectedText, fixture.id)
-		assert(content.plainText.strip_edges() == fixture.expectedPlainText.strip_edges(), fixture.id)
+		assert(content.plainText.strip_edges() == fixture.expectedPlainText.strip_edges(), fixture.id + ": " + content.plainText)
 	for fixture in fixtures.context:
 		var parser := JSON.new()
 		var parsed := parser.parse(fixture.json)

@@ -3,6 +3,7 @@ extends AIFrontProviderPort
 
 var scenario := "success"
 var requests: Array = []
+var model_count := 6
 var cancelled := 0
 var _active := 0
 var _timer: Timer
@@ -16,7 +17,7 @@ func check_setup(_path: String, attempt: int = 0) -> void:
 
 func models() -> Array:
 	var result: Array = []
-	for index in range(6):
+	for index in range(model_count):
 		result.append({"id": "example-" + str(index), "displayName": "Example model " + str(index + 1), "publisher": "Offline Example Publisher", "description": "A realistic long example model description for native layout review. No real model, pricing or entitlement is implied.", "priceDescription": "Simulated account entitlement; no charges."})
 	return result
 

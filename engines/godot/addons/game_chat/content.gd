@@ -1,6 +1,8 @@
 class_name AIFrontContent
 extends RefCounted
 
+const ENTITIES := {"&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": '"', "&#39;": "'"}
+
 ## Normalizes bounded assistant content for native rich or literal plain rendering.
 static func normalize(text: String, question: String, format: String = "markdown") -> Dictionary:
 	if text.to_utf8_buffer().size() > 65536:
@@ -8,7 +10,9 @@ static func normalize(text: String, question: String, format: String = "markdown
 	var trimmed := text.strip_edges()
 	if format not in ["markdown", "plain_text"]:
 		format = "plain_text"
-	if trimmed.begins_with("{") or trimmed.begins_with("["):
+	var link_prefix := RegEx.new()
+	link_prefix.compile("^\\[[^\\]\\n]*\\]\\(")
+	if trimmed.begins_with("{") or trimmed.begins_with("[") and link_prefix.search(trimmed) == null:
 		var explicit := RegEx.new()
 		explicit.compile("(?i)\\b(json|code|schema|literal|verbatim)\\b|```")
 		if format == "markdown" and explicit.search(question) == null:
@@ -69,6 +73,6 @@ static func _ordinary_inline(text: String) -> String:
 	text = _replace(text, "!?\\[([^\\]]*)\\]\\([^)]*\\)", "$1")
 	text = _replace(text, "(\\*\\*|__)(?=\\S)(.+?)(?<=\\S)\\1", "$2")
 	text = _replace(text, "(?<![a-zA-Z0-9])([*_])(?=\\S)(.+?)(?<=\\S)\\1(?![a-zA-Z0-9])", "$2")
-	for entity in {"&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": '"', "&#39;": "'"}:
-		text = text.replace(entity, {"&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": '"', "&#39;": "'"}[entity])
+	for entity in ENTITIES:
+		text = text.replace(entity, ENTITIES[entity])
 	return text

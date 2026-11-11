@@ -9,7 +9,7 @@ var context_source: Callable
 var settings_path := ""
 var ports: Array[AIFrontProviderPort] = []
 var state := {"screen": "launcher", "providers": [], "candidate": null, "activeProvider": null, "candidatePath": "", "readiness": "needsSetup", "messages": [], "draft": "", "isWaiting": false, "error": null, "canRetry": false, "attachmentsSupported": false, "candidatePathSource": "", "isCheckingSetup": false, "accounts": [], "models": [], "isChoosingModel": false, "activeModelId": null, "activeAccountLabel": null}
-var process_id := 1
+var is_running := true
 var _active: AIFrontProviderPort
 var _candidate: AIFrontProviderPort
 var _config: Dictionary = {}
@@ -353,7 +353,7 @@ func shutdown() -> void:
 	_stop()
 	for port in ports:
 		port.cancel()
-	process_id = -1
+	is_running = false
 
 func _exit_tree() -> void:
 	shutdown()

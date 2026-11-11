@@ -30,6 +30,8 @@ func discover() -> String:
 	for directory in OS.get_environment("PATH").split(";" if OS.get_name() == "Windows" else ":"):
 		candidates.append(directory.path_join("codex.exe" if OS.get_name() == "Windows" else "codex"))
 	candidates.append("/Applications/Codex.app/Contents/Resources/codex")
+	if OS.get_name() == "macOS":
+		candidates.append(OS.get_environment("HOME").path_join(".codex/plugins/.plugin-appserver/codex-cli/CodexCLI.app/Contents/MacOS/codex"))
 	for path in candidates:
 		if path.is_absolute_path() and FileAccess.file_exists(path):
 			return path

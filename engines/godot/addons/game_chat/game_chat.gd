@@ -3,12 +3,11 @@ class_name GameChat
 extends Control
 
 ## Native AI-front view. The host supplies read-only context and optional provider ports.
-@export var application_id := "godot-aifront"
 @export var settings_path := "user://aifront-settings.json"
 
 var context_source: Callable
 var state: Dictionary = {}
-var runtime: AIFrontPresenter
+var presenter: AIFrontPresenter
 var provider_ports: Array[AIFrontProviderPort] = []
 var _body: VBoxContainer
 var _root: VBoxContainer
@@ -58,7 +57,7 @@ func _ready() -> void:
 	scroll.add_child(_body)
 	if Engine.is_editor_hint():
 		_label("AI-front — native game overlay")
-		_label("Configure the runtime path and supply bounded read-only host context.")
+		_label("Configure the presenter path and supply bounded read-only host context.")
 	else:
 		_render()
 
@@ -66,16 +65,16 @@ func _ready() -> void:
 func open_chat() -> void:
 	show()
 	_opened = true
-	if runtime == null or runtime.process_id < 0:
-		if runtime != null:
-			runtime.queue_free()
-		runtime = AIFrontPresenter.new()
-		runtime.context_source = context_source
-		runtime.settings_path = ProjectSettings.globalize_path(settings_path)
-		runtime.ports.assign(provider_ports if not provider_ports.is_empty() else [AIFrontCodexProvider.new()])
-		runtime.state_changed.connect(_on_state)
-		runtime.failed.connect(func(message): _local_error = message; _render())
-		add_child(runtime)
+	if presenter == null or not presenter.is_running:
+		if presenter != null:
+			presenter.queue_free()
+		presenter = AIFrontPresenter.new()
+		presenter.context_source = context_source
+		presenter.settings_path = ProjectSettings.globalize_path(settings_path)
+		presenter.ports.assign(provider_ports if not provider_ports.is_empty() else [AIFrontCodexProvider.new()])
+		presenter.state_changed.connect(_on_state)
+		presenter.failed.connect(func(message): _local_error = message; _render())
+		add_child(presenter)
 	_send("open")
 
 ## Closes the overlay and cancels active work while retaining the draft and transcript.
@@ -86,8 +85,8 @@ func close_chat() -> void:
 
 func _send(action: String, fields: Dictionary = {}) -> void:
 	_local_error = ""
-	if runtime != null:
-		runtime.command(action, fields)
+	if presenter != null:
+		presenter.command(action, fields)
 
 func _on_state(value: Dictionary) -> void:
 	var prior := state.duplicate(true)
