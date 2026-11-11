@@ -10,7 +10,7 @@ namespace IThinker.GameChat
     /// All methods must be called on Unity's main thread.
     /// </summary>
     [DisallowMultipleComponent]
-    [AddComponentMenu("Game Chat/AI Chat Launcher")]
+    [AddComponentMenu("Game Chat/Legacy Companion Launcher")]
     public sealed class GameChatLauncher : MonoBehaviour
     {
         private const string UnsupportedStatus = "The companion preview supports desktop only. Use the official website below if this platform permits it.";

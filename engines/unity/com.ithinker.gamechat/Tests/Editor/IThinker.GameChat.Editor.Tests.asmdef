@@ -15,6 +15,7 @@
   "precompiledReferences": [
     "AIFront.Core.dll",
     "nunit.framework.dll",
-    "Newtonsoft.Json.dll"
+    "Newtonsoft.Json.dll",
+    "GameChat.Cli.dll"
   ]
 }

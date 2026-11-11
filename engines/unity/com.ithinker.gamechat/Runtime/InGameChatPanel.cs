@@ -36,10 +36,11 @@ namespace IThinker.GameChat
         }
         private void Awake()
         {
+            var settings = ScriptableObject.CreateInstance<PanelSettings>();
+            settings.scaleMode = PanelScaleMode.ConstantPixelSize;
+            settings.themeStyleSheet = Resources.Load<ThemeStyleSheet>("AIFrontTheme");
             document = gameObject.AddComponent<UIDocument>();
-            document.panelSettings = ScriptableObject.CreateInstance<PanelSettings>();
-            document.panelSettings.scaleMode = PanelScaleMode.ConstantPixelSize;
-            document.panelSettings.themeStyleSheet = Resources.Load<ThemeStyleSheet>("AIFrontTheme");
+            document.panelSettings = settings;
             chat.Changed += Render;
             document.rootVisualElement.RegisterCallback<KeyDownEvent>(e =>
             {
@@ -142,17 +143,8 @@ namespace IThinker.GameChat
                 body.Add(Button("Continue with " + Text(candidate, "name"), () => Action("sign-in"), "sign-in"));
                 if (Flag("isCheckingSetup")) body.Add(Button("Cancel sign-in", () => Action("cancel-sign-in")));
             }
-            else
+            else if (Text(chat.State, "candidatePathStatus") != "unavailable")
             {
-                var guide = candidate?["setup"] as JObject;
-                if (guide?["steps"] is JArray steps)
-                    foreach (var step in steps)
-                    {
-                        body.Add(Label(Text(step, "title"), 15)); body.Add(Label(Text(step, "text")));
-                        string command = Text(step, "command");
-                        if (command.Length > 0) { body.Add(Label(command)); body.Add(Button("Copy command", () => GUIUtility.systemCopyBuffer = command)); }
-                        var after = Text(step, "afterCommand"); if (after.Length > 0) body.Add(Label(after));
-                    }
                 path = Text(chat.State, "candidatePath");
                 var location = new TextField("Client executable") { value = path, name = "client-path" };
                 StyleField(location);
@@ -160,6 +152,18 @@ namespace IThinker.GameChat
                 body.Add(Label(Text(chat.State, "candidatePathSource")));
                 body.Add(Button("Find installed client", () => Action("discover")));
                 body.Add(Button(Flag("isCheckingSetup") ? "Checking setup…" : "Open chat", () => Action("confirm", path, "path"), "confirm", !Flag("isCheckingSetup")));
+                var guide = candidate?["setup"] as JObject;
+                var instructions = new Foldout { text = "Install or sign in", value = Text(chat.State, "candidatePathStatus") == "expected" };
+                if (guide?["steps"] is JArray steps)
+                    foreach (var step in steps)
+                    {
+                        instructions.Add(Label(Text(step, "title"), 15)); instructions.Add(Label(Text(step, "text")));
+                        string command = Text(step, "command");
+                        if (command.Length > 0) { instructions.Add(Label(command)); instructions.Add(Button("Copy command", () => GUIUtility.systemCopyBuffer = command)); }
+                        var after = Text(step, "afterCommand"); if (after.Length > 0) instructions.Add(Label(after));
+                    }
+                instructions.style.color = Color.white;
+                if (guide != null) body.Add(instructions);
             }
             Links(candidate);
             body.Add(Button("Back", () => Action("back"), "back"));
@@ -192,8 +196,8 @@ namespace IThinker.GameChat
                 foreach (var key in new[] { "publisher", "description", "priceDescription" })
                     if (Text(model, key).Length > 0) body.Add(Label(Text(model, key)));
             }
-            body.Add(Label(shown == 0 ? "No matching models." : shown + " models"));
-            body.Add(Button("Reload models", () => Action("retry-models")));
+            body.Add(Label(Flag("isCheckingSetup") && models.Count == 0 ? "Loading models…" : shown == 0 ? "No matching models." : shown + " models"));
+            body.Add(Button("Reload models", () => Action("retry-models"), enabled: !Flag("isCheckingSetup")));
             body.Add(Button("Back", () => Action("back"), "back"));
         }
         private void Settings()
@@ -266,7 +270,12 @@ namespace IThinker.GameChat
         private static void StyleField(TextField field)
         {
             field.style.color = new Color(.08f, .1f, .14f);
+            field.style.flexDirection = FlexDirection.Column;
             field.labelElement.style.color = Color.white;
+            field.labelElement.style.minWidth = 0;
+            field.labelElement.style.marginBottom = 5;
+            var input = field.Q<VisualElement>(className: "unity-base-field__input");
+            if (input != null) input.style.width = new Length(100, LengthUnit.Percent);
             field.style.flexShrink = 0;
             field.style.minHeight = 36;
         }

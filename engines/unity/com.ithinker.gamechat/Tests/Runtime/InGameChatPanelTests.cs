@@ -36,8 +36,9 @@ public sealed class InGameChatPanelTests
         Click(root.Q<Button>("send"));
         yield return Until(() => provider.Request != null);
         Assert.AreEqual("{\"score\":2}", provider.Request.Context.Json);
-        provider.Complete("**Native reply**");
+        provider.Complete("{\"response\":\"**Native reply**\"}");
         yield return Until(() => !(bool)panel.Chat.State["isWaiting"]);
+        Assert.AreEqual("Native reply", (string)panel.Chat.State["messages"].Last["plainText"]);
         root.Q<TextField>("composer").value = "preserved draft";
         Click(root.Q<Button>("settings"));
         yield return null;

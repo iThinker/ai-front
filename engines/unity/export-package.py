@@ -4,12 +4,16 @@ from pathlib import Path
 import subprocess
 import tarfile
 import shutil
+import sys
 
 root = Path(__file__).resolve().parents[2]
 package = root / "engines/unity/com.ithinker.gamechat"
+if sys.platform == "darwin":
+    subprocess.run([str(root / "engines/unity/native/build.sh")], cwd=root, check=True)
 subprocess.run([str(root / "scripts/stage-unity-libraries.sh")], cwd=root, check=True)
 plugins = package / "Runtime/Plugins"
 plugins.mkdir(exist_ok=True)
+shutil.copy2(root / ".local/unity-aifront-libraries/manifest.json", plugins / "manifest.json")
 shutil.copytree(root / ".local/unity-aifront-libraries/Notices", plugins / "Notices", dirs_exist_ok=True)
 for source in (root / ".local/unity-aifront-libraries").glob("*.dll"):
     (plugins / source.name).write_bytes(source.read_bytes())

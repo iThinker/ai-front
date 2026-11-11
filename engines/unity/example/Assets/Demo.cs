@@ -16,18 +16,21 @@ public sealed class Demo : MonoBehaviour
         panel = gameObject.AddComponent<InGameChatPanel>();
         Application.runInBackground = true;
         gameObject.AddComponent<NativeFlowCheck>();
-        bool offline = !Environment.GetCommandLineArgs().Contains("--aifront-real");
+        var arguments = Environment.GetCommandLineArgs();
+        bool offline = !arguments.Contains("--aifront-real") && !arguments.Contains("--aifront-cli-fixture") && !arguments.Contains("--aifront-live");
         panel.Configure("harbor.adventure", () => new AiFrontContext("{\"area\":\"Harbor\",\"checkpoint\":" + checkpoint + "}",
             "Help the player find the lighthouse without spoilers."), offline ? DemoProviders.Catalog : null,
-            offline ? new DemoProviders() : null,
-            offline ? System.IO.Path.Combine(Application.temporaryCachePath, "aifront-offline-" + (Environment.GetCommandLineArgs().Contains("--aifront-qa") ? Guid.NewGuid().ToString("N") : "demo") + ".json") : null);
+            offline ? new DemoProviders() : arguments.Contains("--aifront-native-process")
+                ? new AIFront.Providers.Cli.CliProviderService(processLauncher: new NativeCliProcessLauncher()) : null,
+            arguments.Contains("--aifront-qa") ? System.IO.Path.Combine(Application.temporaryCachePath, "aifront-qa-" + Guid.NewGuid().ToString("N") + ".json") : offline ? System.IO.Path.Combine(Application.temporaryCachePath, "aifront-offline-demo.json") : null);
     }
+    public void AdvanceCheckpoint() => checkpoint++;
     private void OnGUI()
     {
         if (panel != null && panel.Chat.IsOpen && UnityEngine.Screen.width < 600) return;
         GUI.Label(new Rect(20, 20, 420, 30), "Harbor Adventure — checkpoint " + checkpoint);
-        if (GUI.Button(new Rect(20, 55, 180, 36), "Advance checkpoint")) checkpoint++;
-        GUI.Label(new Rect(20, 100, 280, 60), Environment.GetCommandLineArgs().Contains("--aifront-real")
+        if (GUI.Button(new Rect(20, 55, 180, 36), "Advance checkpoint")) AdvanceCheckpoint();
+        GUI.Label(new Rect(20, 100, 280, 60), (Environment.GetCommandLineArgs().Contains("--aifront-real") || Environment.GetCommandLineArgs().Contains("--aifront-live") || Environment.GetCommandLineArgs().Contains("--aifront-cli-fixture"))
             ? "Your installed providers. No request occurs until Send."
             : "Developer demo: offline simulated providers. No sign-in or inference.");
     }
@@ -56,7 +59,7 @@ internal sealed class DemoProviders : IProviderService, IModelProviderService, I
         {
             await Task.Delay(request.Message.Contains("slow") ? 8000 : 650, cancellationToken);
             if (request.Message.Contains("error")) { onEvent(new ChatEvent(requestId, "error", ErrorCode: ChatErrorCode.ConnectionFailed)); return; }
-            onEvent(new ChatEvent(requestId, "completed", "**Harbor guide**\nExplore the harbor for a path to the lighthouse.\n\nHost snapshot: " + request.Context.Json));
+            onEvent(new ChatEvent(requestId, "completed", "**Harbor guide**\nExplore the harbor for a path to the lighthouse.\n\nI used the current harbor checkpoint supplied automatically by the host."));
         }
         public void Cancel(string requestId) { }
     }

@@ -17,7 +17,7 @@
   "samples": [
     {
       "displayName": "Minimal integration",
-      "description": "A launcher with runtime configuration and a small, explicitly selected game-state snapshot.",
+      "description": "Native AI-front panel with automatic bounded read-only host context.",
       "path": "Samples~/Minimal"
     }
   ]

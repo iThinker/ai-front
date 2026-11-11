@@ -20,7 +20,7 @@ public sealed class NativeFlowCheck : MonoBehaviour
         yield return null;
         panel = FindAnyObjectByType<InGameChatPanel>();
         var stack = new System.Collections.Generic.Stack<IEnumerator>();
-        stack.Push(Journey());
+        stack.Push(args.Contains("--aifront-unavailable") ? UnavailableJourney() : args.Contains("--aifront-cli-fixture") || args.Contains("--aifront-live") ? ClientJourney(args) : Journey());
         while (stack.Count > 0)
         {
             object current;
@@ -34,7 +34,8 @@ public sealed class NativeFlowCheck : MonoBehaviour
             catch (Exception error) { File.WriteAllText(Path.Combine(output, "result.json"), "{\"passed\":false,\"error\":\"" + error.Message.Replace("\"", "'") + "\"}"); Application.Quit(1); yield break; }
             yield return current;
         }
-        File.WriteAllText(Path.Combine(output, "result.json"), "{\"passed\":true,\"flow\":\"native offline setup/context/chat/recovery/settings/models/close\"}");
+        string flow = args.Contains("--aifront-live") ? "live-codex-single-send" : args.Contains("--aifront-cli-fixture") ? "native-cli-fixture-send-stop-disable" : args.Contains("--aifront-unavailable") ? "unavailable-target" : "offline-screen-flow";
+        File.WriteAllText(Path.Combine(output, "result.json"), "{\"passed\":true,\"flow\":\"" + flow + "\"}");
         Application.Quit();
     }
     private IEnumerator Journey()
@@ -70,8 +71,53 @@ public sealed class NativeFlowCheck : MonoBehaviour
         Root.Q<TextField>("model-search").value = "model 7"; yield return null;
         yield return Capture("model-search-narrow");
         ClickLabel("Demo model 7"); yield return Wait(() => ScreenName == "chat");
+        Require(Root.Query<Button>().ToList().Count(b => b.text == "demo-7") == 1, "Current model control is missing or duplicated");
+        yield return Capture("selected-model-narrow");
         Click("close"); yield return null; Require(!panel.Chat.IsOpen, "Close failed");
         Click("open"); yield return Wait(() => ScreenName == "chat");
+    }
+    private IEnumerator UnavailableJourney()
+    {
+        Click("open"); yield return Wait(() => ScreenName == "providers");
+        Click("provider-codex"); yield return null;
+        Require(Root.Q<TextField>("client-path") == null && Root.Q<Button>("confirm") == null, "Unavailable target offered executable setup");
+        Require(Root.Query<Label>().ToList().Any(l => l.text.Contains("IL2CPP")), "Unavailable target needs an actionable explanation");
+        yield return Capture("unavailable-desktop");
+        UnityEngine.Screen.SetResolution(320, 720, false); yield return new WaitForSeconds(.4f);
+        yield return Capture("unavailable-narrow");
+    }
+    private IEnumerator ClientJourney(string[] args)
+    {
+        Click("open"); yield return Wait(() => ScreenName == "providers");
+        Click("provider-codex"); yield return null;
+        int fixtureIndex = Array.IndexOf(args, "--aifront-cli-fixture");
+        int clientIndex = Array.IndexOf(args, "--aifront-client-path");
+        if (fixtureIndex >= 0) Root.Q<TextField>("client-path").value = args[fixtureIndex + 1];
+        else if (clientIndex >= 0) Root.Q<TextField>("client-path").value = args[clientIndex + 1];
+        yield return Capture("native-client-setup");
+        Click("confirm"); yield return Wait(() => ScreenName == "chat");
+        if (fixtureIndex < 0) FindAnyObjectByType<Demo>().AdvanceCheckpoint();
+        Root.Q<TextField>("composer").value = fixtureIndex >= 0 ? "offline native process check" : "Using supplied host context, reply only with current area and checkpoint.";
+        Click("send"); yield return Wait(() => !Waiting && panel.Chat.State["messages"].Count() >= 2);
+        Require(panel.Chat.State["error"]?.Type != Newtonsoft.Json.Linq.JTokenType.String, "Client request failed");
+        yield return Capture("native-client-chat");
+        if (fixtureIndex < 0)
+        {
+            string answer = (string)panel.Chat.State["messages"].Last["plainText"];
+            File.WriteAllText(Path.Combine(output, "synthetic-reply.txt"), answer);
+            Require(answer.IndexOf("Harbor", StringComparison.OrdinalIgnoreCase) >= 0 && answer.Contains("2"), "Fresh synthetic checkpoint was not returned");
+        }
+        if (fixtureIndex >= 0)
+        {
+            Root.Q<TextField>("composer").value = "slow offline process check"; Click("send");
+            yield return Wait(() => Waiting); yield return new WaitForSeconds(.4f);
+            Click("stop"); yield return Wait(() => !Waiting);
+            Root.Q<TextField>("composer").value = "slow scene-close process check"; Click("send");
+            yield return Wait(() => Waiting); yield return new WaitForSeconds(.3f);
+            panel.enabled = false; yield return null;
+            panel.enabled = true; yield return null;
+            Require(!panel.Chat.IsOpen, "Scene disable failed to close AI-front");
+        }
     }
     private string ScreenName => (string)panel.Chat.State["screen"];
     private bool Waiting => (bool?)panel.Chat.State["isWaiting"] == true;
@@ -80,7 +126,7 @@ public sealed class NativeFlowCheck : MonoBehaviour
     private static void Submit(Button button) { using (var e = NavigationSubmitEvent.GetPooled()) { e.target = button; button.SendEvent(e); } }
     private static IEnumerator Wait(Func<bool> condition)
     {
-        float until = Time.realtimeSinceStartup + 15;
+        float until = Time.realtimeSinceStartup + 120;
         while (!condition() && Time.realtimeSinceStartup < until) yield return null;
         Require(condition(), "Native journey timed out");
     }

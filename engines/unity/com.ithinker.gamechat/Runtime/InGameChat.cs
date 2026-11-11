@@ -25,6 +25,7 @@ namespace IThinker.GameChat
         public bool IsReady => model != null;
         private readonly ConcurrentQueue<Action> pending = new ConcurrentQueue<Action>();
         private AiFrontViewModel model;
+        private StateChange latestState;
         private bool disposed;
         private static readonly JsonSerializer serializer = JsonSerializer.Create(new JsonSerializerSettings
         {
@@ -36,10 +37,22 @@ namespace IThinker.GameChat
         {
             if (model != null) model.Close();
             disposed = false;
-            model = new AiFrontViewModel(providers ?? CliProviderService.Providers.Where(p => p.Id == "codex" || p.Id == "copilot").ToArray(),
-                new SettingsStore(settingsPath), new ContextSource(this), service ?? new CliProviderService());
+            var catalog = providers ?? CliProviderService.Providers.Where(p => p.Id == "codex" || p.Id == "copilot").ToArray();
+#if ENABLE_IL2CPP
+            if (service == null)
+            {
+#if UNITY_STANDALONE_OSX || UNITY_EDITOR_OSX
+                service = new CliProviderService(processLauncher: new NativeCliProcessLauncher());
+                catalog = catalog.Where(p => p.Id == "codex").ToArray();
+#else
+                service = new UnavailableClientService();
+                catalog = catalog.Select(p => new ProviderDescriptor(p.Id, p.Name, p.IconKey, UnavailableClientService.Reason, Array.Empty<ProviderLink>())).ToArray();
+#endif
+            }
+#endif
+            model = new AiFrontViewModel(catalog, new SettingsStore(settingsPath), new ContextSource(this), service ?? new CliProviderService());
             var configured = model;
-            model.Changed += state => pending.Enqueue(() => { if (model == configured) Apply(state); });
+            model.Changed += state => Interlocked.Exchange(ref latestState, new StateChange(configured, state));
             Apply(model.State);
         }
         public void Open() { IsOpen = true; Command("open"); Changed?.Invoke(); }
@@ -89,6 +102,14 @@ namespace IThinker.GameChat
         public void Update()
         {
             while (pending.TryDequeue(out var action)) if (!disposed) action();
+            var next = Interlocked.Exchange(ref latestState, null);
+            if (!disposed && next != null && model == next.Source) Apply(next.State);
+        }
+        private sealed class StateChange
+        {
+            internal readonly AiFrontViewModel Source;
+            internal readonly AiFrontState State;
+            internal StateChange(AiFrontViewModel source, AiFrontState state) { Source = source; State = state; }
         }
         private void Apply(AiFrontState state)
         {
@@ -99,8 +120,16 @@ namespace IThinker.GameChat
             State = next;
             if (!JToken.DeepEquals(oldPresentation, nextPresentation)) Changed?.Invoke();
         }
-        public void Dispose() { disposed = true; IsOpen = false; model?.Close(); model = null; while (pending.TryDequeue(out _)) { } }
+        public void Dispose() { disposed = true; IsOpen = false; model?.Close(); model = null; Interlocked.Exchange(ref latestState, null); while (pending.TryDequeue(out _)) { } }
 
+        private sealed class UnavailableClientService : IProviderService
+        {
+            internal const string Reason = "Installed-client chat requires a Unity Mono desktop build. This IL2CPP build needs a qualified native provider adapter; no account or client installation can enable this route.";
+            public ProviderPath ResolvePath(string providerId, string savedPath = null) => new ProviderPath("", ExecutablePathStatus.Unavailable, Reason);
+            public Task<SetupReadiness> CheckAsync(ProviderConfig config, CancellationToken cancellationToken = default) => Task.FromResult(SetupReadiness.Unavailable);
+            public Task<ProviderSetupResult> CheckSetupAsync(ProviderConfig config, CancellationToken cancellationToken = default) => Task.FromResult(new ProviderSetupResult(SetupReadiness.Unavailable, Reason));
+            public IChatSession CreateSession(ProviderConfig config) => throw new PlatformNotSupportedException(Reason);
+        }
         private sealed class ContextSource : IContextSource
         {
             private readonly InGameChat owner;
