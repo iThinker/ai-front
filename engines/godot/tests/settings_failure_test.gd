@@ -7,6 +7,22 @@ class OtherProvider extends AIFrontFixtureProvider:
 		result.name = "Another offline account"
 		return result
 
+class PathProvider extends AIFrontProviderPort:
+	var executable := ""
+	var checked_paths: Array[String] = []
+	var used_paths: Array[String] = []
+	var requests: Array[Dictionary] = []
+	func descriptor() -> Dictionary:
+		return {"id": "path-spy", "name": "Offline path spy", "setupKind": "executable", "links": []}
+	func check_setup(path: String, attempt: int = 0) -> void:
+		executable = path
+		checked_paths.append(path)
+		setup_checked.emit(true, "", attempt)
+	func send_request(id: int, request: Dictionary) -> void:
+		used_paths.append(executable)
+		requests.append(request.duplicate(true))
+		response.emit(id, "completed", "The committed route was used.", "plain_text")
+
 func _initialize() -> void:
 	call_deferred("run")
 
@@ -14,7 +30,8 @@ func run() -> void:
 	var presenter := AIFrontPresenter.new()
 	var provider := AIFrontFixtureProvider.new()
 	var other := OtherProvider.new()
-	presenter.ports.assign([provider, other])
+	var path_provider := PathProvider.new()
+	presenter.ports.assign([provider, other, path_provider])
 	var directory := ProjectSettings.globalize_path("user://settings-failure-" + str(OS.get_process_id()))
 	assert(DirAccess.make_dir_absolute(directory) == OK)
 	var saved_path := directory.path_join("settings.json")
@@ -59,6 +76,23 @@ func run() -> void:
 	presenter.settings_path = ""
 	presenter.command("disconnect")
 	assert(presenter.state.screen == "providers" and presenter._config.is_empty())
+	presenter.command("select", {"providerId": "path-spy"})
+	presenter.command("confirm", {"path": "/approved/old-client"})
+	presenter.command("settings")
+	presenter.command("configure-provider")
+	presenter.settings_path = directory
+	presenter.command("confirm", {"path": "/pending/replacement-client"})
+	assert(presenter.state.screen == "setup" and presenter.state.error != null)
+	assert(presenter._config.path == "/approved/old-client")
+	assert(path_provider.checked_paths == ["/approved/old-client", "/pending/replacement-client", "/approved/old-client"])
+	assert(path_provider.executable == "/approved/old-client")
+	presenter.command("back")
+	presenter.command("back")
+	assert(presenter.state.screen == "chat")
+	presenter.command("send", {"text": "Verify the committed route"})
+	assert(path_provider.used_paths == ["/approved/old-client"])
+	assert(not JSON.stringify(path_provider.requests[0]).contains("/approved/"))
+	assert(not JSON.stringify(path_provider.requests[0]).contains("/pending/"))
 	presenter.queue_free()
 	await process_frame
 	DirAccess.remove_absolute(saved_path)
