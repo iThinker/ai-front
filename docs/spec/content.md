@@ -42,6 +42,7 @@ The observed Copilot `response` wrapper is a compatibility case, not a universal
 - Preserve paragraphs, list order, code, equations, table cell separation and useful link destinations in the fallback. Remove presentation syntax where its meaning can be retained. Do not destroy code merely because it resembles markup.
 - Raw HTML is inactive. The reference Markdown path treats it as literal content; a provider returning a different rich format must supply a tested safe conversion or readable fallback.
 - Renderers must not execute scripts, event handlers or model-supplied HTML. The reference renderer permits only its safe Markdown-generated elements and HTTP(S) links, and does not load remote images. Image alternatives may be shown as text.
+- Activating an assistant link uses the host's [external-browser contract](contracts.md#external-browser-host), just like setup and usage links. Do not navigate the embedded frontend, open a popup or launch anything merely because content was rendered. Unsupported schemes and URLs containing credentials remain inactive.
 - Unsupported formatting must remain understandable through PlainText. A frontend does not need HTML, a WebView, a Markdown engine or network access to display an answer.
 
 ## Streaming, bounds and history

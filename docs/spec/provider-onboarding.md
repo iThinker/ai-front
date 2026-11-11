@@ -22,11 +22,13 @@ These checks are required before calling an adapter supported. Use synthetic off
 | Wire extraction | Assistant-only answer; protocol metadata; reasoning/tool events; malformed or unknown events; missing/duplicate terminal event; stderr/nonzero exit |
 | Content | Plain sentence; emphasis/headings/lists; code; safe link; table/math fallback; observed response wrapper; arbitrary JSON; explicit JSON preservation; literal markup/unsafe link/image |
 | Streaming | Split text/JSON prefixes; streamed plus final result without duplication; format consistency; bounded buffered output; cancellation and late events |
+| Error recovery | Typed auth/model/quota/network categories reach the shared view; unknown/raw provider details remain hidden; explicit recovery preserves the question and never automatically retries |
 | Context/history | Fresh bounded context, normalized completed history, no failed partial turn, explicit response preference retained on retry |
 | Setup/platform | Missing client; detected versus suggested location; saved/custom path; `~`, spaces and apostrophes; sign-out/unknown auth; unsupported OS/architecture |
 | Direct account authorization | PKCE/state/nonce and signature validation; denied consent; identity without inference permission; expired/revoked credentials; single-use callback; cancel/close/replacement races; atomic refresh rotation; safe disconnect; no credentials in frontend state, URLs forwarded to the app, or logs |
 | Model catalog | Required selection gates Send; unavailable/empty catalog recovery; unknown saved model; same-model session preservation and changed-model reset; missing prices never treated as free; public catalog distinguished from account entitlement |
 | UI fallback | Same answer usable with formatting disabled; no provider-specific parsing or development controls inside AI-front |
+| External links | Setup/help/usage and assistant links dispatch to the native host for keyboard, normal and modified/middle clicks; frontend stays in place; launch failure is visible; unsafe schemes and foreign launch requests are rejected |
 
 Adding a provider to the reference ViewModel automatically applies shared content normalization and produces PlainText. That does **not** automatically decode a new wire protocol or qualify an account/platform. New adapters must supply the mapping evidence above before registration is considered complete.
 

@@ -7,8 +7,9 @@ AI-front is a reusable frontend for users' own eligible AI subscriptions.
 - Selecting the active provider returns directly to its existing chat, preserving messages and drafts.
 - Provider-appropriate setup: direct browser sign-in or an installed official client.
 - Saved connected accounts open chat without signing in again; explicit reconnect, account switching, usage management and disconnect remain available where supported.
-- Native default-browser authentication handoff, independent of an embedded frontend, with explicit failure recovery.
+- Native default-browser handoff for authentication, help, usage and assistant links, with explicit failure recovery.
 - Provider-supplied model choices where selection is required; no bundled model identifiers or claims that catalog availability means account entitlement.
+- Model switching directly from chat, with preserved drafts and failed questions; actionable sign-in, model-access, quota and connection errors.
 - Inline platform-specific installation/sign-in steps, copyable commands, supplemental official links, Back and confirmation.
 - Automatic client discovery, clearly labeled path suggestions, manual correction and explicit rediscovery after installation.
 - A focused chat composer, conversation view, waiting/streaming feedback, Send/Stop and Settings.
