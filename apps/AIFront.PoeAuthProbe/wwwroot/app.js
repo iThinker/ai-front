@@ -5,32 +5,86 @@ const cancel = document.querySelector('#cancel');
 const forget = document.querySelector('#forget');
 let token;
 let busy = false;
+let actionError;
+let authorizationWindow;
+
+async function request(path, options = {}) {
+  const response = await fetch(path, { ...options, signal: AbortSignal.timeout(5000) });
+  if (!response.ok) throw new Error('Local request failed');
+  return response;
+}
+
+function disableActions() {
+  connect.disabled = true;
+  cancel.disabled = true;
+  forget.disabled = true;
+}
+
 async function refresh() {
+  if (busy) return;
   try {
-    const response = await fetch('/api/status');
-    if (!response.ok) throw new Error();
-    const state = await response.json();
+    const state = await (await request('/api/status')).json();
+    if (busy) return;
     token = state.token;
     const waiting = ['waiting', 'exchanging'].includes(state.status.phase);
-    status.textContent = state.storageError || (!state.configured ? 'Set AIFRONT_POE_CLIENT_ID and restart this probe to connect.' : state.status.message);
-    saved.textContent = state.saved ? `A protected credential is saved.${state.expires ? ' Expires ' + new Date(state.expires).toLocaleString() + '.' : ' Poe reported no expiration.'}` : 'No valid saved credential.';
-    connect.disabled = busy || waiting || !state.configured || !!state.storageError;
+    status.textContent = actionError || state.storageError || (!state.configured
+      ? 'Set AIFRONT_POE_CLIENT_ID and restart this probe to connect.' : state.status.message);
+    saved.textContent = state.saved
+      ? `A protected credential is saved.${state.expires ? ' Expires ' + new Date(state.expires).toLocaleString() + '.' : ' Poe reported no expiration.'}`
+      : 'No valid saved credential.';
+    connect.disabled = waiting || !state.configured || !!state.storageError;
     connect.textContent = state.saved ? 'Connect again with Poe' : 'Connect with Poe';
     cancel.hidden = !waiting;
+    cancel.disabled = false;
     forget.hidden = !state.hasCredential;
-  } catch { status.textContent = 'Local probe is unavailable. Restart it, then reload this page.'; connect.disabled = true; }
+    forget.disabled = false;
+  } catch {
+    if (busy) return;
+    token = undefined;
+    disableActions();
+    cancel.hidden = true;
+    saved.textContent = 'Saved credential status is unavailable. Stored credentials have not been cleared.';
+    status.textContent = 'Local probe is offline. Cancellation cannot be confirmed. Restart the probe; this page will reconnect automatically.';
+  }
 }
+
 async function action(name) {
+  if (busy || !token) return;
   const handoff = name === 'connect' ? window.open('about:blank', '_blank') : null;
-  if (name === 'connect' && !handoff) { status.textContent = 'Allow a new tab for the Poe sign-in, then try again.'; return; }
+  if (name === 'connect' && !handoff) {
+    actionError = 'Allow a new tab for the Poe sign-in, then try again.';
+    status.textContent = actionError;
+    return;
+  }
   busy = true;
+  actionError = undefined;
+  disableActions();
+  status.textContent = name === 'cancel' ? 'Cancelling connection…'
+    : name === 'forget' ? 'Removing the local credential…' : 'Opening Poe sign-in…';
   try {
-    const response = await fetch('/api/' + name, { method: 'POST', headers: { 'X-Probe-Token': token } });
-    if (!response.ok) throw new Error();
-    if (name === 'connect') { handoff.opener = null; handoff.location = (await response.json()).url; await refresh(); }
-  } catch { handoff?.close(); status.textContent = 'The action could not complete. Reload and try again.'; }
-  finally { busy = false; await refresh(); }
+    const response = await request('/api/' + name, {
+      method: 'POST', headers: { 'X-Probe-Token': token }
+    });
+    if (handoff) {
+      handoff.opener = null;
+      handoff.location = (await response.json()).url;
+      authorizationWindow = handoff;
+    } else if (name === 'cancel') {
+      try { authorizationWindow?.close(); } catch {}
+      authorizationWindow = undefined;
+      actionError = 'Connection cancelled. You can close any remaining Poe sign-in tab.';
+    }
+  } catch {
+    handoff?.close();
+    actionError = name === 'cancel'
+      ? 'Cancellation was not confirmed. Try Cancel again when the local probe is available.'
+      : 'The action did not complete. Try again when the local probe is available.';
+  } finally {
+    busy = false;
+    await refresh();
+  }
 }
+
 connect.addEventListener('click', () => action('connect'));
 cancel.addEventListener('click', () => action('cancel'));
 forget.addEventListener('click', () => action('forget'));
