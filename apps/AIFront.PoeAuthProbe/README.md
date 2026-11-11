@@ -10,6 +10,6 @@ Open http://localhost:5191. The probe binds only IPv4 loopback. Clicking **Conne
 
 The callback is exactly `http://localhost:5191/callback`. Poe's [official guide](https://creator.poe.com/docs/external-applications/sign-in-with-poe), reviewed 2026-11-10, permits localhost callbacks without registration. The guide documents mandatory PKCE, state echo and a user API key with optional expiry. Connection proves receipt/storage of that key only; account identity, entitlement, quota, inference and deployment permissions remain unverified.
 
-**Forget local credential** deletes this probe’s protected copy. Provider revocation is a separate owner action at https://poe.com/api/keys. Keys use the separate `Poe` / `AI-front-auth-probe` storage scope and are never displayed. No owner client ID or credential belongs in source control.
+**Forget local credential** deletes this probe’s protected copy. Provider revocation is a separate owner action at https://poe.com/api/keys. Keys use a separate `Poe` storage scope bound to the exact public client ID and are never displayed. Changing the client ID does not reuse another registration’s key. No owner client ID or credential belongs in source control.
 
 Run offline checks with `dotnet run --project tests/AIFront.PoeAuthProbe.Tests`.

@@ -28,9 +28,8 @@ async function action(name) {
     const response = await fetch('/api/' + name, { method: 'POST', headers: { 'X-Probe-Token': token } });
     if (!response.ok) throw new Error();
     if (name === 'connect') { handoff.opener = null; handoff.location = (await response.json()).url; await refresh(); }
-    else await refresh();
   } catch { handoff?.close(); status.textContent = 'The action could not complete. Reload and try again.'; }
-  finally { busy = false; }
+  finally { busy = false; await refresh(); }
 }
 connect.addEventListener('click', () => action('connect'));
 cancel.addEventListener('click', () => action('cancel'));

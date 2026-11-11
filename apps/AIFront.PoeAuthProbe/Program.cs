@@ -9,7 +9,7 @@ builder.Logging.ClearProviders();
 builder.WebHost.ConfigureKestrel(options => options.Listen(IPAddress.Loopback, 5191));
 var app = builder.Build();
 var clientId = Environment.GetEnvironmentVariable("AIFRONT_POE_CLIENT_ID")?.Trim();
-var vault = new NativeCredentialStore("Poe", "AI-front-auth-probe");
+var vault = new NativeCredentialStore("Poe", "AI-front-auth-probe:" + clientId);
 var browserToken = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
 using var http = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false }) { Timeout = TimeSpan.FromSeconds(25) };
 var probe = new PoeAuthorization(http, clientId ?? "", "http://localhost:5191/callback", async (credential, cancellation) =>
