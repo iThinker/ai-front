@@ -183,6 +183,7 @@ func _render_setup() -> void:
 				_label(str(step.command))
 		_label(str(state.get("candidatePathSource", "")))
 		var path := _field(str(state.get("candidatePath", "")), "Installed provider client path", "path")
+		path.text_changed.connect(func(value): _send("path", {"path": value}))
 		_button("Check provider setup", func(): _send("confirm", {"path": path.text}))
 		_button("Find installed client", func(): _send("discover"))
 	for link in candidate.get("links", []):
@@ -196,7 +197,7 @@ func _render_setup() -> void:
 func _render_settings() -> void:
 	_label("Settings")
 	_label("Model")
-	_label(str(state.activeModelId) if state.get("activeModelId") != null else "Provider default")
+	_label(_model_label())
 	if state.get("models") is Array and not state.models.is_empty():
 		_button("Change model", func(): _send("change-model"))
 	_label("Account / client setup")
@@ -216,11 +217,7 @@ func _render_chat() -> void:
 	_label(str(active.get("name", "Chat")))
 	_button("Settings", func(): _send("settings"))
 	if not state.get("isChoosingModel", false) and state.get("models") is Array and not state.models.is_empty():
-		var model_name: String = str(state.get("activeModelId", "Choose model"))
-		for model in state.models:
-			if model.id == state.get("activeModelId"):
-				model_name = model.displayName
-		_button("Model: " + model_name, func(): _send("change-model"))
+		_button("Model: " + _model_label(), func(): _send("change-model"))
 	if state.get("isChoosingModel", false):
 		_render_models()
 		return
@@ -299,3 +296,9 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE and _opened:
 		close_chat()
 		get_viewport().set_input_as_handled()
+
+func _model_label() -> String:
+	for model in state.get("models", []) if state.get("models") is Array else []:
+		if model.id == state.get("activeModelId"):
+			return str(model.displayName)
+	return str(state.activeModelId) if state.get("activeModelId") != null else "Provider default"

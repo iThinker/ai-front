@@ -1,8 +1,10 @@
 class_name AIFrontProviderPort
 extends Node
 
+## Return the original attempt ID so cancelled setup callbacks cannot activate a later attempt.
 signal setup_checked(ready: bool, error: String, attempt: int)
 var setup_attempt := 0
+## Emit one terminal completed/error event with safe text and its markdown/plain_text format.
 signal response(request_id: int, kind: String, text: String, format: String)
 
 ## Returns nonsecret provider/setup capabilities for the native presenter.

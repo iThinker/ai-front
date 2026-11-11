@@ -51,7 +51,9 @@ static func _plain(text: String) -> String:
 		if not fence.is_empty():
 			lines.append(line)
 			continue
-		line = _replace(line, "^ {0,3}#{1,6}[ \\t]+(.+?)[ \\t]*#*[ \\t]*$", "$1")
+		if RegEx.create_from_string("^ {0,3}#{1,6}[ \\t]+").search(line) != null:
+			line = _replace(line, "^ {0,3}#{1,6}[ \\t]+", "")
+			line = _replace(line, "[ \\t]+#+[ \\t]*$", "")
 		line = _replace(line, "^([ \\t]*)[-+*][ \\t]+", "$1• ")
 		line = _replace(line, "^ {0,3}>[ \\t]?", "")
 		lines.append(_inline(line))

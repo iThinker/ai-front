@@ -53,6 +53,7 @@ func command(action: String, fields: Dictionary = {}) -> String:
 			if _active != null:
 				_candidate = _active
 				state.candidate = _active.descriptor()
+				state.accounts = _active.accounts()
 				state.candidatePath = str(_config.get("path", ""))
 				_resuming = true
 				_navigate("chat")
@@ -81,6 +82,9 @@ func command(action: String, fields: Dictionary = {}) -> String:
 			_return_screen = "settings"
 			_candidate = _active
 			state.candidate = _active.descriptor() if _active != null else null
+			state.candidatePath = str(_config.get("path", ""))
+			state.candidatePathSource = "Saved client path"
+			state.accounts = _active.accounts() if _active != null else []
 			_navigate("setup")
 		"discover": _discover()
 		"cancel-sign-in":
@@ -100,6 +104,10 @@ func command(action: String, fields: Dictionary = {}) -> String:
 			else:
 				_navigate(_return_screen if state.screen == "setup" else "chat" if _active != null else "providers")
 		"draft": state.draft = str(fields.get("text", "")).left(16384)
+		"path":
+			if not state.isCheckingSetup:
+				state.candidatePath = str(fields.get("path", ""))
+				state.candidatePathSource = "Custom client path"
 		"send": _send(str(fields.get("text", state.draft)))
 		"retry":
 			if _chat_retry:

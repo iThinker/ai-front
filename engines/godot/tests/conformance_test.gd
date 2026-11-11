@@ -66,6 +66,7 @@ func run() -> void:
 			guidance = "x".repeat(int(fixture.guidanceRepeat))
 		presenter.context_source = func(): return {"state": value, "guidance": guidance}
 		assert((presenter._capture() != null) == fixture.accepted, fixture.id)
+	assert(AIFrontContent.normalize("# Learn C#", "Help").plainText == "Learn C#")
 	assert(presenter._normalize('{"response":"a","response":"b"}', "Help") == '{"response":"a","response":"b"}')
 	presenter.queue_free()
 	await process_frame
