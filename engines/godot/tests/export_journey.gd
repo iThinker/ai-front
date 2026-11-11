@@ -50,5 +50,6 @@ func run(view: GameChat) -> void:
 	assert(not chat.visible)
 	chat.open_chat()
 	assert(chat.visible and not chat.state.draft.is_empty())
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(chat.settings_path))
 	print("Godot exported native player journey passed")
 	get_tree().quit()
