@@ -1,8 +1,8 @@
 # AI-front product brief
 
-This repository collects research and guidance for developers embedding an AI frontend in their application or product using the user's own subscription or entitlement. AI-front names that reusable frontend concept; neither AI-front nor the embedding developer funds inference. Game/engine integrations are historical experiments, not an active delivery goal.
+This repository collects research and guidance for developers embedding an AI frontend in their application or product using the user's own subscription or entitlement. AI-front names that reusable frontend concept; neither AI-front nor the embedding developer funds inference. Unity and Godot are now active native reference frontends that validate the blueprint; the remaining game/engine experiments stay historical.
 
-Current priority: a consistent [research framework](research/provider-framework.md), complete [provider dossiers](providers/README.md), and a portable [implementation blueprint](spec/README.md). Document allowed, conditional, restricted and unusable routes, including why a verdict might change. Keep permission, payer and technical evidence separate. The standalone test app validates selected contracts; its layout and stack do not define every frontend. Context editing, fixtures and its local web host are development extras. Prototype only to answer a concrete research question, reuse established evidence and keep outreach deferred.
+Current priority: rebuild Unity and Godot from the portable [implementation blueprint](spec/README.md) and establish [engine end-to-end evidence](testing/engine-e2e.md), while maintaining the [research framework](research/provider-framework.md) and [provider dossiers](providers/README.md). Document allowed, conditional, restricted and unusable routes, including why a verdict might change. Keep permission, payer and technical evidence separate. The standalone test app validates selected contracts; its layout and stack do not define every frontend. Context editing, fixtures and its local web host are development extras. Reuse established evidence and keep outreach deferred.
 
 ## Reference frontend experience
 
@@ -17,6 +17,7 @@ Current priority: a consistent [research framework](research/provider-framework.
 ## Product boundaries
 
 - No required AI-front-operated inference relay, shared billable key or manual user API-key entry. Desktop adapters may use installed official clients or an approved browser-account flow; neither setup method is universal. The test app's loopback web host is test infrastructure, not the production architecture.
+- Native engine plugins use the engine's runtime and UI. They do not embed the test app or require a separately installed/bundled AI-front .NET runtime or worker executable. Unity may load compatible managed libraries in its own runtime; standard Godot uses native GDScript ports. An optional official provider CLI is distinct from an AI-front deployment dependency.
 - A provider-designated **public, non-billable client identifier** may ship for attribution or approved native authentication. It must not grant billing, administrative or confidential-client privileges.
 - OAuth can issue a user credential internally. The decisive questions are whose entitlement it authorizes, who can incur charges, and whether the provider permits this distributed SDK use.
 - Prefer direct personal-provider integration. An intermediary or aggregator is not a default workaround; evaluate it separately, including whether it requires a new account or credits rather than the player's existing provider plan.
@@ -30,6 +31,6 @@ Current priority: a consistent [research framework](research/provider-framework.
 
 Opening a provider website, running a fixture or compiling an adapter is not a verified personal-account integration. Keep architecture decisions, implemented behavior, offline tests and live-account evidence distinct. A working test app does not qualify every future frontend or platform.
 
-The earlier companion, plugins and mods are retained as legacy evidence. [Progress](PROGRESS.md) records the active work. This brief and the AI-front spec supersede game-specific plans.
+The earlier companion, Unreal binding and game mods are retained as legacy evidence. Unity/Godot replacements follow this brief and the AI-front spec; their obsolete consent-based interfaces are not the target design. [Progress](PROGRESS.md) records the active work.
 
 The test app reuses existing CLI adapters through an AI-front bridge. Their [provider-specific limitations](providers/README.md) still apply; the pivot does not establish new distribution rights or billing guarantees.

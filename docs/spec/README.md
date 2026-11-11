@@ -21,4 +21,4 @@ The requirements in these documents describe AI-front. Sections explicitly marke
 
 Production includes the screen flow, application logic, provider contract, automatic context and credential boundary. The context editor, fake responses, fault injection, loopback server, development status and test endpoints belong only to the test bed.
 
-The existing game plugins and mods are **historical experiments**. They may supply evidence or reusable adapters, but are not implementations of this specification and have no active rebuild or marketplace milestone.
+Unity and Godot are being rebuilt as native implementations of this specification; follow the [engine contract](../engines/contract.md) and [end-to-end test plan](../testing/engine-e2e.md). They use their engines' own runtimes and UI, not the test app or a required AI-front worker. Other engine bindings and mods remain historical. This work does not itself authorize marketplace publication or qualify every provider/platform.

@@ -1,8 +1,14 @@
 # AI-front progress and handoff
 
-Updated 2026-11-10 (Los Angeles). Read [PRODUCT.md](PRODUCT.md), the [research framework](research/provider-framework.md), [provider catalog](providers/README.md) and [blueprint](spec/README.md). The primary deliverable is a provider research and integration-guidance collection. The reference app supplies selected executable evidence; game plugins/mods are historical, with no active rebuild or marketplace milestone.
+Updated 2026-11-11 (Los Angeles). Read [PRODUCT.md](PRODUCT.md), the [research framework](research/provider-framework.md), [provider catalog](providers/README.md) and [blueprint](spec/README.md). Research and portable guidance remain central; Unity and Godot are now active native reference implementations. Other engine/mod experiments remain historical. No marketplace publication is implied.
 
 ## Latest outcome
+
+**Native Unity/Godot rebuild in progress.** The owner reactivated both plugins and challenged the proposed bundled .NET worker. The accepted direction is engine-owned UI/runtime: Unity loads compatible managed Core/CLI libraries; standard Godot implements native GDScript presenter/provider ports. Neither embeds the test app or packages an AI-front runtime executable. The paused worker prototype is preserved only under ignored `.local/checkpoints/engine-worker/`; its source is not part of the selected design.
+
+Implementation ownership: `unity_rebuild` owns Unity, `godot_rebuild` owns Godot, `engine_runtime` owns portable Core/CLI compatibility and shared conformance fixtures. The first real provider route is installed Codex using the existing authorized ChatGPT login. Native direct-account authentication/vault support is a separate qualification, not implied by rendering its fixture screens. Do not touch the owner's 5192 preview, draft or account lifecycle.
+
+Early evidence: Unity's 11 EditMode checks and native PlayMode interaction passed; a Mono standalone build exists and windowed layout/interaction checks are underway. Godot editor import, native UI fixture journey and mocked Codex process/security checks pass; export, stronger cleanup and visual checks are underway. These are intermediate observations, not final cross-platform acceptance. The [engine end-to-end plan](testing/engine-e2e.md) defines the remaining lifecycle, package, input and focused live checks. The Windows ARM64 VM is running and available for later scoped qualification.
 
 **Searchable model catalogs and API details implemented.** Explicit model catalogs with more than five available entries now offer local case-insensitive search by display name, ID or publisher. Five or fewer retain a simple picker. Search keeps its threshold based on the full catalog, reports counts/no matches, has one Clear search action, preserves keyboard/IME focus and never sends inference or re-fetches per keystroke. Filtering preserves an explicit pending choice with a visible explanation if it falls outside results; reloading rejects a removed choice. Provider changes reset the query.
 

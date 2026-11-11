@@ -1,3 +1,5 @@
-# Legacy engine experiments
+# AI-front engine integrations
 
-These bindings predate the [AI-front specification](../docs/spec/README.md) and are not current reference implementations. Preserve them as integration evidence. Rebuild them from the validated AI-front contracts after the standalone test app establishes the design.
+Unity and Godot are active native frontends rebuilt from the [AI-front specification](../docs/spec/README.md). The engines own their UI and host context; approved providers own user entitlement. Neither integration embeds the browser test app or requires an additional AI-front runtime executable.
+
+Follow the [engine contract](../docs/engines/contract.md) and [end-to-end verification plan](../docs/testing/engine-e2e.md). Build, offline engine interaction, real-account behavior and distribution qualification are separate evidence. The Unreal binding remains historical.

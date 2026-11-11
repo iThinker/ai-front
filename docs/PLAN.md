@@ -1,11 +1,12 @@
 # AI-front research plan
 
-The repo's primary deliverable is a maintained collection of provider research and portable integration guidance. The [product brief](PRODUCT.md), [framework](research/provider-framework.md) and [catalog](providers/README.md) govern new work. The test app is supporting evidence. Engine plugins and game mods are historical experiments, with no active rebuild or marketplace milestone.
+The repo's primary deliverable is provider research and portable integration guidance, with Unity and Godot now active native reference frontends. The [product brief](PRODUCT.md), [framework](research/provider-framework.md) and [catalog](providers/README.md) govern access and funding. Rebuild these plugins from the blueprint and establish [engine end-to-end evidence](testing/engine-e2e.md). The test app remains supporting evidence; other engines/mods remain historical, and marketplace publication is not authorized by this rebuild.
 
 ## Sequence and acceptance
 
 | Priority | Work | Completion evidence |
 | --- | --- | --- |
+| Active | Native Unity/Godot rebuild and qualification | Engine-owned UI/runtime, automatic bounded context, reusable provider ports, offline native journeys, packaged player checks and focused Codex live evidence |
 | 1 | Define the provider review framework | Route, entitlement/payer, workload/deployment permission, auth, runtime, chat, privacy/tools, limits, evidence and reopen triggers are considered independently |
 | 2 | Apply it to every known provider and route | Separate linked dossier; unknowns and negative findings retained; important claims grounded in current primary sources |
 | 3 | Investigate additional practical candidates | Official SDK/CLI/account routes checked before recommending an install; no extrapolation from API compatibility or source license |

@@ -30,6 +30,7 @@ With a .NET 8 SDK, run `./scripts/run-aifront.sh` and open [the local app](http:
 | [docs/testing/](docs/testing) | Reproducible evidence, owner checks and platform qualification |
 | [src/](src), [apps/](apps), [tests/](tests) | Reference code, sample app and focused tests |
 | [transports/](transports) | Existing client adapters and their technical evidence |
-| [engines/](engines), [mods/](mods), [companion/](companion) | Historical experiments, not a current delivery plan |
+| [engines/](engines) | Native Unity/Godot reference frontends; other bindings remain historical |
+| [mods/](mods), [companion/](companion) | Historical experiments |
 
 Outreach remains deferred. No paid cloud infrastructure is required for this research. Publishing the collection still requires an explicit project license/visibility decision; provider service terms and third-party component/model licenses are separate. See [security boundaries](SECURITY.md), [plan](docs/PLAN.md) and [development guidance](docs/DEVELOPMENT.md).
