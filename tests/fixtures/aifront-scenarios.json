@@ -48,6 +48,46 @@
       "format": "markdown",
       "expectedText": "{\"response\":\"first\",\"response\":\"second\"}",
       "expectedPlainText": "{\"response\":\"first\",\"response\":\"second\"}"
+    },
+    {
+      "id": "heading",
+      "input": "# Native heading",
+      "userMessage": "Help",
+      "format": "markdown",
+      "expectedText": "# Native heading",
+      "expectedPlainText": "Native heading"
+    },
+    {
+      "id": "bold",
+      "input": "**Safe emphasis**",
+      "userMessage": "Help",
+      "format": "markdown",
+      "expectedText": "**Safe emphasis**",
+      "expectedPlainText": "Safe emphasis"
+    },
+    {
+      "id": "inline-code",
+      "input": "Use `<tag>` safely.",
+      "userMessage": "Help",
+      "format": "markdown",
+      "expectedText": "Use `<tag>` safely.",
+      "expectedPlainText": "Use <tag> safely."
+    },
+    {
+      "id": "fenced-code",
+      "input": "```cs\nvalue = 42;\n```",
+      "userMessage": "Help",
+      "format": "markdown",
+      "expectedText": "```cs\nvalue = 42;\n```",
+      "expectedPlainText": "value = 42;"
+    },
+    {
+      "id": "link",
+      "input": "[Guide](https://example.com/guide)",
+      "userMessage": "Help",
+      "format": "markdown",
+      "expectedText": "[Guide](https://example.com/guide)",
+      "expectedPlainText": "Guide (https://example.com/guide)"
     }
   ],
   "context": [

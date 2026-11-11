@@ -14,6 +14,7 @@ public static class AssistantContentNormalizer
 {
     public const int MaximumBytes = 64 * 1024;
     static readonly MarkdownPipeline pipeline = CreateMarkdownPipeline();
+    static readonly Regex leadingMarkdownLink = new(@"^\[(?:[^\]\\\r\n]|\\.)*\]\s*(?:\(|\[)", RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(50));
     static readonly Regex explicitDataRequest = new(@"\b(json|code|schema|literal|verbatim)\b|```", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(50));
 
     /// <summary>Creates the reference .NET parser configuration; renderers must separately restrict links, images and generated markup.</summary>
@@ -28,6 +29,8 @@ public static class AssistantContentNormalizer
             throw new ArgumentException("Assistant content exceeds the size limit.", nameof(text));
         var conversational = format == "markdown" && !explicitDataRequest.IsMatch(userMessage);
         var trimmed = text.Trim();
+        if (format == "markdown" && leadingMarkdownLink.IsMatch(trimmed))
+            return MarkdownMessage(text);
         if (trimmed.StartsWith('{') || trimmed.StartsWith('['))
         {
             if (!completed && conversational)

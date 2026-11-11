@@ -107,13 +107,14 @@ static class CliSetupChecks
 
     static async Task CheckNativeCancellationAsync(string executable)
     {
-        await WriteCodexAsync(executable, "Logged in using ChatGPT", 0, hangOnSend: true);
+        await WriteCodexAsync(executable, "Logged in using ChatGPT", 0, hangOnSend: true, spawnChild: true);
         var marker = Path.Combine(Path.GetDirectoryName(executable)!, "send.started");
         var events = new List<GameChat.Cli.ChatEvent>();
         var session = new GameChat.Cli.CodexSession(executable, true);
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
         var send = session.SendAsync("native-cancel", new GameChat.Cli.ChatRequest("Offline cancellation check", 0), events.Add, timeout.Token);
         Process? child = null;
+        Process? descendant = null;
         try
         {
             var started = Stopwatch.StartNew();
@@ -122,11 +123,16 @@ static class CliSetupChecks
             Check(File.Exists(marker), "native fixture must reach the provider send before cancellation");
             child = Process.GetProcessById(int.Parse(await File.ReadAllTextAsync(marker)));
             Check(!child.HasExited, "native fixture must be running before cancellation");
+            var descendantMarker = Path.Combine(Path.GetDirectoryName(executable)!, "send.child");
+            descendant = Process.GetProcessById(int.Parse(await File.ReadAllTextAsync(descendantMarker)));
+            Check(!descendant.HasExited, "native fixture descendant must be running before cancellation");
             session.Cancel("native-cancel");
             await send.WaitAsync(TimeSpan.FromSeconds(5));
             await child.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(5));
             Check(events is [{ Kind: "cancelled", RequestId: "native-cancel" }], "native cancellation must emit exactly one cancelled terminal event");
             Check(child.HasExited, "native cancellation must leave no owned provider process running");
+            await descendant.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(5));
+            Check(descendant.HasExited, "native cancellation must terminate owned descendants");
         }
         finally
         {
@@ -141,15 +147,17 @@ static class CliSetupChecks
             }
             finally
             {
+                if (descendant is { HasExited: false }) descendant.Kill(entireProcessTree: true);
+                descendant?.Dispose();
                 child?.Dispose();
             }
         }
     }
 
-    static async Task WriteCodexAsync(string path, string loginStatus, int exitCode, bool hangOnSend = false)
+    static async Task WriteCodexAsync(string path, string loginStatus, int exitCode, bool hangOnSend = false, bool spawnChild = false)
     {
         await File.WriteAllTextAsync(Path.Combine(Path.GetDirectoryName(path)!, "fixture.json"),
-            JsonSerializer.Serialize(new { LoginStatus = loginStatus, LoginExitCode = exitCode, HangOnSend = hangOnSend }));
+            JsonSerializer.Serialize(new { LoginStatus = loginStatus, LoginExitCode = exitCode, HangOnSend = hangOnSend, SpawnChild = spawnChild }));
         if (!OperatingSystem.IsWindows())
             File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
     }

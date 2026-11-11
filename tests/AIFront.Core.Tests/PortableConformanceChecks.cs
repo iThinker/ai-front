@@ -11,7 +11,7 @@ static class PortableConformanceChecks
             var message = AssistantContentNormalizer.Normalize(scenario.GetProperty("input").GetString()!,
                 scenario.GetProperty("userMessage").GetString()!, scenario.GetProperty("format").GetString()!);
             if (message is null || message.Text != scenario.GetProperty("expectedText").GetString() || message.PlainText != scenario.GetProperty("expectedPlainText").GetString())
-                throw new Exception("Portable normalization scenario failed: " + scenario.GetProperty("id").GetString());
+                throw new Exception("Portable normalization scenario failed: " + scenario.GetProperty("id").GetString() + "; actual fallback: " + message?.PlainText);
         }
         foreach (var scenario in document.RootElement.GetProperty("context").EnumerateArray())
         {

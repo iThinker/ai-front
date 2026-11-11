@@ -69,6 +69,14 @@ static class CliSetupCatalog
             };
         }
         var brew = PlatformCompatibility.IsMacOS && RuntimeInformation.OSArchitecture == Architecture.Arm64 ? "/opt/homebrew/bin" : "/usr/local/bin";
-        return new[] { Path.Combine(home, ".local", "bin", command), Path.Combine(brew, command), Path.Combine("/usr/local/bin", command), Path.Combine("/usr/bin", command) }.Distinct().ToArray();
+        var paths = new[] { Path.Combine(home, ".local", "bin", command), Path.Combine(brew, command), Path.Combine("/usr/local/bin", command), Path.Combine("/usr/bin", command) };
+        if (PlatformCompatibility.IsMacOS && providerId == "codex")
+            return paths.Concat(new[]
+            {
+                "/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex",
+                Path.Combine(home, "Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex"),
+                "/Applications/Codex.app/Contents/Resources/codex"
+            }).Distinct().ToArray();
+        return paths.Distinct().ToArray();
     }
 }
