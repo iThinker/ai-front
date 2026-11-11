@@ -1,14 +1,16 @@
 # Poe
 
-Reviewed: 2026-11-10. Scope: Sign in with Poe external applications. **Verdict: Conditional. Evidence: docs only.** Follow the [research framework](../research/provider-framework.md).
+Reviewed: 2026-11-10. Scope: Sign in with Poe external applications. **Verdict: Conditional. Evidence: documentation plus offline OAuth/HTTP/UI checks; live authorization pending.** Follow the [research framework](../research/provider-framework.md).
 
 Official OAuth with mandatory PKCE issues a user key for external clients; Poe points, including subscription or add-on points, fund requests rather than the original model provider’s plan. The external-client guide conflicts in scope with older API terms; commercial and reusable downstream SDK permission needs clarification.
 
 OAuth is a public client with registered redirects and PKCE; secure the issued user key and support revocation. Models and streamed Responses are documented below, but native callback behavior, cancellation and key lifecycle remain untested. The key can expose the full point balance to bots; per-bot retention and tool behavior need review. The external application guide supports alternative clients, but the older API terms leave personal local, OSS, paid, hosted and independent SDK deployments unresolved.
 
-- **Next check:** Optionally register a free personal local client and inspect OAuth consent, callback, credential revocation and model-catalog access without inference. Resolve the API-terms conflict before commercial or downstream SDK release.
+- **Next check:** Complete owner consent with the [prepared authorization probe](../testing/poe-authentication.md), then record exchange/storage/expiry behavior without inference. Resolve the API-terms conflict before commercial or downstream SDK release.
 - **Reopen trigger:** Poe clarifies the external-client/API-terms conflict and confirms the intended paid and downstream SDK deployments.
-- **Owner action:** Optional free personal app registration and owner-led OAuth/catalog inspection; no inference or purchase. Paid models require the user’s own eligible subscription or points. This scoped check cannot resolve commercial or downstream SDK terms.
+- **Owner action:** The owner supplied a public client ID; the local Connect with Poe page is ready. Consent remains an owner action. No inference or purchase is needed for this probe. Paid models require the user's eligible subscription or points, and this check cannot resolve commercial/downstream terms.
+
+The separate auth-only probe has no chat/catalog request path. Poe's model-list page says the catalog is public, so fetching it does not validate a credential or a user's model entitlement. Null pricing is not sufficient evidence that a model is free. Native credential storage is shared with the existing implementation while keeping provider/client namespaces separate; no user credential appears in view state, logs or source configuration.
 
 ## Existing route evidence
 

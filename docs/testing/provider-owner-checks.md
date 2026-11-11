@@ -32,6 +32,8 @@ The [installation record](junie-installation.md) includes the vendor hash, JetBr
 2. Open [Poe's client page](https://poe.com/api/clients) and check whether **Create client** is available. A later local test will use an app-specific public client ID and PKCE; do not create, copy or send a personal API key.
 3. Report whether the page is available and whether you already have a subscription. Free-account authentication/catalog checks are distinct from model invocation; no paid inference is needed to test registration.
 
+The owner has now supplied a public client ID, and [the local authorization probe](poe-authentication.md) is ready at <http://localhost:5191/>. Use **Connect with Poe**, complete the provider consent and return to the status page. This probe does not send model requests. Its public catalog is not an authentication or entitlement check.
+
 The [official external-client guide](https://creator.poe.com/docs/external-applications/external-application-guide) describes alternative chat UIs funded by user points; [OAuth guidance](https://creator.poe.com/docs/external-applications/sign-in-with-poe) documents client registration. [The dossier](../providers/poe.md) retains the API-terms conflict and release gates. This is an auth-only local investigation, not commercial-release clearance or an assurance that every free account has model access.
 
 ### Cursor: owner steps
