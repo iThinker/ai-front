@@ -150,7 +150,7 @@ sealed class Harness : IContextSource
                 var clientIdPath = Path.Combine(root, ".local/poe-auth/client-id.txt");
                 if (File.Exists(clientIdPath)) clientId = File.ReadAllText(clientIdPath).Trim();
             }
-            routes["poe"] = poe = new PoeProviderService(new HttpClient(), clientId, $"http://localhost:{port}/account/poe/callback");
+            routes["poe"] = poe = new PoeProviderService(new HttpClient(new HttpClientHandler { AllowAutoRedirect = false }) { Timeout = TimeSpan.FromMinutes(3) }, clientId, $"http://localhost:{port}/account/poe/callback");
             service = new CompositeProviderService(routes);
         }
         return new(descriptors, mode == "fixture" ? fixtureSettings : installedSettings, this, service);

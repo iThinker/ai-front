@@ -174,7 +174,7 @@ function messageContent(message) {
 }
 function errorBlock(s) {
   return s.error
-    ? `<div class="error" role="alert">${esc(s.error)}${s.canRetry ? '<div class="actions"><button data-action="retry" data-testid="retry">Retry response</button></div>' : ""}</div>`
+    ? `<div class="error" role="alert">${esc(s.error)}${s.canRetry ? `<div class="actions"><button data-action="retry" data-testid="retry" ${actionPending ? "disabled" : ""}>Retry response</button></div>` : ""}</div>`
     : "";
 }
 function commandBlock(command, id) {
