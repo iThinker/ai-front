@@ -3,10 +3,10 @@ const saved = document.querySelector('#saved');
 const connect = document.querySelector('#connect');
 const cancel = document.querySelector('#cancel');
 const forget = document.querySelector('#forget');
+const openChat = document.querySelector('#open-chat');
 let token;
 let busy = false;
 let actionError;
-let authorizationWindow;
 let revision = 0;
 
 async function request(path, options = {}) {
@@ -19,6 +19,7 @@ function disableActions() {
   connect.disabled = true;
   cancel.disabled = true;
   forget.disabled = true;
+  openChat.hidden = true;
 }
 
 async function refresh() {
@@ -40,6 +41,7 @@ async function refresh() {
     cancel.disabled = false;
     forget.hidden = !state.hasCredential;
     forget.disabled = false;
+    openChat.hidden = !state.saved;
   } catch {
     if (busy || currentRevision !== revision) return;
     token = undefined;
@@ -52,12 +54,6 @@ async function refresh() {
 
 async function action(name) {
   if (busy || !token) return;
-  const handoff = name === 'connect' ? window.open('about:blank', '_blank') : null;
-  if (name === 'connect' && !handoff) {
-    actionError = 'Allow a new tab for the Poe sign-in, then try again.';
-    status.textContent = actionError;
-    return;
-  }
   busy = true;
   revision++;
   actionError = undefined;
@@ -65,22 +61,16 @@ async function action(name) {
   status.textContent = name === 'cancel' ? 'Cancelling connection…'
     : name === 'forget' ? 'Removing the local credential…' : 'Opening Poe sign-in…';
   try {
-    const response = await request('/api/' + name, {
+    await request('/api/' + name, {
       method: 'POST', headers: { 'X-Probe-Token': token }
     });
-    if (handoff) {
-      handoff.opener = null;
-      handoff.location = (await response.json()).url;
-      authorizationWindow = handoff;
-    } else if (name === 'cancel') {
-      try { authorizationWindow?.close(); } catch {}
-      authorizationWindow = undefined;
-      actionError = 'Connection cancelled. You can close any remaining Poe sign-in tab.';
+    if (name === 'cancel') {
+      actionError = 'Connection cancelled. You can close the Poe sign-in tab in your default browser.';
     }
   } catch {
-    handoff?.close();
     actionError = name === 'cancel'
       ? 'Cancellation was not confirmed. Try Cancel again when the local probe is available.'
+      : name === 'connect' ? 'The default browser could not be opened. Try Connect with Poe again.'
       : 'The action did not complete. Try again when the local probe is available.';
   } finally {
     busy = false;

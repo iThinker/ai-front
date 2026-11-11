@@ -2,7 +2,8 @@ using System.Net;
 using System.Security.Cryptography;
 using System.Text.Json;
 using AIFront.Credentials;
-using AIFront.PoeAuthProbe;
+using AIFront.Desktop;
+using AIFront.Providers.Poe;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Logging.ClearProviders();
@@ -10,6 +11,7 @@ builder.WebHost.ConfigureKestrel(options => options.Listen(IPAddress.Loopback, 5
 var app = builder.Build();
 var clientId = Environment.GetEnvironmentVariable("AIFRONT_POE_CLIENT_ID")?.Trim();
 var vault = new NativeCredentialStore("Poe", "AI-front-auth-probe:" + clientId);
+var browserLauncher = new SystemBrowserLauncher();
 var browserToken = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
 using var http = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false }) { Timeout = TimeSpan.FromSeconds(25) };
 var probe = new PoeAuthorization(http, clientId ?? "", "http://localhost:5191/callback", async (credential, cancellation) =>
@@ -65,9 +67,23 @@ app.MapGet("/api/status", async () =>
     catch { storageError = "Protected storage is unavailable. Connection cannot be persisted until it is available."; }
     return Results.Json(new { status = probe.Status, configured = !string.IsNullOrWhiteSpace(clientId), saved, hasCredential, expires, storageError, token = browserToken });
 });
-app.MapPost("/api/connect", async () => string.IsNullOrWhiteSpace(clientId)
-    ? Results.BadRequest(new { message = "Set AIFRONT_POE_CLIENT_ID before starting the probe." })
-    : Results.Json(new { url = await probe.BeginAsync() }));
+app.MapPost("/api/connect", async () =>
+{
+    if (string.IsNullOrWhiteSpace(clientId))
+        return Results.BadRequest(new { message = "Set AIFRONT_POE_CLIENT_ID before starting the probe." });
+    try
+    {
+        var address = await probe.BeginAsync();
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(4));
+        await browserLauncher.OpenAsync(new Uri(address), timeout.Token);
+        return Results.Ok(new { started = true });
+    }
+    catch
+    {
+        await probe.CancelAsync();
+        return Results.Problem("The default browser could not be opened. Try connecting again.");
+    }
+});
 app.MapPost("/api/cancel", async () => { await probe.CancelAsync(); return Results.NoContent(); });
 app.MapPost("/api/forget", async () =>
 {
@@ -84,7 +100,7 @@ app.MapPost("/api/forget", async () =>
 });
 app.MapGet("/callback", async (HttpContext context) =>
 {
-    await probe.CompleteAsync(context.Request.Query);
+    await probe.CompleteAsync(context.Request.Query.ToDictionary(pair => pair.Key, pair => pair.Value.Select(value => value ?? "").ToArray()));
     return Results.Redirect("/");
 });
 await app.RunAsync();
