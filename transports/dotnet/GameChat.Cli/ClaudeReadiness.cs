@@ -9,15 +9,15 @@ public sealed record ClaudeReadiness(CliCapability Capability, bool? LoggedIn, s
 /// <summary>Checks the selected CLI and its reported authentication state.</summary>
 public static class ClaudeReadinessCheck
 {
-    public static async Task<ClaudeReadiness> CheckAsync(string executable, CancellationToken cancellationToken = default)
+    public static async Task<ClaudeReadiness> CheckAsync(string executable, CancellationToken cancellationToken = default, ICliProcessLauncher? processLauncher = null)
     {
-        var capability = await new ClaudeCodeSession(executable).CheckAsync(cancellationToken);
+        var capability = await new ClaudeCodeSession(executable, processLauncher: processLauncher).CheckAsync(cancellationToken);
         if (capability.Status != "experimental_unverified") return new(capability, null, "unknown");
         try
         {
-            var (help, helpExit) = await InspectAsync(executable, new[] { "auth", "status", "--help" }, cancellationToken);
+            var (help, helpExit) = await InspectAsync(executable, new[] { "auth", "status", "--help" }, cancellationToken, processLauncher);
             if (helpExit != 0 || !help.Contains("--json", StringComparison.Ordinal)) return new(capability, null, "unknown");
-            var (output, exit) = await InspectAsync(executable, new[] { "auth", "status", "--json" }, cancellationToken);
+            var (output, exit) = await InspectAsync(executable, new[] { "auth", "status", "--json" }, cancellationToken, processLauncher);
             if (exit is not (0 or 1)) return new(capability, null, "unknown");
             using var json = JsonDocument.Parse(output);
             var root = json.RootElement;
@@ -34,12 +34,12 @@ public static class ClaudeReadinessCheck
         catch { return new(capability, null, "unknown"); }
     }
 
-    static async Task<(string Output, int ExitCode)> InspectAsync(string executable, string[] args, CancellationToken cancellationToken)
+    static async Task<(string Output, int ExitCode)> InspectAsync(string executable, string[] args, CancellationToken cancellationToken, ICliProcessLauncher? processLauncher)
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeout.CancelAfter(TimeSpan.FromSeconds(5));
         timeout.Token.ThrowIfCancellationRequested();
-        using var process = CliProcess.Start(executable, args);
+        using var process = CliProcess.Start(executable, args, processLauncher: processLauncher);
         using var kill = timeout.Token.Register(() => CliProcess.Kill(process));
         try
         {

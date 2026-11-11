@@ -6,9 +6,13 @@ namespace AIFront.Providers.Cli;
 public sealed class CliProviderService : IProviderService
 {
     readonly IReadOnlyDictionary<string, string> hostCandidates;
+    readonly Gcli.ICliProcessLauncher? processLauncher;
 
-    public CliProviderService(IReadOnlyDictionary<string, string>? hostCandidates = null) =>
+    public CliProviderService(IReadOnlyDictionary<string, string>? hostCandidates = null, Gcli.ICliProcessLauncher? processLauncher = null)
+    {
         this.hostCandidates = hostCandidates == null ? new Dictionary<string, string>() : new Dictionary<string, string>(hostCandidates);
+        this.processLauncher = processLauncher;
+    }
 
     public static IReadOnlyList<ProviderDescriptor> Providers => CliSetupCatalog.Providers;
 
@@ -95,14 +99,14 @@ public sealed class CliProviderService : IProviderService
             ProviderSetupResult result;
             if (config.ProviderId == "codex")
             {
-                var r = await Gcli.CodexReadinessCheck.CheckAsync(path, cancellationToken);
+                var r = await Gcli.CodexReadinessCheck.CheckAsync(path, cancellationToken, processLauncher);
                 result = r.Capability.Status != "experimental_unverified" ? Unsupported(provider)
                     : r.AuthMode == "chatgpt" && r.LoggedIn == true ? new(SetupReadiness.Ready)
                     : new(SetupReadiness.NeedsSetup, "ChatGPT sign-in was not verified. Follow Sign in with your account below using your ChatGPT account, then try again. API-key login is not accepted.");
             }
             else if (config.ProviderId == "claude")
             {
-                var r = await Gcli.ClaudeReadinessCheck.CheckAsync(path, cancellationToken);
+                var r = await Gcli.ClaudeReadinessCheck.CheckAsync(path, cancellationToken, processLauncher);
                 result = r.Capability.Status != "experimental_unverified" ? Unsupported(provider)
                     : r.AuthMode == "claude.ai" && r.LoggedIn == true ? new(SetupReadiness.Ready)
                     : r.LoggedIn == null ? new(SetupReadiness.UnknownAuth)
@@ -111,8 +115,8 @@ public sealed class CliProviderService : IProviderService
             else
             {
                 var capability = config.ProviderId == "antigravity"
-                    ? await new Gcli.AntigravitySession(path).CheckAsync(cancellationToken)
-                    : await new Gcli.CopilotSession(path).CheckAsync(cancellationToken);
+                    ? await new Gcli.AntigravitySession(path, processLauncher: processLauncher).CheckAsync(cancellationToken)
+                    : await new Gcli.CopilotSession(path, processLauncher: processLauncher).CheckAsync(cancellationToken);
                 result = capability.Status == "experimental_unverified" ? new(SetupReadiness.UnknownAuth) : Unsupported(provider);
             }
             cancellationToken.ThrowIfCancellationRequested();
@@ -130,10 +134,10 @@ public sealed class CliProviderService : IProviderService
         $"{provider.Name}’s client could not be checked or needs an update. Follow the installation step below to install the latest client, sign in and check its file location, then try again.");
     public IChatSession CreateSession(ProviderConfig config) => new Bridge(config.ProviderId switch
     {
-        "codex" => new Gcli.CodexSession(config.Path, true),
-        "antigravity" => new Gcli.AntigravitySession(config.Path, true),
-        "copilot" => new Gcli.CopilotSession(config.Path, true),
-        "claude" => new Gcli.ClaudeCodeSession(config.Path, true),
+        "codex" => new Gcli.CodexSession(config.Path, true, processLauncher),
+        "antigravity" => new Gcli.AntigravitySession(config.Path, true, processLauncher),
+        "copilot" => new Gcli.CopilotSession(config.Path, true, processLauncher),
+        "claude" => new Gcli.ClaudeCodeSession(config.Path, true, processLauncher),
         _ => throw new ArgumentException("Unknown provider.", nameof(config))
     });
     sealed class Bridge(Gcli.IChatSession inner) : IChatSession

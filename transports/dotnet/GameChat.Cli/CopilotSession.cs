@@ -9,13 +9,15 @@ public sealed class CopilotSession : IChatSession
 {
     readonly string executable;
     readonly bool optedIn;
+    readonly ICliProcessLauncher? processLauncher;
     readonly ConcurrentDictionary<string, CancellationTokenSource> active = new();
     static readonly string[] arguments = ["--silent", "--stream", "off", "--model", "auto", "--available-tools=gamechat_no_tools", "--deny-tool=shell", "--deny-tool=read", "--deny-tool=write", "--deny-tool=memory", "--disable-builtin-mcps", "--no-custom-instructions", "--no-auto-update", "--no-ask-user", "--disallow-temp-dir", "--disable-client-telemetry", "--sync-session=off", "--log-level", "none"];
 
-    public CopilotSession(string executable, bool experimentalOptIn = false)
+    public CopilotSession(string executable, bool experimentalOptIn = false, ICliProcessLauncher? processLauncher = null)
     {
         if (!Path.IsPathFullyQualified(executable)) throw new ArgumentException("Select an absolute CLI executable path.", nameof(executable));
         this.executable = executable;
+        this.processLauncher = processLauncher;
         optedIn = experimentalOptIn;
     }
 
@@ -23,10 +25,10 @@ public sealed class CopilotSession : IChatSession
     {
         try
         {
-            var (versionText, _, versionExit) = await CodexReadinessCheck.InspectAsync(executable, ["--version"], cancellationToken);
+            var (versionText, _, versionExit) = await CodexReadinessCheck.InspectAsync(executable, ["--version"], cancellationToken, processLauncher);
             var match = Regex.Match(versionText, @"^GitHub Copilot CLI (\d+\.\d+\.\d+)\b");
             if (versionExit != 0 || !match.Success || !Version.TryParse(match.Groups[1].Value, out var version)) return new(false, "", "unavailable");
-            var (help, _, helpExit) = await CodexReadinessCheck.InspectAsync(executable, ["--help"], cancellationToken);
+            var (help, _, helpExit) = await CodexReadinessCheck.InspectAsync(executable, ["--help"], cancellationToken, processLauncher);
             string[] required = ["--silent", "--stream", "--model", "--available-tools", "--deny-tool", "--disable-builtin-mcps", "--no-custom-instructions", "--no-auto-update", "--no-ask-user", "--disallow-temp-dir", "--disable-client-telemetry", "--sync-session", "--log-level"];
             var supported = version >= new Version(1, 0, 107) && helpExit == 0 && required.All(flag => Regex.IsMatch(help, Regex.Escape(flag) + @"(?![\w-])"));
             return new(true, match.Groups[1].Value, supported ? "experimental_unverified" : "unsupported_cli");
@@ -45,7 +47,7 @@ public sealed class CopilotSession : IChatSession
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(120));
         using var source = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, deadline.Token);
         if (!active.TryAdd(requestId, source)) { onEvent(new(requestId, "error", "Request already active.")); return; }
-        System.Diagnostics.Process? process = null;
+        ICliProcess? process = null;
         string? directory = null;
         try
         {
@@ -56,7 +58,7 @@ public sealed class CopilotSession : IChatSession
             directory = Path.Combine(Path.GetTempPath(), "gamechat-copilot-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(directory);
             await File.WriteAllTextAsync(Path.Combine(directory, "providers.json"), "{\"providers\":[],\"models\":[]}", source.Token);
-            process = CliProcess.Start(executable, arguments, directory, new Dictionary<string, string> { ["COPILOT_PROVIDERS_CONFIG"] = Path.Combine(directory, "providers.json") });
+            process = CliProcess.Start(executable, arguments, directory, new Dictionary<string, string> { ["COPILOT_PROVIDERS_CONFIG"] = Path.Combine(directory, "providers.json") }, processLauncher);
             using var kill = source.Token.Register(() => CliProcess.Kill(process));
             var stderr = CliProcess.DrainAsync(process.StandardError, source.Token);
             async Task WriteInput()

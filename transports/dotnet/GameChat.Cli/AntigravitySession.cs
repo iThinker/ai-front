@@ -11,14 +11,16 @@ public sealed class AntigravitySession : IChatSession
 {
     readonly string executable;
     readonly bool optedIn;
+    readonly ICliProcessLauncher? processLauncher;
     readonly ConcurrentDictionary<string, CancellationTokenSource> active = new();
     const string Settings = "{\"toolPermission\":\"strict\",\"permissions\":{\"deny\":[\"read_file(*)\",\"write_file(*)\",\"read_url(*)\",\"execute_url(*)\",\"command(*)\",\"mcp(*)\"]},\"historySize\":0,\"modelProvider\":\"\"}";
     static readonly string[] arguments = ["--input-format", "stream-json", "--output-format", "stream-json", "--disable-slash-commands", "--settings", Settings];
 
-    public AntigravitySession(string executable, bool experimentalOptIn = false)
+    public AntigravitySession(string executable, bool experimentalOptIn = false, ICliProcessLauncher? processLauncher = null)
     {
         if (!Path.IsPathFullyQualified(executable)) throw new ArgumentException("Select an absolute CLI executable path.", nameof(executable));
-        this.executable = executable; optedIn = experimentalOptIn;
+        this.executable = executable;
+        this.processLauncher = processLauncher; optedIn = experimentalOptIn;
     }
 
     /// <summary>Checks CLI version and required flags; this does not check authentication.</summary>
@@ -26,10 +28,10 @@ public sealed class AntigravitySession : IChatSession
     {
         try
         {
-            var (output, _, versionExit) = await CodexReadinessCheck.InspectAsync(executable, ["--version"], cancellationToken);
+            var (output, _, versionExit) = await CodexReadinessCheck.InspectAsync(executable, ["--version"], cancellationToken, processLauncher);
             var version = output.Trim();
             if (versionExit != 0 || !Regex.IsMatch(version, @"^\d+\.\d+\.\d+$") || !Version.TryParse(version, out var parsed)) return new(false, "", "invalid_cli_version");
-            var (help, helpError, helpExit) = await CodexReadinessCheck.InspectAsync(executable, ["--help"], cancellationToken);
+            var (help, helpError, helpExit) = await CodexReadinessCheck.InspectAsync(executable, ["--help"], cancellationToken, processLauncher);
             if (helpExit != 0) return new(true, version, "cli_help_failed");
             help += "\n" + helpError;
             string[] required = ["--input-format", "--output-format", "--disable-slash-commands", "--settings"];
@@ -53,7 +55,7 @@ public sealed class AntigravitySession : IChatSession
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(120));
         using var source = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, deadline.Token);
         if (!active.TryAdd(requestId, source)) { onEvent(new(requestId, "error", "Request already active.")); return; }
-        System.Diagnostics.Process? process = null;
+        ICliProcess? process = null;
         string? workingDirectory = null;
         try
         {
@@ -63,7 +65,7 @@ public sealed class AntigravitySession : IChatSession
             if (capability.Status != "experimental_unverified") { onEvent(new(requestId, "error", "Antigravity CLI installation check failed.")); return; }
             workingDirectory = Path.Combine(Path.GetTempPath(), "gamechat-antigravity-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(workingDirectory);
-            process = CliProcess.Start(executable, arguments, workingDirectory);
+            process = CliProcess.Start(executable, arguments, workingDirectory, processLauncher: processLauncher);
             using var kill = source.Token.Register(() => CliProcess.Kill(process));
             var stderr = CliProcess.DrainAsync(process.StandardError, source.Token);
             var input = JsonSerializer.Serialize(new { @event = "user", message = new { content = CliProcess.BuildPrompt(payload!) } });

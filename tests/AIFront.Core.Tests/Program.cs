@@ -113,6 +113,7 @@ Check(recovery.State.Draft == "preserved draft", "failure recovery must preserve
 recovery.Close();
 await SetupChecks.RunAsync();
 await CliSetupChecks.RunAsync();
+await ProcessPortChecks.RunAsync();
 await ContentChecks.RunAsync();
 await PortableConformanceChecks.RunAsync();
 await AccountSetupChecks.RunAsync();

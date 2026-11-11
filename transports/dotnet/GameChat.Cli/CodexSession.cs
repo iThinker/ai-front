@@ -10,12 +10,12 @@ public sealed record CodexReadiness(CliCapability Capability, bool? LoggedIn, st
 /// <summary>Checks local Codex capability and login mode without sending a prompt.</summary>
 public static class CodexReadinessCheck
 {
-    internal static async Task<(string Output, string Error, int Exit)> InspectAsync(string executable, string[] args, CancellationToken cancellationToken)
+    internal static async Task<(string Output, string Error, int Exit)> InspectAsync(string executable, string[] args, CancellationToken cancellationToken, ICliProcessLauncher? processLauncher = null)
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeout.CancelAfter(TimeSpan.FromSeconds(5));
         timeout.Token.ThrowIfCancellationRequested();
-        using var process = CliProcess.Start(executable, args);
+        using var process = CliProcess.Start(executable, args, processLauncher: processLauncher);
         using var kill = timeout.Token.Register(() => CliProcess.Kill(process));
         process.StandardInput.Close();
         async Task<string> Read(StreamReader reader)
@@ -37,13 +37,13 @@ public static class CodexReadinessCheck
         finally { CliProcess.Kill(process); }
     }
 
-    public static async Task<CodexReadiness> CheckAsync(string executable, CancellationToken cancellationToken = default)
+    public static async Task<CodexReadiness> CheckAsync(string executable, CancellationToken cancellationToken = default, ICliProcessLauncher? processLauncher = null)
     {
-        var capability = await new CodexSession(executable).CheckAsync(cancellationToken);
+        var capability = await new CodexSession(executable, processLauncher: processLauncher).CheckAsync(cancellationToken);
         if (capability.Status != "experimental_unverified") return new(capability, null, "unknown");
         try
         {
-            var (output, error, exit) = await InspectAsync(executable, ["login", "status"], cancellationToken);
+            var (output, error, exit) = await InspectAsync(executable, ["login", "status"], cancellationToken, processLauncher);
             var text = (output + "\n" + error).Trim();
             if (exit == 0 && text == "Logged in using ChatGPT") return new(capability, true, "chatgpt");
             if (exit == 0 && text == "Logged in using an API key") return new(capability, true, "api_key");
@@ -59,22 +59,24 @@ public sealed class CodexSession : IChatSession
 {
     readonly string executable;
     readonly bool optedIn;
+    readonly ICliProcessLauncher? processLauncher;
     readonly ConcurrentDictionary<string, CancellationTokenSource> active = new();
     static readonly string[] arguments = ["-a", "never", "exec", "--json", "--ephemeral", "--ignore-user-config", "--skip-git-repo-check", "--sandbox", "read-only", "-c", "forced_login_method=\"chatgpt\"", "-c", "web_search=\"disabled\"", "--disable", "multi_agent", "--disable", "shell_tool", "--disable", "hooks", "--disable", "plugins", "--disable", "apps", "--disable", "view_image", "--disable", "browser_use", "--disable", "computer_use", "-"];
 
-    public CodexSession(string executable, bool experimentalOptIn = false)
+    public CodexSession(string executable, bool experimentalOptIn = false, ICliProcessLauncher? processLauncher = null)
     {
         if (!Path.IsPathFullyQualified(executable)) throw new ArgumentException("Select an absolute CLI executable path.", nameof(executable));
-        this.executable = executable; optedIn = experimentalOptIn;
+        this.executable = executable;
+        this.processLauncher = processLauncher; optedIn = experimentalOptIn;
     }
 
     public async Task<CliCapability> CheckAsync(CancellationToken cancellationToken = default)
     {
-        var version = await CodexCompatibility.CheckAsync(executable, cancellationToken);
+        var version = await CodexCompatibility.CheckAsync(executable, cancellationToken, processLauncher);
         if (!version.Installed) return version;
         try
         {
-            var (help, _, exit) = await CodexReadinessCheck.InspectAsync(executable, ["exec", "--help"], cancellationToken);
+            var (help, _, exit) = await CodexReadinessCheck.InspectAsync(executable, ["exec", "--help"], cancellationToken, processLauncher);
             string[] required = ["--json", "--ephemeral", "--ignore-user-config", "--skip-git-repo-check", "--sandbox", "--disable"];
             return new(true, version.Version, exit == 0 && required.All(flag => System.Text.RegularExpressions.Regex.IsMatch(help, System.Text.RegularExpressions.Regex.Escape(flag) + @"(?![\w-])")) ? "experimental_unverified" : "unsupported_cli");
         }
@@ -92,17 +94,17 @@ public sealed class CodexSession : IChatSession
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(120));
         using var source = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, deadline.Token);
         if (!active.TryAdd(requestId, source)) { onEvent(new(requestId, "error", "Request already active.")); return; }
-        System.Diagnostics.Process? process = null;
+        ICliProcess? process = null;
         string? workingDirectory = null;
         try
         {
             source.Token.ThrowIfCancellationRequested();
-            var readiness = await CodexReadinessCheck.CheckAsync(executable, source.Token);
+            var readiness = await CodexReadinessCheck.CheckAsync(executable, source.Token, processLauncher);
             source.Token.ThrowIfCancellationRequested();
             if (readiness.Capability.Status != "experimental_unverified" || readiness.AuthMode != "chatgpt") { onEvent(new(requestId, "error", "Codex CLI or ChatGPT login unavailable.")); return; }
             workingDirectory = Path.Combine(Path.GetTempPath(), "gamechat-codex-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(workingDirectory);
-            process = CliProcess.Start(executable, arguments, workingDirectory);
+            process = CliProcess.Start(executable, arguments, workingDirectory, processLauncher: processLauncher);
             using var kill = source.Token.Register(() => CliProcess.Kill(process));
             var stderr = CliProcess.DrainAsync(process.StandardError, source.Token);
             await process.StandardInput.WriteAsync(CliProcess.BuildPrompt(payload!).AsMemory(), source.Token); process.StandardInput.Close();

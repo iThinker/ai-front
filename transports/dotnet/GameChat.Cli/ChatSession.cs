@@ -1,5 +1,5 @@
 using System.Collections.Concurrent;
-using System.Diagnostics;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.Json;
 
@@ -31,13 +31,15 @@ public sealed class ClaudeCodeSession : IChatSession
 {
     readonly string executable;
     readonly bool optedIn;
+    readonly ICliProcessLauncher? processLauncher;
     readonly ConcurrentDictionary<string, CancellationTokenSource> active = new();
     static readonly string[] arguments = ["-p", "--output-format", "stream-json", "--verbose", "--include-partial-messages", "--restricted", "--safe-mode", "--tools", "", "--disallowedTools", "mcp__*", "--strict-mcp-config", "--mcp-config", "{\"mcpServers\":{}}", "--permission-prompts", "none", "--no-chrome", "--no-session-persistence"];
 
-    public ClaudeCodeSession(string executable, bool experimentalOptIn = false)
+    public ClaudeCodeSession(string executable, bool experimentalOptIn = false, ICliProcessLauncher? processLauncher = null)
     {
         if (!Path.IsPathFullyQualified(executable)) throw new ArgumentException("Select an absolute CLI executable path.", nameof(executable));
         this.executable = executable;
+        this.processLauncher = processLauncher;
         optedIn = experimentalOptIn;
     }
 
@@ -60,7 +62,7 @@ public sealed class ClaudeCodeSession : IChatSession
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeout.CancelAfter(TimeSpan.FromSeconds(5));
-        using var process = CliProcess.Start(executable, new[] { argument });
+        using var process = CliProcess.Start(executable, new[] { argument }, processLauncher: processLauncher);
         using var kill = timeout.Token.Register(() => CliProcess.Kill(process));
         var stderr = CliProcess.DrainAsync(process.StandardError, timeout.Token);
         try
@@ -93,7 +95,7 @@ public sealed class ClaudeCodeSession : IChatSession
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(120));
         using var source = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, deadline.Token);
         if (!active.TryAdd(requestId, source)) { onEvent(new(requestId, "error", "Request already active.")); return; }
-        Process? process = null;
+        ICliProcess? process = null;
         var terminal = false;
         var emitted = 0;
         var finalText = "";
@@ -107,7 +109,7 @@ public sealed class ClaudeCodeSession : IChatSession
                 onEvent(new(requestId, "error", capability.Status == "unsupported_cli" ? "Installed CLI lacks required controls." : "CLI installation check failed."));
                 return;
             }
-            process = CliProcess.Start(executable, arguments);
+            process = CliProcess.Start(executable, arguments, processLauncher: processLauncher);
             using var kill = source.Token.Register(() => CliProcess.Kill(process));
             var stderr = CliProcess.DrainAsync(process.StandardError, source.Token);
             await process.StandardInput.WriteAsync(CliProcess.BuildPrompt(payload!).AsMemory(), source.Token);
@@ -172,18 +174,22 @@ internal static class CliProcess
             return (null, "Invalid or oversized history.");
         return (JsonSerializer.Serialize(new { message = request.Message, response_format = request.ResponseFormat, context_revision = request.ContextRevision, context = request.ContextJson == null ? (JsonElement?)null : JsonSerializer.Deserialize<JsonElement>(request.ContextJson), guidance = request.Guidance, history = history.Length == 0 ? null : WireHistory(history) }, new JsonSerializerOptions { DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull }), null);
     }
-    internal static Process Start(string executable, IEnumerable<string> args, string? workingDirectory = null, IReadOnlyDictionary<string, string>? environment = null)
+    internal static ICliProcess Start(string executable, IEnumerable<string> args, string? workingDirectory = null, IReadOnlyDictionary<string, string>? environment = null, ICliProcessLauncher? processLauncher = null)
     {
-        var info = new ProcessStartInfo(executable) { UseShellExecute = false, RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true, WorkingDirectory = workingDirectory ?? Path.GetTempPath(), CreateNoWindow = true };
-        foreach (var arg in args) info.ArgumentList.Add(arg);
         var inherited = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "PATH", "HOME", "USER", "LOGNAME", "TMPDIR", "TMP", "TEMP", "SYSTEMROOT", "WINDIR", "APPDATA", "LOCALAPPDATA", "USERPROFILE", "LANG", "LC_ALL" };
-        foreach (var key in info.Environment.Keys.ToArray())
-            if (!inherited.Contains(key)) info.Environment.Remove(key);
-        if (environment != null) foreach (var pair in environment) info.Environment[pair.Key] = pair.Value;
-        return Process.Start(info) ?? throw new InvalidOperationException();
+        var comparer = RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
+        var isolated = new Dictionary<string, string>(comparer);
+        foreach (System.Collections.DictionaryEntry entry in Environment.GetEnvironmentVariables())
+            if (entry.Key is string key && inherited.Contains(key) && entry.Value is string value)
+                isolated[key] = value;
+        if (environment != null)
+            foreach (var entry in environment) isolated[entry.Key] = entry.Value;
+        var start = new CliProcessStart(executable, Array.AsReadOnly(args.ToArray()), workingDirectory ?? Path.GetTempPath(),
+            new System.Collections.ObjectModel.ReadOnlyDictionary<string, string>(isolated));
+        return (processLauncher ?? SystemCliProcessLauncher.Instance).Start(start);
     }
     internal static string Get(JsonElement value, string name) => value.ValueKind == JsonValueKind.Object && value.TryGetProperty(name, out var child) && child.ValueKind == JsonValueKind.String ? child.GetString() ?? "" : "";
-    internal static void Kill(Process process) => ProcessCompatibility.KillTree(process);
+    internal static void Kill(ICliProcess process) { try { process.Kill(); } catch { } }
     internal static async Task DrainAsync(StreamReader reader, CancellationToken token) { var buffer = new char[4096]; while (await reader.ReadAsync(buffer, token) != 0) { } }
     internal static async Task<string?> ReadLineBoundedAsync(StreamReader reader, int limit, CancellationToken token)
     {
@@ -196,7 +202,7 @@ internal static class CliProcess
 /// <summary>Recognizes Codex without starting a session or inspecting account credentials.</summary>
 public static class CodexCompatibility
 {
-    public static async Task<CliCapability> CheckAsync(string executable, CancellationToken cancellationToken = default)
+    public static async Task<CliCapability> CheckAsync(string executable, CancellationToken cancellationToken = default, ICliProcessLauncher? processLauncher = null)
     {
         if (!Path.IsPathFullyQualified(executable)) throw new ArgumentException("Select an absolute CLI executable path.", nameof(executable));
         try
@@ -204,7 +210,7 @@ public static class CodexCompatibility
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             timeout.CancelAfter(TimeSpan.FromSeconds(5));
             timeout.Token.ThrowIfCancellationRequested();
-            using var process = CliProcess.Start(executable, new[] { "--version" });
+            using var process = CliProcess.Start(executable, new[] { "--version" }, processLauncher: processLauncher);
             using var kill = timeout.Token.Register(() => CliProcess.Kill(process));
             try
             {

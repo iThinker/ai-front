@@ -1,3 +1,4 @@
+import hashlib
 import json
 import shutil
 import sys
@@ -27,4 +28,18 @@ shutil.copy2(root / 'docs/licenses/Markdig-1.6.0.txt', notices / 'Markdig-1.6.0.
 for package in ['system.text.json/8.0.6', 'system.text.encodings.web/8.0.0']:
     for filename in ['LICENSE.TXT', 'THIRD-PARTY-NOTICES.TXT']:
         shutil.copy2(packages / package / filename, notices / (package.replace('/', '-') + '-' + filename))
-print(f'Staged compatible libraries and dependency notices in {destination}')
+licenses = {'Markdig': 'BSD-2-Clause', 'System.Text.Json': 'MIT', 'System.Text.Encodings.Web': 'MIT'}
+manifest = {
+    'targetFramework': 'netstandard2.1',
+    'runtimeIncluded': False,
+    'packages': [
+        {'id': name.split('/')[0], 'version': name.split('/')[1], 'license': licenses[name.split('/')[0]]}
+        for name in assets['targets']['.NETStandard,Version=v2.1'] if name.split('/')[0] in required
+    ],
+    'assemblies': [
+        {'file': library.name, 'sha256': hashlib.sha256(library.read_bytes()).hexdigest()}
+        for library in sorted(destination.glob('*.dll'))
+    ]
+}
+(destination / 'manifest.json').write_text(json.dumps(manifest, indent=2) + '\n')
+print(f'Staged compatible libraries, manifest and dependency notices in {destination}')
