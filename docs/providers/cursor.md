@@ -1,25 +1,31 @@
 # Cursor account, CLI and SDK
 
-Reviewed: 2026-11-10. Verdict: **conditional** for personal local investigation; **unverified** for general distributed AI-front. Evidence: **docs only**. Apply the [framework](../research/provider-framework.md).
+Reviewed: 2026-11-10. Verdict: **candidate** personal-user-funded local SDK route, conditional on workload/isolation; **unverified** general distributed AI-front. Evidence: **docs only**. Apply the [framework](../research/provider-framework.md).
 
 ## Routes and verdict
 
 | Route | Entitlement / payer | Permission and verdict |
 | --- | --- | --- |
-| Official CLI browser login | User's Cursor account; current included pool and separately charged models differ | Conditional local client route; general chat and downstream host rights unresolved |
-| Official TypeScript SDK browser login | Internally issued user key; exact included-plan eligibility unresolved | Conditional authentication route, not manual-key mismatch; billing gate remains |
-| Service-account/key setup | Key's user/team pays | Manual entry/shared team billing mismatches the intended onboarding |
+| Official CLI browser login | User's Cursor plan and relevant pool | Conditional local client route |
+| TypeScript SDK browser login | Internally issued user key; user's plan/pools | Candidate account-funded route; no manual-key requirement |
+| Service-account key | Owning team's plan | Shared-team billing mismatches the personal default |
 
-[Current pricing](https://cursor.com/docs/models-and-pricing) describes X Subscription plans with a weekly Cursor/Grok pool, separate prepaid third-party models, and different legacy plans. Do not reuse old Pro quota assumptions. Free is limited; confirm CLI/SDK eligibility and disabled top-up before account testing. [Terms](https://cursor.com/terms-of-service) (updated 2026-09-03) and [pricing policy](https://cursor.com/en-US/terms/pricing) govern service access; an official SDK is not blanket authorization for every publisher's general-purpose frontend. Personal local, OSS, private/free, paid, remote and downstream-library distribution require separate qualification; none was release-qualified here.
+The [SDK's Usage and billing section](https://prod.cursor.com/docs/sdk/typescript) explicitly applies IDE/Cloud-Agent pricing, pools and Privacy Mode to SDK runs; user keys bill the user's plan. Browser `Cursor.auth.login()` mints/stores the key internally. Node 22.13+ and per-platform dependencies are required; actual architectures/version, protected storage, refresh/revocation and account isolation remain untested. Model discovery is account/team-specific.
 
-## Integration and constraints
+## Funding and limits
 
-[CLI authentication](https://prod.cursor.com/docs/cli/reference/authentication) provides browser login/status/logout and local credential storage. [SDK authentication](https://prod.cursor.com/docs/sdk/typescript) additionally documents `Cursor.auth.login()` minting a user key internally and account/team model discovery. SDK Auto routing bills at the selected model's list price; subscription-pool applicability must be established. Account selection, refresh/revocation, protected storage and concurrent connections need inspection.
+[Pricing](https://prod.cursor.com/help/account-and-billing/pricing) and [shared-workspace overview](https://prod.cursor.com/help/the-x-subscription/overview) describe paid X Subscription weekly Cursor/Grok pools; legacy plans differ. Free offers limited core usage, but exact free SDK eligibility is untested. Router is documented across CLI/SDK; that does not grant every tier every mode.
 
-[Headless CLI](https://prod.cursor.com/docs/cli/headless) supplies streamed JSON and partial deltas. Its assistant/delta/final events need normalized extraction, bounded context/history, terminal-error and cancellation fixtures before implementation under the [onboarding gate](../spec/provider-onboarding.md). Runtime architecture/version and install provenance remain untested.
+[Usage rules](https://prod.cursor.com/help/models-and-usage/usage-limits) clarify: Cursor models and Auto **Cost** consume included pools; Teams/Enterprise Balance/Intelligence use the actual model's applicable pool, with third-party models using prepaid credits on current plans. Named third-party subagents can charge separately even under a Cursor-model parent. The SDK's broad statement that all Auto modes bill list price is less precise; list price alone does **not** establish separate API billing.
 
-[Permissions](https://prod.cursor.com/docs/cli/reference/permissions) include reads, writes and shell execution with global/project configuration. SDK custom system prompts still load tool schemas, rules and skills. Neither print nor ask mode establishes isolation. Privacy mode, retention, hooks and telemetry require selected-route review; never point an investigation at the owner's workspace by default.
+[Overage controls](https://prod.cursor.com/help/account-and-billing/overages) document auto-top-up off by default, stopping after pools plus existing credit exhaust; legacy on-demand can be disabled. Existing prepaid credit remains spendable. Spend-limit enforcement can lag. **Inference:** no top-up/credit plus included-model selection is promising, but cannot be called proven subscription-only until child routing and actual account/workspace controls are inspected.
 
-- **Next check:** inspect SDK package/auth/billing docs and CLI help without inference; determine whether a user can enforce included-only routing.
-- **Reopen trigger:** documented subscription coverage, general-chat permission and effective tool/config isolation for the intended deployment.
-- **Owner action:** none yet. Installation/login can establish local capability, not distribution rights; no paid fallback.
+## Permission and integration
+
+[Terms](https://cursor.com/terms-of-service) (2026-09-03) govern coding services; official SDK examples include embedded agents, not blanket approval for arbitrary general-chat hosts. Personal local, OSS/private/free, paid, remote and downstream publishers remain separately unqualified.
+
+[Headless output](https://prod.cursor.com/docs/cli/headless) supports JSON deltas. [Permissions](https://prod.cursor.com/docs/cli/reference/permissions) include file/shell/global/project configuration; SDK custom prompts retain tools/rules/skills. Isolation, privacy settings and bounded context/history, terminal errors, cancel and rich/plain normalization need [onboarding](../spec/provider-onboarding.md) evidence.
+
+- **Next check:** inspect account-funded SDK auth, model/child-routing and no-credit controls without inference.
+- **Reopen trigger:** approved workload/distribution and verified billing/tool isolation.
+- **Owner action:** none yet; no purchase, account merge or live request.
