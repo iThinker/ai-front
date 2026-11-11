@@ -600,3 +600,23 @@ aside button {
   .chat-head > button { grid-column: 2; grid-row: 1; }
   .model-control { margin-top: 0; row-gap: 0.25rem; }
 }
+
+.model-search {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.model-search input { min-width: 0; flex: 1; }
+.model-search button { flex-shrink: 0; }
+.model-details { margin-top: 1rem; overflow-wrap: anywhere; }
+.model-details h2 { font-size: 1rem; }
+.model-details dl { margin: 0; }
+.model-details dl > div { margin-top: 0.75rem; }
+.model-details dt { font-weight: 600; }
+.model-details dd { margin: 0.25rem 0 0; white-space: pre-wrap; }
+#model-results select { max-width: 100%; }
+#model-results button { white-space: normal; overflow-wrap: anywhere; }
+@media (max-width: 420px) {
+  .model-search { flex-wrap: wrap; }
+  .model-search input { flex-basis: 100%; }
+}

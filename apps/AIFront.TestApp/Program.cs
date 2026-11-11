@@ -222,7 +222,7 @@ sealed class Harness : IContextSource
     }
     public void Configure(DevelopmentInput input)
     {
-        if (input.Mode is not ("fixture" or "installed") || input.Scenario is not ("success" or "error" or "credits" or "slow" or "invalidsetup" or "rich" or "jsonwrapper" or "jsondata" or "unsafe" or "signinerror" or "signinexpired" or "signinslow" or "modelerror" or "modelsempty") || input.Context == null || input.Guidance == null || input.Context.Length + input.Guidance.Length > 20000) throw new ArgumentException();
+        if (input.Mode is not ("fixture" or "installed") || input.Scenario is not ("success" or "error" or "credits" or "slow" or "invalidsetup" or "rich" or "jsonwrapper" or "jsondata" or "unsafe" or "signinerror" or "signinexpired" or "signinslow" or "modelerror" or "modelsempty" or "modelsfive" or "modelssix") || input.Context == null || input.Guidance == null || input.Context.Length + input.Guidance.Length > 20000) throw new ArgumentException();
         AiFrontViewModel previous;
         lock (gate)
         {
@@ -369,7 +369,22 @@ sealed class FixtureService(string initialScenario) : IProviderService, IAccount
     public Task<IReadOnlyList<ProviderModel>> GetModelsAsync(ProviderConfig config, CancellationToken cancellationToken = default)
     {
         if (Scenario == "modelerror") throw new InvalidOperationException();
-        return Task.FromResult<IReadOnlyList<ProviderModel>>(Scenario == "modelsempty" ? Array.Empty<ProviderModel>() : new[] { new ProviderModel(Scenario == "credits" ? "offline-model-with-an-extraordinarily-long-provider-and-version-name-for-layout-review" : "offline-model", "Offline model", "Simulated; no charges"), new ProviderModel(Scenario == "credits" ? "offline-unknown-price-with-an-extraordinarily-long-provider-and-version-name-for-layout-review" : "offline-unknown-price", "Offline model with unknown price") });
+        if (Scenario is "modelsfive" or "modelssix")
+        {
+            var count = Scenario == "modelsfive" ? 5 : 6;
+            var models = Enumerable.Range(1, count).Select(index => new ProviderModel(
+                $"offline-model-{index}",
+                index == 6 ? "Offline model with an extraordinarily long descriptive name for narrow layout review" : $"Offline model {index}",
+                index == 2 ? null : "Simulated pricing; no charges",
+                index == 6 ? "A long, plain-text model description for checking wrapping at narrow widths. <script>Text is never executable</script> https://example.test/model is provider-supplied text, not an action." : $"Offline model description {index}.",
+                index == 6 ? "Example publisher with a very long organization name" : "Example publisher")).ToArray();
+            return Task.FromResult<IReadOnlyList<ProviderModel>>(models);
+        }
+        return Task.FromResult<IReadOnlyList<ProviderModel>>(Scenario == "modelsempty" ? Array.Empty<ProviderModel>() : new[]
+        {
+            new ProviderModel(Scenario == "credits" ? "offline-model-with-an-extraordinarily-long-provider-and-version-name-for-layout-review" : "offline-model", "Offline model", "Simulated; no charges"),
+            new ProviderModel(Scenario == "credits" ? "offline-unknown-price-with-an-extraordinarily-long-provider-and-version-name-for-layout-review" : "offline-unknown-price", "Offline model with unknown price")
+        });
     }
     int attempts;
     readonly List<ProviderAccount> accounts = new();

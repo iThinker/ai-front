@@ -392,18 +392,44 @@ function pathHelp(s) {
       <button class="secondary" data-action="discover" data-testid="find-installation" ${setupPending || s.isCheckingSetup ? "disabled" : ""}>Find installation again</button>
     </div>`;
 }
+let modelPicker = { provider: "", query: "", selected: "" };
+function prepareModelPicker(s) {
+  const provider = `${mode}:${s.candidate?.id || s.activeProvider?.id || ""}`;
+  if (provider !== modelPicker.provider)
+    modelPicker = { provider, query: "", selected: s.activeModelId || "" };
+}
+function modelDetails(model) {
+  if (!model) return "";
+  const detail = (label, value, limit) => value
+    ? `<div><dt>${label}</dt><dd>${esc(String(value).slice(0, limit))}</dd></div>` : "";
+  return `<section class="model-details" aria-label="Selected model details" data-testid="model-details"><h2>Selected model</h2><p>${esc(model.displayName)}</p><dl>${detail("Model ID", model.id, 512)}${detail("Publisher", model.publisher, 160)}${detail("Description", model.description, 2000)}${detail("Price", model.priceDescription, 1000)}</dl>${model.priceDescription ? "" : '<p class="muted">Price unavailable. Check with your provider before sending.</p>'}</section>`;
+}
+function modelResults(s) {
+  const models = s.models || [];
+  const query = models.length > 5 ? modelPicker.query.trim().toLocaleLowerCase() : "";
+  const filtered = models.filter(model => [model.displayName, model.id, model.publisher]
+    .some(value => String(value || "").toLocaleLowerCase().includes(query)));
+  const selected = models.find(model => model.id === modelPicker.selected);
+  const visibleSelection = filtered.some(model => model.id === modelPicker.selected);
+  const options = filtered.map(model => `<option value="${esc(model.id)}" ${model.id === modelPicker.selected ? "selected" : ""}>${esc(model.displayName)}${model.displayName !== model.id ? ` (${esc(model.id)})` : ""}</option>`).join("");
+  return `<p id="model-count" class="muted" role="status">${filtered.length} of ${models.length} models${!models.length ? ". No models to show." : query && !filtered.length ? ". No matching models. Try another name or ID, or clear search." : "."}</p><label for="model">Model</label><select id="model" data-testid="model" aria-describedby="model-count" ${!filtered.length || s.isCheckingSetup ? "disabled" : ""}><option value="" ${!visibleSelection ? "selected" : ""}>Choose a model</option>${options}</select>${selected && !visibleSelection ? '<p class="notice model-selection-notice">Your selected model is outside these results. Clear search to find it in the list, or choose another model.</p>' : ""}${modelPicker.selected && !selected ? '<p class="notice model-selection-notice">The previously selected model is no longer available. Choose another model.</p>' : ""}${modelDetails(selected)}<div class="actions"><button data-action="choose-model" ${!selected || s.isCheckingSetup ? "disabled" : ""}>Open chat</button></div>`;
+}
+function updateModelResults() {
+  const results = $("#model-results");
+  if (results) results.innerHTML = modelResults(state);
+  const clear = app.querySelector('[data-action="clear-model-search"]');
+  if (clear) clear.disabled = !modelPicker.query;
+}
+function modelSetup(s, provider) {
+  prepareModelPicker(s);
+  const search = (s.models || []).length > 5
+    ? `<label for="model-search">Search models</label><div class="model-search"><input id="model-search" data-testid="model-search" type="search" value="${esc(modelPicker.query)}" placeholder="Name, model ID or publisher" autocomplete="off" spellcheck="false" aria-controls="model-results"><button class="secondary" data-action="clear-model-search" ${!modelPicker.query ? "disabled" : ""}>Clear search</button></div>` : "";
+  return `<h1>Choose a ${esc(provider.name)} model</h1><p>Your saved connection is ready. Select a model before opening chat. Loading this list does not verify model access or pricing.</p>${s.activeModelId ? '<p class="notice">Choosing a different model starts a new conversation. Your unsent question will be kept for you to send. Back or choosing the current model keeps this conversation.</p>' : ""}${errorBlock(s)}${s.isCheckingSetup ? '<p role="status">Loading models…</p>' : ""}${search}<div id="model-results">${modelResults(s)}</div><div class="actions"><button class="secondary" data-action="retry-models" ${s.isCheckingSetup ? "disabled" : ""}>Reload models</button><button class="secondary" data-action="back">Back</button></div>`;
+}
 let manualSignIn = null;
 function accountSetup(s) {
   const provider = s.candidate;
-  if (s.isChoosingModel) {
-    const options = (s.models || [])
-      .map(
-        (model) =>
-          `<option value="${esc(model.id)}">${esc(model.displayName)} · ${esc(model.priceDescription || "Price unavailable; check Poe before sending")}</option>`,
-      )
-      .join("");
-    return `<h1>Choose a ${esc(provider.name)} model</h1><p>Your saved connection is ready. Select a model before opening chat. Loading this list does not verify model access or pricing.</p>${s.activeModelId ? '<p class="notice">Choosing a different model starts a new conversation. Your unsent question will be kept for you to send. Back or choosing the current model keeps this conversation.</p>' : ""}${errorBlock(s)}${s.isCheckingSetup ? '<p role="status">Loading models…</p>' : options ? `<label for="model">Model</label><select id="model" data-testid="model"><option value="">Choose a model</option>${options}</select><div class="actions"><button data-action="choose-model" disabled>Open chat</button></div>` : "<p>No models to show.</p>"}<div class="actions"><button class="secondary" data-action="retry-models" ${s.isCheckingSetup ? "disabled" : ""}>Reload models</button><button class="secondary" data-action="back">Back</button></div>`;
-  }
+  if (s.isChoosingModel) return modelSetup(s, provider);
   const notice =
     mode === "fixture"
       ? "Offline sign-in demonstration. No account or provider request is used."
@@ -590,6 +616,10 @@ function saveDraft() {
     });
 }
 app.addEventListener("input", (e) => {
+  if (e.target.id === "model-search") {
+    modelPicker.query = e.target.value;
+    if (!composing) updateModelResults();
+  }
   if (e.target.id === "path") {
     setupPath = e.target.value;
     paths.set(lastCandidate, setupPath);
@@ -710,10 +740,17 @@ app.addEventListener("click", async (e) => {
     return;
   }
   if (action === "cancel-sign-in") manualSignIn = null;
+  if (action === "clear-model-search") {
+    modelPicker.query = "";
+    $("#model-search").value = "";
+    updateModelResults();
+    $("#model-search").focus();
+    return;
+  }
   if (action === "send") send();
   else if (action === "select") command("select", { id: b.dataset.id });
   else if (action === "choose-model")
-    command(action, { id: $("#model").value });
+    command(action, { id: modelPicker.selected });
   else if (action === "continue-account") command(action, { id: b.dataset.id });
   else if (action === "confirm") command("confirm", { path: setupPath });
   else {
@@ -836,8 +873,15 @@ development()
   });
 
 app.addEventListener("change", (e) => {
-  if (e.target.id === "model")
-    app.querySelector("[data-action=choose-model]").disabled = !e.target.value;
+  if (e.target.id === "model") {
+    modelPicker.selected = e.target.value;
+    const results = $("#model-results");
+    results.querySelector(".model-details")?.remove();
+    results.querySelector(".model-selection-notice")?.remove();
+    const selected = (state.models || []).find(model => model.id === modelPicker.selected);
+    results.querySelector(".actions").insertAdjacentHTML("beforebegin", modelDetails(selected));
+    results.querySelector('[data-action="choose-model"]').disabled = !selected || !!actionPending;
+  }
 });
 
 async function openExternalLink(event) {
