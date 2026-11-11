@@ -1,5 +1,7 @@
 # Free personal CLI candidates
 
+> Dated investigation: use the [current provider dossiers](../providers/README.md), [research framework](provider-framework.md) and [owner shortlist](../testing/provider-owner-checks.md) for current decisions. Earlier game-specific scope and rankings below are historical evidence, not the active delivery plan.
+
 Checked 2026-11-08 against provider documentation. These are research leads, not implemented or approved game integrations. Free quotas and availability can change. A CLI's source license does not grant hosted-service rights for general game chat or redistribution through an SDK used by unrelated publishers; check applicable terms and clarify unresolved coverage. None establishes zero vendor/developer inference liability without verifying the actual identity, plan and billing path. Never extract CLI credentials, inherit developer keys, silently switch to paid usage, or hardcode a model. Send only consented bounded JSON through the process protocol and render the response in-game.
 
 | Candidate | Personal entitlement and interface | Main qualification gaps |

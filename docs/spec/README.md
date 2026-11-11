@@ -1,6 +1,6 @@
 # AI-front specification
 
-**Version 0.2 — working implementation blueprint.** The primary deliverable is guidance for building AI-fronts in other systems. Validate and refine these contracts through the test app before implementing production frontends. The [product brief](../PRODUCT.md) defines scope and funding constraints.
+**Version 0.2 — working implementation blueprint.** This is the implementation part of the repo's research and guidance collection. Start with the [provider framework](../research/provider-framework.md) and [route catalog](../providers/README.md) to establish access, permission and funding, then apply these contracts. The test app supplies evidence for selected behavior; it is not a universal production qualification. The [product brief](../PRODUCT.md) defines scope.
 
 Start with the [frontend blueprint](frontend-blueprint.md), then the interaction, response and platform contracts. A new provider also follows the onboarding gate below. Evidence and unresolved decisions are part of the blueprint, not implied by a successful demo.
 
@@ -21,4 +21,4 @@ The requirements in these documents describe AI-front. Sections explicitly marke
 
 Production includes the screen flow, application logic, provider contract, automatic context and credential boundary. The context editor, fake responses, fault injection, loopback server, development status and test endpoints belong only to the test bed.
 
-The existing game plugins and mods are **legacy experiments**. They may provide evidence or reusable adapters, but are not implementations of this specification. Rebuild those frontends after the core flow and contracts pass acceptance.
+The existing game plugins and mods are **historical experiments**. They may supply evidence or reusable adapters, but are not implementations of this specification and have no active rebuild or marketplace milestone.

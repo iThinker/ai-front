@@ -1,8 +1,20 @@
 # AI-front progress and handoff
 
-Updated 2026-11-10 (Los Angeles). Read [PRODUCT.md](PRODUCT.md) and the [blueprint](spec/README.md). The primary deliverable is a portable frontend/provider/platform contract, validated by the reference app. Game plugins and mods remain legacy experiments.
+Updated 2026-11-10 (Los Angeles). Read [PRODUCT.md](PRODUCT.md), the [research framework](research/provider-framework.md), [provider catalog](providers/README.md) and [blueprint](spec/README.md). The primary deliverable is a provider research and integration-guidance collection. The reference app supplies selected executable evidence; game plugins/mods are historical, with no active rebuild or marketplace milestone.
 
 ## Latest outcome
+
+**Research/guidance pivot completed.** The [framework](research/provider-framework.md) and [template](providers/TEMPLATE.md) now require route-specific entitlement/payer, workload and deployment permission, authentication, runtime, chat/content, privacy/tools, quota/fallback, dated evidence and reopen triggers. Candidate/conditional/blocked/mismatch/unverified verdicts are distinct from technical test levels. Negative findings remain in the catalog. Personal local, OSS, private/free, paid, hosted and downstream SDK uses are evaluated separately.
+
+The **35 provider/product-route dossiers** were reapplied to the framework. Additional products/routes now have their own pages: Cursor, Junie, Amp, Continue, Qwen, Kimi, Z.ai, MiniMax, Windsurf/Devin, Replit, OpenRouter, Meta AI, Apple Foundation Models, VS Code's model API and Windows local AI. Meta Muse Code is now concretely assessed rather than left unidentified, and Mistral Vibe Code is distinguished from consumer Work/Chat. The catalog links every dossier; earlier comparison reports point forward to current decisions. Current sources corrected or exposed important distinctions around ChatGPT local-personal eligibility, Claude official-client hosting, Gemini individual access, Antigravity restrictions, coding-plan tool allowlists, aggregator credits, and privacy/fallback behavior.
+
+The [owner shortlist](testing/provider-owner-checks.md) asks for **JetBrains/Junie Lite**, **Poe** and **Cursor** account inspection now; no purchase or inference. A follow-up primary-source check confirmed Cursor SDK user keys share the user's plan/pools, correcting the earlier billing uncertainty; prepaid/overage and child model limits remain. Existing ChatGPT/Copilot installations suffice for their next questions. Muse/Qwen/Mistral Vibe Code can use existing eligible accounts later, after their stated gates. New runtime adapters were not added merely because a route has documentation.
+
+**Junie preinstalled:** official native macOS ARM64 **26.11.1 (4020.7)** under `.local/tools/junie/4020.7/Applications/junie.app/Contents/MacOS/junie`. Published archive SHA-256 matched; JetBrains signature, notarization and Gatekeeper assessment passed. Version/help/ACP-help exited zero from an empty directory under a network-denied sandbox. No login, agreement acceptance, inference or model download occurred; no shell profile/global shim was changed. Ordinary logs appeared under `~/.junie/logs`. Help expressly retains terminal tools in noninteractive mode; effective isolation and cached-account ACP remain unresolved. [Installation record](testing/junie-installation.md) has provenance, commands and owner steps.
+
+No application/runtime source changed during this pivot. All 35 dossiers have review/verdict/next-check/reopen/owner-action fields and catalog links; repository documentation file links and whitespace checks pass. An independent source/coverage review corrected stale installation wording and broken historical outreach references. Validation also includes the scoped Junie inspection; prior browser/core/provider test results below were not rerun or relabeled as new evidence. No remote paid setup, outreach, repository publication or license selection was performed.
+
+### Reference app baseline
 
 **Active providers and connected accounts resume without sign-in.** Selecting the current provider returns to its existing chat, preserving transcript, draft, readiness, retry state and an active turn. Confirming unchanged configuration also skips setup checks and session creation. Settings now exposes explicit **Change account** or **Check provider setup**; Back from that management screen returns to Settings. Saved connected accounts have **Open chat**, with separate **Reconnect** and **Use another account** actions. Account cards and the secondary add action remain distinct at narrow widths.
 
@@ -72,9 +84,9 @@ Focused live Codex checks using the owner's existing ChatGPT login remain author
 
 ## Next work and limits
 
-1. Follow [PLAN.md](PLAN.md): qualify supported app-specific account routes and distribution scope; keep billing ownership separate from protocol choice.
-2. Consider offline VS Code host-model and synthetic ACP conformance spikes. Neither protocol nor host support grants general noncoding use, account entitlement or tool isolation.
-3. Native Windows x64/Linux, actual IME/screen-reader behavior and wider account/version qualification remain open. ARM64 results do not qualify other hosts.
-4. Rebuild game/engine integrations from the validated blueprint later. Outreach remains deferred.
+1. Follow the research [plan](PLAN.md) and [owner shortlist](testing/provider-owner-checks.md). Record sign-in/catalog observations without treating them as permission or inference success; no paid upgrades or automatic prompts.
+2. Resolve concrete gates before new adapters: Junie cached-account ACP and retained tools; Poe callback/credential/catalog behavior and API-term scope; Cursor SDK included-plan funding; Muse credential precedence/Contributor privacy and intended workload.
+3. Keep negative findings, exact source dates and reopen triggers current. Recheck terms/funding before recommending a new deployment. Existing local/Windows reference evidence does not qualify other hosts, regions or licenses.
+4. The test app is optional evidence infrastructure, not the primary product backlog. Engine/mod rebuilding and outreach are deferred; publication needs an explicit project license/visibility decision.
 
 Legacy Terraria Codex chat was owner-reported working; Unity/Godot and mod evidence remains historical. Do not repeat the old SDL/computer-permission investigation. A bounded local Terra continuation job skips dirty trees and cannot detect exact quota resets; it must follow the current blueprint rather than the old game plan.

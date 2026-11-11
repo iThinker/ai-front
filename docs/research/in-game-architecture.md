@@ -1,5 +1,7 @@
 # In-game account access
 
+> Dated investigation: use the [current provider dossiers](../providers/README.md), [research framework](provider-framework.md) and [owner shortlist](../testing/provider-owner-checks.md) for current decisions. Earlier game-specific scope and rankings below are historical evidence, not the active delivery plan.
+
 Decision updated 2026-11-08: the product is a Unity plugin, not a companion application. No separately installed or launched helper is required. Existing companion code remains useful research/test infrastructure; it is not the release architecture.
 
 ## What actually blocks delivery

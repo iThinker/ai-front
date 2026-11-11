@@ -28,4 +28,4 @@ The [SDK's Usage and billing section](https://prod.cursor.com/docs/sdk/typescrip
 
 - **Next check:** inspect account-funded SDK auth, model/child-routing and no-credit controls without inference.
 - **Reopen trigger:** approved workload/distribution and verified billing/tool isolation.
-- **Owner action:** none yet; no purchase, account merge or live request.
+- **Owner action:** optional free personal account for the [SDK authentication/catalog check](../testing/provider-owner-checks.md#cursor-owner-steps). No purchase, prepaid credit, account merge or inference request; a free account's effective capabilities still need observation.

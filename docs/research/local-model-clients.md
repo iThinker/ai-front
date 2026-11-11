@@ -1,5 +1,7 @@
 # Player-installed local model clients
 
+> Dated investigation: use the [current provider dossiers](../providers/README.md), [research framework](provider-framework.md) and [owner shortlist](../testing/provider-owner-checks.md) for current decisions. Earlier game-specific scope and rankings below are historical evidence, not the active delivery plan.
+
 2026-11-08. The requested official CLI option retains priority. [Ollama](../providers/ollama.md) and [LM Studio](../providers/lm-studio.md) are optional desktop alternatives: the player installs and operates the server and provides an already downloaded model and hardware; chat and consented JSON stay in-game. They are not cloud subscription entitlements and are not mandatory helpers. Neither has been tested or integrated.
 
 | Path | Potential advantage | Qualification gate |

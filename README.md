@@ -1,50 +1,35 @@
-# AI-front
+# AI-front research and integration guidance
 
-AI-front is a reusable frontend for personal subscription-based AI services. Users connect their own eligible accounts; AI-front and the embedding application's developer do not fund inference. The primary deliverable is a portable implementation blueprint, validated by a test app, for building frontends in other systems.
+A collection of research, limitations and implementation guidance for developers who want to embed an AI frontend in their application using the user's own subscription or entitlement. The central constraint is **no inference liability for AI-front or the embedding developer**.
 
-Start with the [frontend blueprint](docs/spec/frontend-blueprint.md), [specification index](docs/spec/README.md) and [test app](apps/AIFront.TestApp/README.md). The contracts cover interaction, normalized rich/plain responses, provider onboarding and execution platforms. The app implements the provider/setup/chat/settings flow; mode, context and fixture controls live in a separate developer pane.
+The repository separates what a provider permits, what an account pays for, and what has actually been tested. Restricted and unusable routes stay documented, with conditions that would make them worth revisiting. No provider is universally approved for every host, workload or distribution model.
 
-**Status:** Direct ChatGPT sign-in, saved-account reuse and active-provider resume are implemented. Protocol, lifecycle, native credential-storage and responsive UI checks pass on macOS and Windows ARM64; [progress](docs/PROGRESS.md) records the exact full and focused test scopes. Live-account results and [provider distribution qualification](docs/providers/README.md) remain separate evidence.
+## Start here
+
+1. [Research framework](docs/research/provider-framework.md): what to investigate before installing a client or writing an adapter.
+2. [Provider and route catalog](docs/providers/README.md): separate dossiers for direct account access, official clients, aggregators and local alternatives.
+3. [Owner test shortlist](docs/testing/provider-owner-checks.md): worthwhile installs/sign-ups, what each would establish, and what to skip.
+4. [Portable AI-front blueprint](docs/spec/README.md): authentication, context, response normalization, lifecycle, platform and frontend contracts.
+5. [Progress and evidence](docs/PROGRESS.md): current results, versions, unresolved gates and safe handoff.
+
+Use the [provider template](docs/providers/TEMPLATE.md) for a new investigation. Do not infer service permission from an open-source SDK, included API usage from a consumer login, or commercial eligibility from a working prototype. An approved API may consume the user's plan; a CLI may still violate the intended deployment's terms.
+
+## Reference implementation
+
+The [test app](apps/AIFront.TestApp/README.md), core and adapters provide executable evidence for the guidance. They are not the repo's primary product, a required backend, or a claim that every researched route is implemented. Tests default to offline fixtures. Current evidence includes direct ChatGPT account setup, saved-account reuse, normalized rich/plain responses and scoped desktop CLI experiments; each provider guide states its limits.
+
+With a .NET 8 SDK, run `./scripts/run-aifront.sh` and open [the local app](http://127.0.0.1:5187/). Windows uses [run-aifront.ps1](scripts/run-aifront.ps1). See [test instructions](docs/testing/aifront.md) for checks; no provider login is needed for offline tests. Preserve existing review sessions listed in the handoff.
 
 ## Layout
 
-| Folder | Purpose |
+| Location | Purpose |
 | --- | --- |
-| [src/AIFront.Core/](src/AIFront.Core) | UI-independent ViewModel and public integration contracts |
-| [src/AIFront.Providers.Cli/](src/AIFront.Providers.Cli) | Bridge to existing provider client adapters |
-| [src/AIFront.Providers.ChatGpt/](src/AIFront.Providers.ChatGpt) | Direct browser sign-in and user-funded ChatGPT plan access |
-| [apps/AIFront.TestApp/](apps/AIFront.TestApp) | Local browser test bed and development controls |
-| [tests/](tests) | Core and headless browser acceptance checks |
-| [transports/](transports) | Reused CLI adapters and earlier transport evidence |
-| [engines/](engines) / [mods/](mods) | Legacy experiments; rebuild from the AI-front spec later |
-| [companion/](companion) | Historical companion research prototype |
-| [scripts/](scripts) | Local verification and packaging tools |
-| [docs/](docs) | Product contract, current plan, research and qualification |
+| [docs/providers/](docs/providers) | Current route-specific findings and limitations |
+| [docs/research/](docs/research) | Framework, comparative investigations and dated historical reports |
+| [docs/spec/](docs/spec) | Portable integration blueprint |
+| [docs/testing/](docs/testing) | Reproducible evidence, owner checks and platform qualification |
+| [src/](src), [apps/](apps), [tests/](tests) | Reference code, sample app and focused tests |
+| [transports/](transports) | Existing client adapters and their technical evidence |
+| [engines/](engines), [mods/](mods), [companion/](companion) | Historical experiments, not a current delivery plan |
 
-## Run the test app
-
-With a .NET 8 SDK available:
-
-```sh
-./scripts/run-aifront.sh
-```
-
-Open [the local test app](http://127.0.0.1:5187/). It starts in clearly labeled offline fixture mode. The VS Code task **AI-front: Run test app** runs the same launcher. The loopback web host is test infrastructure; production frontends do not have to use it.
-
-Windows uses [run-aifront.ps1](scripts/run-aifront.ps1); the VS Code tasks select that launcher automatically. The [Windows VM guide](docs/testing/windows-vm.md) includes OS setup, native test commands and the guest-agent handoff. The **AI-front: Review preview** task uses port 5188 to preserve an existing test session on 5187.
-
-## Verify locally
-
-Run `dotnet run --project tests/AIFront.Core.Tests` for focused offline core checks. [Browser-test instructions](docs/testing/aifront.md) cover repeatable headless acceptance. Live testing is separate and explicit; default tests do not spend AI allowance.
-
-The [ChatGPT sign-in option](docs/providers/chatgpt-sign-in.md) uses an app-specific browser connection without a CLI installation or developer API key. In the test app choose **Your accounts → ChatGPT → Continue with ChatGPT**. The provider guide distinguishes local personal-project eligibility from paid or hosted distribution.
-
-Earlier Unity, Godot and mod verification remains available as legacy evidence. Those examples are not the current reference architecture.
-
-## Project information
-
-- [AI-front specification](docs/spec/README.md) and [decisions](docs/spec/decisions.md)
-- [Execution plan](docs/PLAN.md) and [progress](docs/PROGRESS.md)
-- [Development and continuation](docs/DEVELOPMENT.md)
-- [Contribution guide](CONTRIBUTING.md) and [security/privacy](SECURITY.md)
-- [Provider research](docs/providers/README.md)
+Outreach remains deferred. No paid cloud infrastructure is required for this research. Publishing the collection still requires an explicit project license/visibility decision; provider service terms and third-party component/model licenses are separate. See [security boundaries](SECURITY.md), [plan](docs/PLAN.md) and [development guidance](docs/DEVELOPMENT.md).

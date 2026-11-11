@@ -1,10 +1,10 @@
 # AI-front product brief
 
-AI-front is a reusable custom frontend for personal subscription-based AI services. It can be embedded in many applications; game engines and mods are future integrations, not the primary architecture. Users use their own eligible accounts and entitlements. Neither AI-front nor the embedding application's developer funds their inference.
+This repository collects research and guidance for developers embedding an AI frontend in their application or product using the user's own subscription or entitlement. AI-front names that reusable frontend concept; neither AI-front nor the embedding developer funds inference. Game/engine integrations are historical experiments, not an active delivery goal.
 
-Current priority: a comprehensive [implementation blueprint](spec/README.md) that another team or agent can use to build AI-front for another host, renderer or operating system. The standalone test app validates that blueprint using MVVM with a headless-testable core. Its layout and stack do not define every future frontend. Context editing, simulated providers and the local web host are development tools in a separate pane, not mandatory production components. Existing plugins/mods are legacy experiments to rebuild after the spec stabilizes. Reuse tested provider adapters rather than repeat their research. Outreach remains deferred.
+Current priority: a consistent [research framework](research/provider-framework.md), complete [provider dossiers](providers/README.md), and a portable [implementation blueprint](spec/README.md). Document allowed, conditional, restricted and unusable routes, including why a verdict might change. Keep permission, payer and technical evidence separate. The standalone test app validates selected contracts; its layout and stack do not define every frontend. Context editing, fixtures and its local web host are development extras. Prototype only to answer a concrete research question, reuse established evidence and keep outreach deferred.
 
-## Required user experience
+## Reference frontend experience
 
 1. A single button opens AI-front. A valid saved setup leads to chat. Missing or invalid setup leads to provider selection.
 2. Provider selection presents all supported providers with a name and icon. Selecting the already active provider resumes its chat without repeating setup or changing the session. Choosing another opens concise, method-appropriate setup instructions and confirmation. Installed-client setup detects existing clients where possible, distinguishes detected paths from suggestions and explains custom locations.

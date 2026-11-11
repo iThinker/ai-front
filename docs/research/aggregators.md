@@ -1,5 +1,7 @@
 # Aggregator follow-up
 
+> Dated investigation: use the [current provider dossiers](../providers/README.md), [research framework](provider-framework.md) and [owner shortlist](../testing/provider-owner-checks.md) for current decisions. Earlier game-specific scope and rankings below are historical evidence, not the active delivery plan.
+
 2026-11-08. Aggregators are separate from the preferred direct provider and optional official CLI paths. None qualifies as a released integration without native callback, commercial multi-publisher SDK, privacy and player-billing confirmation. No live account, paid request or registration was performed.
 
 | Service | Documented player entitlement and remaining questions |

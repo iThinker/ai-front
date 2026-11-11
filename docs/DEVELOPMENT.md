@@ -1,6 +1,6 @@
 # Local development and continuation
 
-Active development targets [AI-front](spec/README.md). Use the [test app launcher](../apps/AIFront.TestApp/README.md), .NET 8 core tests and [headless browser checks](testing/aifront.md). Fixtures are the default. The continuation job must read the current product/spec/progress, not resume legacy game or companion work.
+Active work maintains the [provider research](providers/README.md) and [AI-front blueprint](spec/README.md). Apply the [research framework](research/provider-framework.md) before installing or implementing a route. Use the [test app](../apps/AIFront.TestApp/README.md), core and browser checks only when needed to resolve an implementation question; documentation changes need source, coverage and link review. Fixtures are the default. The continuation job must follow the current research plan, not resume legacy game or companion work.
 
 ## Legacy companion development
 

@@ -1,5 +1,7 @@
 # How OpenClaw obtains inference
 
+> Dated investigation: use the [current provider dossiers](../providers/README.md), [research framework](provider-framework.md) and [owner shortlist](../testing/provider-owner-checks.md) for current decisions. Earlier game-specific scope and rankings below are historical evidence, not the active delivery plan.
+
 Checked 2026-11-09 (Los Angeles). Source snapshot: [OpenClaw 2026.11.2, commit `46589542`](https://github.com/openclaw/openclaw/tree/46589542ffb6e71ee1632e713acdef97ceb4326e), committed 2026-11-10 06:13 UTC. Read-only research; no installation, credentials inspection or inference. OpenAI Docs skill used for provider documentation.
 
 OpenClaw does not make inference universally free. Its MIT software supports user-funded API access, personal subscriptions, limited promotional access and local models. Its [FAQ](https://docs.openclaw.ai/help/faq-first-run/quick-start) explicitly offers API keys or local models without a subscription. These sources establish available routes, not what proportion of users chooses or pays for each.

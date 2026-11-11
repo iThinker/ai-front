@@ -1,26 +1,29 @@
-# Provider name
+# Provider / product
 
-Status: research / experimental / qualified for named targets. Record checked date and official sources.
+Reviewed: YYYY-MM-DD. Scope: exact product/route. Verdict: candidate / conditional / blocked / mismatch / unverified. Evidence: docs only / inspected / offline / native / live observed. Follow the [research framework](../research/provider-framework.md).
 
-## Account route and funding
+## Routes and verdict
 
-- Approved user-owned access and required entitlement.
-- Who can incur charges, quota behavior, forbidden fallback and unresolved distribution conditions.
-- Credential owner and sign-in/sign-out behavior. No credential material in this document.
-
-## Supported execution targets
-
-| OS / architecture / shell | Installation and sign-in | Discovery/defaults | Evidence or unavailable reason |
+| Route | User entitlement and payer | Deployment/workload permission | Verdict and evidence |
 | --- | --- | --- | --- |
-| Target | Official steps/links | Runtime-resolved locations | Tested versus planned |
+| Account API / official client / host API / developer API / other | Included plan vs credits; user/org/developer; fallback | Personal local, OSS, private/free, paid, hosted, downstream SDK; unknowns explicit | Scoped decision, dated source and actual test scope |
 
-## Response mapping and capabilities
+State where a public consumer-subscription route was sought if none was found. Missing documentation is not a universal prohibition.
 
-- Assistant-visible wire fields, declared format, delta/final semantics and safe error mapping.
-- Shared normalization policy; any provider-specific envelope rule and its fixture evidence.
-- Plain-text fallback, preserved structured data and unsupported rich content.
-- Supported attachments/model settings/tools; hide unsupported capabilities.
+## Integration and constraints
 
-## Verification and remaining work
+| Area | Finding / limitation / unknown |
+| --- | --- |
+| Authentication | Registration, consent, credential owner/storage, reconnect/revoke and account/workspace isolation; no secrets here |
+| Runtime and distribution | OS/architecture, dependencies, native vs WSL, installation/update and binary/SDK/model licenses; source license is not service permission |
+| Chat and capabilities | Context/history; model discovery/default; assistant extraction, rich/plain/JSON, streaming/terminals, cancellation/errors; unsupported features |
+| Quota and billing | Shared quota, free/trial eligibility, overage/top-up/routing and enforcement of zero developer liability |
+| Tools and privacy | Tools/hooks/config isolation; retention/training/telemetry; sensitive account/file access; evidence or unknown |
 
-Link raw synthetic transport fixtures and results for the [onboarding conformance gate](../spec/provider-onboarding.md). Distinguish offline, native, live-account and distribution evidence. Include client version and execution target, cancellation/recovery results, persistence behavior and the next concrete unresolved check.
+## Evidence and next check
+
+Link official sources near claims with reviewed/effective dates when available. Distinguish fact, inference and unknown. Preserve existing offline/native/live evidence and versions; avoid repeated generic checklists. Link the [onboarding gate](../spec/provider-onboarding.md) when implementation is relevant.
+
+- **Next check:** concrete question and method; an install/login only when it helps.
+- **Reopen trigger:** the change or approval that would alter a blocked/mismatched/unknown verdict.
+- **Owner action:** none / existing account / install / free registration / paid plan required (do not purchase). State what testing can and cannot prove.

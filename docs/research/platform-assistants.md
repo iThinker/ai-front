@@ -1,5 +1,7 @@
 # Platform-provided language models
 
+> Dated investigation: use the [current provider dossiers](../providers/README.md), [research framework](provider-framework.md) and [owner shortlist](../testing/provider-owner-checks.md) for current decisions. Earlier game-specific scope and rankings below are historical evidence, not the active delivery plan.
+
 Research checked 2026-11-08 against the linked platform documentation. These are candidates, not implemented or device-qualified. All generate text for our own UI; none establishes access to a user's paid assistant subscription. Local inference avoids a developer-hosted inference service and per-request cloud bill. It does not imply unrestricted usage, distribution rights, or zero platform enrollment costs.
 
 | Platform | Candidate | Availability and integration |

@@ -1,5 +1,7 @@
 # Personal account access research
 
+> Dated investigation: use the [current provider dossiers](../providers/README.md), [research framework](provider-framework.md) and [owner shortlist](../testing/provider-owner-checks.md) for current decisions. Earlier game-specific scope and rankings below are historical evidence, not the active delivery plan.
+
 Historical research below uses the earlier game-focused scope. The current [product brief](../PRODUCT.md) governs AI-front's general host scope and automatic context. For the latest additional findings, see [OpenClaw access](openclaw-access.md) and [new frontend options](new-frontend-options.md); the older entries below have not all been requalified.
 
 Checked 2026-11-08. Goal: in-game chat using a player's account or subscription, optional consented game context, no developer inference bill or own backend, and no mandatory companion executable. Findings are documentary, not live-account or distribution approval.

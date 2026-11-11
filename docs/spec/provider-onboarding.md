@@ -2,6 +2,8 @@
 
 Registering a provider is a qualification task, not just adding a button. Keep its adapter and [provider guide](../providers/README.md) separate from other providers. Reuse the controller and content pipeline so every frontend receives the same portable semantics.
 
+First apply the [research framework](../research/provider-framework.md) and preserve the route's verdict, limitations and reopen trigger even if implementation is unsuitable. This conformance gate is for a justified adapter; a provider can be valuable research without an adapter or an install recommendation. Check terms and payer before engineering effort, and distinguish local personal/OSS access from free/private, paid, hosted and unrelated downstream deployments.
+
 ## Required decisions
 
 1. **Access and funding:** identify the approved user-account route, entitlement, quotas, supported distribution scope and who can incur charges. Record technical success, billing ownership and permitted deployment separately, including local/open-source versus paid, hosted and downstream multi-publisher use. Explicit provider restrictions block release until an applicable authorized route is established; an open-source client's working implementation does not supply that authorization. Never add a shared billable key or silent API fallback.

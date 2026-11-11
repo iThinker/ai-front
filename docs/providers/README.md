@@ -1,36 +1,70 @@
-# Provider capability index
+# Provider and access-route catalog
 
-Access research checked 2026-11-08 against official documentation. AI-front uses user-owned entitlements, not developer-funded inference or manual API-key setup. “Unverified” means no suitable public authorization was established, not that one cannot exist. Developer API references explain differences; they are not proposed billing fallbacks. Website links are not integrated conversations.
+Reviewed 2026-11-10. This catalog is research, not a list of approved integrations. Read the [research framework](../research/provider-framework.md) first: permission, funding and technical evidence are separate. **Conditional** names requirements; **blocked** names a published conflict; **mismatch** means the route supplies a different entitlement or billing model; **unverified** means sufficient public evidence was not established. None means “all uses of this provider are impossible.”
 
-New integrations follow the [onboarding gate](../spec/provider-onboarding.md), [response contract](../spec/content.md) and [provider guide template](TEMPLATE.md). Shared normalization and readable fallback apply to every adapter; wire extraction and account/platform qualification remain provider-specific. [Progress](../PROGRESS.md) records current implementation evidence.
+Each linked dossier covers the applicable workload/deployment, authentication, runtime, chat behavior, privacy, quota, unknowns and the change that would reopen the decision. New records use the [template](TEMPLATE.md). The [owner test shortlist](../testing/provider-owner-checks.md) prioritizes meaningful next steps; do not install every product in this catalog.
 
-## Desktop adapters
+## Personal-account and official-client routes
 
-These experimental adapters share the .NET session contract. Capability checks do not establish production or distribution eligibility.
-
-| Provider | Documentation / adapter | Evidence |
+| Product / route | Funding and scoped assessment | Evidence |
 | --- | --- | --- |
-| ChatGPT sign-in | [Guide](chatgpt-sign-in.md) / [adapter](../../src/AIFront.Providers.ChatGpt/) | Direct browser account route; no CLI installation. See guide for current fixture/native/live evidence and distribution limits |
-| Codex | [Guide](codex-cli.md) / [adapter](../../transports/dotnet/GameChat.Cli/CodexSession.cs) | Mac and Windows context checks using the owner's login; wider qualification remains open |
-| Antigravity | [Guide](antigravity-cli.md) / [adapter](../../transports/dotnet/GameChat.Cli/AntigravitySession.cs) | One Windows context check passed; release blocked by published third-party access restrictions |
-| GitHub Copilot | [Guide](copilot-cli.md) / [adapter](../../transports/dotnet/GameChat.Cli/CopilotSession.cs) | One Windows context check passed; account-mode, tool and distribution qualification remain open |
-| Claude Code | [Guide](claude-code.md) / [adapter](../../transports/dotnet/GameChat.Cli/ChatSession.cs) | Offline checks; no live-account qualification |
+| [ChatGPT](chatgpt.md) / [direct sign-in](chatgpt-sign-in.md) | User plan; conditional local personal/OSS access. Personal local code need not be OSS; paid/hosted and downstream deployments need separate eligibility | Adapter, offline/native checks, connected-account reuse |
+| [Codex official client](codex-cli.md) | User ChatGPT entitlement; local client experiment, general distributed-host permission remains unverified | Scoped Mac/Windows live replies |
+| [GitHub Copilot CLI/SDK](copilot-cli.md) | User GitHub Copilot entitlement; conditional. SDK, auth mode, tool isolation and distribution need separate checks | CLI Windows live reply; SDK still separate research |
+| [Claude Code](claude-code.md) | User Claude plan through conditionally permitted unmodified-client hosting; preserve required auth options and assess applicable terms | Offline adapter evidence; owner lacks paid plan |
+| [Junie CLI/Lite/ACP](junie.md) | Free no-card Lite or user JetBrains plan; conditional editor/local route. General-host rights and noninteractive isolation unresolved | Verified Mac ARM64 install/help; no account/inference |
+| [Cursor CLI/SDK](cursor.md) | Official SDK user keys use the user's plan and shared pools; candidate local route. Prepaid/overage, child model charges and deployment gates remain | Docs only |
+| [Mistral Vibe Code](mistral.md) | Browser login, included plan budget and editor ACP; conditional coding-client route. Free-mode/overage, general-host scope and isolation unresolved | Docs only |
+| [Meta Muse Code](muse.md) | CLI subscription and preview SDK; general-host permission, key precedence and Contributor training mode need qualification | Docs only |
+| [Qwen Code](qwen-code.md) | Plus/Pro browser subscription route; prior free OAuth allowance ended. General-chat use unverified | Docs only |
+| [Amp](amp.md) | Intermediary can link personal subscriptions; funding/routing isolation and downstream scope unresolved | Docs only |
+| [Continue](continue.md) | Configured providers/keys/credits; an existing consumer-plan route is unverified | Docs only |
+| [VS Code Language Model API](vscode-language-models.md) | Conditional inside VS Code with host/provider consent and quota; not an established standalone-app relay | Docs only |
 
-## Other access research
+## Restricted, mismatched or unverified routes
 
-The [OpenClaw analysis](../research/openclaw-access.md) distinguishes subscription, API and local-model funding. [New frontend options](../research/new-frontend-options.md) covers host model APIs, Junie, Cursor, Amp, Continue and ACP; these are research leads, not new supported adapters.
+These remain useful research records. Follow their reopen triggers rather than deleting them or attempting credential workarounds.
 
-See the [subscription comparison](../research/subscription-access.md), [free CLI options](../research/free-cli-options.md) and [OS models](../research/platform-assistants.md). [Poe](poe.md), [Puter](puter.md), [Perplexity](perplexity.md), [Mistral](mistral.md) and [consumer Copilot](copilot.md) have separate notes. Research candidates are not working adapters. Outreach remains deferred.
+| Product / assessed route | Current limitation |
+| --- | --- |
+| [Antigravity third-party frontend](antigravity-cli.md) | Published third-party-access restriction blocks assessed release; a prior Windows reply is still valid technical evidence |
+| [Claude.ai direct OAuth](claude.md) | Third-party Claude.ai OAuth restriction; official-client hosting is a different, conditional route |
+| [Gemini CLI individual access](gemini-cli.md) | Documented individual entitlement changes and third-party backend restrictions; enterprise access is a separate scope |
+| [Gemini consumer account](gemini.md) | No sufficient public delegated consumer-plan route established; developer API has separate billing/age/region conditions |
+| [Microsoft consumer Copilot](copilot.md) | Consumer subscription route unverified; not the GitHub Copilot product |
+| [Grok direct consumer access](grok.md) | Consumer subscription and xAI API billing are distinct; direct delegated plan route unverified |
+| [DeepSeek consumer chat](deepseek.md) | Public metered API does not establish consumer-session delegation |
+| [Perplexity consumer plans](perplexity.md) | Consumer membership and API allowance/billing require separate assessment |
+| [Mistral Vibe Work/Chat](mistral.md) | Direct third-party consumer frontend remains unverified; Vibe Code is a separate conditional route |
+| [Meta AI consumer assistant](meta-ai.md) | Connectors into Meta AI are the reverse direction; Model API is separate from consumer entitlement |
+| [Kimi / Kimi Code](kimi.md) | Commercial repackaging restriction, coding-plan scope and manual-key route; general-host use not qualified |
+| [Z.ai / ZCode](zai.md) | Approved tools can include noncoding uses; unapproved SDK integrations/redistribution are explicitly restricted |
+| [MiniMax](minimax.md) | Subscription keys, shared-credit migration and fallback create onboarding/funding gates |
+| [Windsurf / Devin Desktop](windsurf.md) | Internal-use/service terms and no established generic user-plan frontend route |
+| [Replit](replit.md) | Managed app inference charges the app owner, not automatically each downstream user's personal entitlement |
 
-| Provider | Consumer account integration | Developer API | Website fallback |
-| --- | --- | --- | --- |
-| [ChatGPT](chatgpt.md) | Open-source or local personal-project preview; paid/hosted distribution requires access | Available, with separate billing unless using the approved plan-usage flow | Yes |
-| [Claude](claude.md) | Third-party Claude.ai login prohibited by published policy | Available | Yes |
-| [Gemini](gemini.md) | Unverified | Available | Yes |
-| [Grok](grok.md) | Unverified | Available | Yes |
-| [DeepSeek](deepseek.md) | Unverified | Available | Yes |
-| [Muse](muse.md) | Identity pending | Unverified | Unverified |
+## Aggregators and user-credit services
 
-All production integrations need provider-specific terms, privacy, platform support, credential handling, consent, and distribution review. Closing a stream locally must not be represented as confirmed provider-side cancellation or a guarantee of no charge without provider evidence.
+These may preserve user funding, but introduce their own account/points/credits. They do not automatically reuse a ChatGPT, Claude or other upstream subscription.
 
-The [historical companion adapters](../../companion/game_chat_companion/adapters/) are retained as earlier research. They are not the required backend or the current in-game implementation.
+| Service | Route and remaining condition |
+| --- | --- |
+| [Poe](poe.md) | Public PKCE for external clients, internally issued user credential and Poe points; paid models need subscription/add-on points. Older API terms and commercial/downstream scope require reconciliation |
+| [OpenRouter](openrouter.md) | User-authorized PKCE and OpenRouter credits; verify workspace payer, limits and redistribution scope |
+| [Hugging Face](huggingface.md) | OAuth plus limited user compute credits; router-scope compatibility, overage and deployment remain conditional |
+| [Puter](puter.md) | User-pays SDK/cloud service; separate wallet, origins, native embedding and platform/terms qualification |
+
+## Local hardware alternatives
+
+These remove hosted inference charges by using the user's hardware. They are alternatives, not subscription piggybacking; model/runtime licenses and hardware support still apply.
+
+| Route | Assessment |
+| --- | --- |
+| [Ollama](ollama.md) | Local runtime/API; resource, endpoint, model-license and redistribution qualification |
+| [LM Studio](lm-studio.md) | Local desktop/server route; distribution terms, authentication and installed model capabilities |
+| [Apple Foundation Models](apple-foundation-models.md) | Conditional on eligible device/OS and framework availability; no consumer-chat login |
+| [Windows built-in AI / Foundry Local](windows-local-ai.md) | Distinct hardware/runtime routes; VM testing of cloud clients does not qualify local NPU/GPU inference |
+
+## Using the evidence
+
+[OpenClaw](../research/openclaw-access.md) illustrates why open-source software can still use paid APIs, subscription allowances, local compute or unsupported credential routes. [Research reports](../research/README.md) preserve earlier investigations and protocol/architecture comparisons. [Implementation onboarding](../spec/provider-onboarding.md) and [content normalization](../spec/content.md) apply after a route justifies an adapter. Existing adapters and a successful response do not grant permission to distribute a new product.

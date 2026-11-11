@@ -1,5 +1,7 @@
 # New frontend access options
 
+> Dated investigation: use the [current provider dossiers](../providers/README.md), [research framework](provider-framework.md) and [owner shortlist](../testing/provider-owner-checks.md) for current decisions. Earlier game-specific scope and rankings below are historical evidence, not the active delivery plan.
+
 Checked 2026-11-09 against the linked primary documentation; no installation, authentication, inference or outreach. These are research leads, not qualified integrations. Earlier provider and local-model research remains in the [provider index](../providers/README.md). OpenClaw is investigated separately. Ranking reflects potential for a bounded investigation, not established distribution permission.
 
 | Rank and route | New evidence and remaining gates |
