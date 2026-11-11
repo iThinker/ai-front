@@ -588,3 +588,15 @@ aside button {
   border-top: 1px solid #343951;
   padding-top: 1rem;
 }
+
+@media (max-width: 480px) {
+  .chat-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 0.5rem;
+  }
+  .chat-heading { display: contents; }
+  .chat-heading > .muted, .model-control { grid-column: 1 / -1; }
+  .chat-head > button { grid-column: 2; grid-row: 1; }
+  .model-control { margin-top: 0; row-gap: 0.25rem; }
+}

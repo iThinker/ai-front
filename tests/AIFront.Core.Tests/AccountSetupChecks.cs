@@ -64,6 +64,12 @@ static class AccountSetupChecks
         Require(vm.State.Error == null, "disconnect failure must not leak into Chat");
         service.PendingDisconnect = null;
         vm.ShowSettings();
+        vm.ConfigureProvider();
+        await vm.BeginSignInAsync();
+        service.Complete("first");
+        for (var i = 0; i < 100 && vm.State.Screen != Screen.Chat; i++) await Task.Delay(10);
+        vm.ShowSettings();
+        Require(vm.State.Error == null, "a newly connected account must clear the old disconnect failure");
         await vm.DisconnectAsync();
         Require(vm.State.Screen == Screen.Providers && vm.State.ActiveProvider == null, "disconnect must remove active provider");
     }

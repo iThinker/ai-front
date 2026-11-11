@@ -349,6 +349,8 @@ public sealed class AiFrontViewModel
                 if (config != next || session == null)
                     session = nextSession;
                 activeReadiness = result.Readiness;
+                settingsError = null;
+                providersError = null;
                 config = savedConfig = next;
                 modelConfig = null;
                 activeAccountLabel = nextAccounts.FirstOrDefault(a => a.Id == next.ConnectionId)?.Label;
@@ -471,6 +473,7 @@ public sealed class AiFrontViewModel
         lock (gate)
         {
             if (!opened || screen != Screen.Settings || providers.FirstOrDefault(p => p.Id == config?.ProviderId)?.SetupKind != ProviderSetupKind.Account) return;
+            settingsError = null;
             connection = config!;
             version = generation;
             token = lifetime?.Token ?? CancellationToken.None;
