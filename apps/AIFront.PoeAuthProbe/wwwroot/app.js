@@ -7,6 +7,7 @@ let token;
 let busy = false;
 let actionError;
 let authorizationWindow;
+let revision = 0;
 
 async function request(path, options = {}) {
   const response = await fetch(path, { ...options, signal: AbortSignal.timeout(5000) });
@@ -22,9 +23,10 @@ function disableActions() {
 
 async function refresh() {
   if (busy) return;
+  const currentRevision = ++revision;
   try {
     const state = await (await request('/api/status')).json();
-    if (busy) return;
+    if (busy || currentRevision !== revision) return;
     token = state.token;
     const waiting = ['waiting', 'exchanging'].includes(state.status.phase);
     status.textContent = actionError || state.storageError || (!state.configured
@@ -39,7 +41,7 @@ async function refresh() {
     forget.hidden = !state.hasCredential;
     forget.disabled = false;
   } catch {
-    if (busy) return;
+    if (busy || currentRevision !== revision) return;
     token = undefined;
     disableActions();
     cancel.hidden = true;
@@ -57,6 +59,7 @@ async function action(name) {
     return;
   }
   busy = true;
+  revision++;
   actionError = undefined;
   disableActions();
   status.textContent = name === 'cancel' ? 'Cancelling connection…'
