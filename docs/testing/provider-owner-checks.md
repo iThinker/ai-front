@@ -40,6 +40,16 @@ The [official external-client guide](https://creator.poe.com/docs/external-appli
 2. Check the account's plan and billing workspace. Report whether it is Free or an existing paid plan; do not copy API keys or credentials.
 3. A later small SDK test can invoke its documented browser login and list account-specific models without inference. [The SDK's Usage and billing section](https://prod.cursor.com/docs/sdk/typescript) explicitly shares plan/pool behavior with other Cursor surfaces; [the dossier](../providers/cursor.md) records prepaid/overage/subagent and deployment limits. This is now an authentication/runtime candidate, not an unresolved assumption that all SDK usage needs separate API billing.
 
+The official CLI is now installed for a separate client investigation. From the repository root:
+
+```sh
+cd .local/tools/cursor/empty
+../2026.11.10-731fb78/cursor-agent login
+../2026.11.10-731fb78/cursor-agent status
+```
+
+Finish the browser login before running status. The CLI and SDK keep separate authentication; this does not authenticate the future SDK probe or add a Cursor button to AI-front. [Installation details](cursor-installation.md) record the exact offline verification. No API key needs to be copied and no inference is needed for this check.
+
 ## Existing setups and later options
 
 - **ChatGPT/Codex and GitHub Copilot:** already installed/connected in the recorded environments. No reinstall needed. Existing evidence and scoped live permissions remain in [progress](../PROGRESS.md); direct ChatGPT, Codex CLI, and Copilot SDK are different routes.
