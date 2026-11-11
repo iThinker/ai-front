@@ -4,7 +4,7 @@
 - Code should be self-documenting. 
 - Keep source readable; concise communication is not a reason to compress code.
 - Do not keep redundant comments repeating what can be easily inferred from the code itself.
-- Do not document code internals. Only public API shoudl be documented.
+- Do not document code internals. Only public API should be documented.
 - Save intermediate results often so that it is easy to pick up and continue work where it was left.
 - Resume from [docs/PROGRESS.md](docs/PROGRESS.md); do not repeat completed exploration or verification without a reason.
 - Read [docs/PRODUCT.md](docs/PRODUCT.md) and [docs/spec/README.md](docs/spec/README.md) before planning or implementation. AI-front is a reusable frontend for personal subscription-based AI services, independent of any host application, engine or provider. Preserve user-owned entitlement, automatic bounded host context and zero AI-front/host-developer inference liability. Do not reintroduce JSON reviews or sharing gates. The sample app proves the specification; development extras are not production requirements. Existing engine plugins and game mods are legacy experiments pending reimplementation from the spec.
