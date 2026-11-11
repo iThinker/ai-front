@@ -24,3 +24,5 @@ Model selection is discoverable; markdown is ACP's readable default. Identity is
 - **Next check:** isolated help/version/config inspection, then owner-led free login only if applicable terms permit the scoped editor experiment.
 - **Reopen trigger:** approved general-host workload, cached-account ACP and verified startup/tool isolation.
 - **Owner action:** optional free JetBrains registration; no card/purchase. Install cannot establish downstream rights.
+
+The scoped [installation investigation](../testing/junie-installation.md) stopped after downloading/inspecting the official installer: no supported isolated prefix was available. No binary, account or inference was tested.
