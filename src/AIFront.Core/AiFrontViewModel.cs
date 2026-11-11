@@ -201,10 +201,19 @@ public sealed class AiFrontViewModel
     public Task ChangeModelAsync()
     {
         ProviderConfig? current;
-        lock (gate) current = config;
+        Screen returnScreen;
+        lock (gate)
+        {
+            current = config;
+            returnScreen = screen == Screen.Settings ? Screen.Settings : Screen.Chat;
+        }
         if (current == null || service is not IModelProviderService modelService || !modelService.RequiresModelSelection(current.ProviderId)) return Task.CompletedTask;
         SelectProvider(current.ProviderId, true);
-        lock (gate) modelConfig = current with { ModelId = null };
+        lock (gate)
+        {
+            setupReturnScreen = returnScreen;
+            modelConfig = current with { ModelId = null };
+        }
         return ConfirmSetupAsync(current.Path, null, current.ConnectionId);
     }
     public Task ChooseModelAsync(string modelId)
@@ -261,6 +270,7 @@ public sealed class AiFrontViewModel
                 if (next == config && session != null)
                 {
                     readiness = activeReadiness;
+                    modelConfig = null;
                     screen = Screen.Chat;
                     return;
                 }
@@ -307,8 +317,12 @@ public sealed class AiFrontViewModel
                     return;
                 if (config != next)
                 {
+                    var recoveredDraft = modelConfig != null && config?.ProviderId == next.ProviderId
+                        ? string.IsNullOrWhiteSpace(draft) ? retryText : draft
+                        : null;
                     cancelled = CancelLocked();
                     ClearConversationLocked();
+                    if (recoveredDraft != null) draft = recoveredDraft;
                 }
                 if (config != next || session == null)
                     session = nextSession;
@@ -691,7 +705,21 @@ public sealed class AiFrontViewModel
                 }
             }
             else if (e.Kind == "error")
-                FailLocked(text, "Provider request failed. Check setup or retry.");
+                FailLocked(text, e.ErrorCode switch
+                {
+                    ChatErrorCode.AuthenticationRequired => "Your provider sign-in expired or is unavailable. Reconnect in Settings, then try again.",
+                    ChatErrorCode.ModelAccessDenied => "Your account cannot use this model. Choose another model or check your provider plan permissions.",
+                    ChatErrorCode.InsufficientCredits => "Your provider reports insufficient credits. Check usage before trying again.",
+                    ChatErrorCode.RateLimited => "Your provider is limiting requests. Wait before trying again.",
+                    ChatErrorCode.InvalidRequest => "Your provider could not accept this request. Edit your question or choose another model.",
+                    ChatErrorCode.ModelUnavailable => "This model is unavailable. Choose another model or try again later.",
+                    ChatErrorCode.ProviderUnavailable => "Your provider is temporarily unavailable. Try again later.",
+                    ChatErrorCode.ConnectionFailed => "The provider connection failed. Check your connection and try again.",
+                    ChatErrorCode.ResponseIncomplete => "The provider response was interrupted. Try again when ready.",
+                    ChatErrorCode.ResponseTooLarge => "The provider response exceeded the supported size. Try a shorter question.",
+                    ChatErrorCode.ContextTooLarge => "The request or app context is too large. Shorten your question or reduce context before trying again.",
+                    _ => "Provider request failed. Check setup or retry."
+                });
             else if (e.Kind == "cancelled")
                 FailLocked(text, "Request cancelled.");
         }

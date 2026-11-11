@@ -44,6 +44,39 @@ app.UseDefaultFiles();
 app.UseStaticFiles();
 var manualAttempts = new System.Collections.Concurrent.ConcurrentDictionary<string, string>();
 app.MapGet("/api/state", () => Results.Ok(ResponsePresentation.State(harness.State)));
+var fixtureBrowserRequests = new List<string>();
+var fixtureBrowserFailure = false;
+app.MapPost("/api/browser/open", async (BrowserOpen input, ISystemBrowserLauncher launcher) =>
+{
+    if (!Uri.TryCreate(input.Url, UriKind.Absolute, out var address) || !SystemBrowserLauncher.IsSupportedAddress(address))
+        return Results.BadRequest(new { error = "Only HTTP and HTTPS links without embedded credentials can open." });
+    try
+    {
+        if (harness.Development.Mode == "fixture")
+        {
+            lock (fixtureBrowserRequests) fixtureBrowserRequests.Add(address.AbsoluteUri);
+            if (fixtureBrowserFailure) throw new InvalidOperationException();
+        }
+        else await launcher.OpenAsync(address);
+        return Results.Ok(new { opened = true, simulated = harness.Development.Mode == "fixture" });
+    }
+    catch
+    {
+        return Results.Json(new { error = "The default browser could not open. Try the link again, or copy its address into your browser." }, statusCode: 502);
+    }
+});
+app.MapGet("/api/development/browser", () =>
+{
+    if (harness.Development.Mode != "fixture") return Results.NotFound();
+    lock (fixtureBrowserRequests) return Results.Ok(new { urls = fixtureBrowserRequests.ToArray(), fail = fixtureBrowserFailure });
+});
+app.MapPut("/api/development/browser", (BrowserFixture input) =>
+{
+    if (harness.Development.Mode != "fixture") return Results.NotFound();
+    lock (fixtureBrowserRequests) fixtureBrowserRequests.Clear();
+    fixtureBrowserFailure = input.Fail;
+    return Results.Ok(new { ok = true });
+});
 app.MapPost("/api/account/start", async (AccountStart input, ISystemBrowserLauncher launcher) =>
 {
     var attempt = await harness.BeginSignInAsync(input.Account, input.Provider);
@@ -102,6 +135,8 @@ app.MapPut("/api/development", (DevelopmentInput input) =>
 });
 app.Run();
 
+record BrowserOpen(string Url);
+record BrowserFixture(bool Fail);
 record AccountStart(string Provider, string? Account);
 record Command(string Type, string? Id, string? Path, string? Text);
 record DevelopmentInput(string Mode, string Scenario, string Context, string Guidance, bool Reset);

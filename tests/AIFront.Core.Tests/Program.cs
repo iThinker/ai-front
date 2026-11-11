@@ -102,6 +102,29 @@ await SetupChecks.RunAsync();
 await CliSetupChecks.RunAsync();
 await ContentChecks.RunAsync();
 await AccountSetupChecks.RunAsync();
+var diagnosticService = new Service();
+var diagnosticVm = new AiFrontViewModel(new[] { provider }, new Store(), new Context(), diagnosticService);
+await diagnosticVm.OpenAsync();
+diagnosticVm.SelectProvider("demo");
+await diagnosticVm.ConfirmSetupAsync("path");
+diagnosticService.Session.Slow = true;
+foreach (var code in new ChatErrorCode?[] { ChatErrorCode.ModelAccessDenied, ChatErrorCode.AuthenticationRequired, (ChatErrorCode)999, null })
+{
+    diagnosticService.Session.Finish = new TaskCompletionSource();
+    var request = diagnosticVm.SendAsync("preserved question");
+    diagnosticService.Session.Callback!(new(diagnosticService.Session.Id!, "error", "secret raw provider body", ErrorCode: code));
+    Check(diagnosticVm.State.CanRetry && !diagnosticVm.State.Error!.Contains("secret"), "safe diagnostics preserve explicit retry without leaking provider text");
+    if (code == ChatErrorCode.ModelAccessDenied)
+        Check(diagnosticVm.State.Error!.Contains("Choose another model") && !diagnosticVm.State.Error.Contains("Reconnect"), "model permissions must not demand sign-in");
+    if (code is null || code == (ChatErrorCode)999)
+        Check(diagnosticVm.State.Error == "Provider request failed. Check setup or retry.", "unknown diagnostics remain generic");
+    diagnosticService.Session.Slow = false;
+    diagnosticService.Session.Finish.SetResult();
+    await request;
+    diagnosticService.Session.Slow = true;
+    diagnosticService.Session.Finish = null;
+}
+diagnosticVm.Close();
 await ModelSetupChecks.RunAsync();
 Console.WriteLine("AIFront core and CLI setup offline checks passed.");
 

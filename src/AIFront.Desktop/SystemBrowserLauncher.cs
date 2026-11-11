@@ -26,9 +26,8 @@ public sealed class SystemBrowserLauncher : ISystemBrowserLauncher
     public async Task OpenAsync(Uri address, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        if (!address.IsAbsoluteUri || !string.IsNullOrEmpty(address.UserInfo)
-            || !(address.Scheme == Uri.UriSchemeHttps || address.Scheme == Uri.UriSchemeHttp && address.IsLoopback))
-            throw new ArgumentException("A secure provider address or local callback is required.", nameof(address));
+        if (!IsSupportedAddress(address))
+            throw new ArgumentException("An HTTP or HTTPS address without embedded credentials is required.", nameof(address));
 
         var process = platform switch
         {
@@ -41,8 +40,12 @@ public sealed class SystemBrowserLauncher : ISystemBrowserLauncher
         timeout.CancelAfter(launchTimeout);
         try { await start(process, timeout.Token).WaitAsync(timeout.Token); }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
-        catch { throw new InvalidOperationException("The default browser could not be opened. Try connecting again."); }
+        catch { throw new InvalidOperationException("The default browser could not be opened. Try the link again, or copy its address into your browser."); }
     }
+
+    public static bool IsSupportedAddress(Uri address) =>
+        address.IsAbsoluteUri && !string.IsNullOrEmpty(address.Host) && string.IsNullOrEmpty(address.UserInfo)
+        && address.Scheme is "https" or "http";
 
     static ProcessStartInfo Command(string command, Uri address)
     {

@@ -41,7 +41,12 @@ public interface IModelProviderService
 public sealed record ContextSnapshot(string Json, string Guidance = "");
 public sealed record ChatTurn(string User, string Assistant);
 public sealed record ChatRequest(string Message, ContextSnapshot Context, IReadOnlyList<ChatTurn> History, string ResponseFormat = "markdown");
-public sealed record ChatEvent(string RequestId, string Kind, string Text = "", string Format = "markdown");
+public enum ChatErrorCode
+{
+    AuthenticationRequired, ModelAccessDenied, InsufficientCredits, RateLimited, InvalidRequest,
+    ModelUnavailable, ProviderUnavailable, ConnectionFailed, ResponseIncomplete, ResponseTooLarge, ContextTooLarge
+}
+public sealed record ChatEvent(string RequestId, string Kind, string Text = "", string Format = "markdown", ChatErrorCode? ErrorCode = null);
 public sealed record ChatMessage(string Role, string Text)
 {
     public string Format { get; init; } = "plain_text";

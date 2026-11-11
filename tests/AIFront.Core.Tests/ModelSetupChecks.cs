@@ -20,7 +20,17 @@ static class ModelSetupChecks
         Check(vm.State.Screen == Screen.Chat && service.ListCalls == 1, "saved model must resume without catalogue round trip");
         await vm.ChangeModelAsync();
         Check(vm.State.IsChoosingModel && vm.State.Screen == Screen.Setup, "active model must be changeable without another sign-in");
+        vm.SetDraft("unsent question");
         vm.Back();
+        Check(vm.State.Screen == Screen.Chat && vm.State.Draft == "unsent question", "cancelling model selection must return to chat and preserve draft");
+        var sessionBefore = service.Created;
+        await vm.ChangeModelAsync();
+        await vm.ChooseModelAsync("listed");
+        Check(vm.State.Screen == Screen.Chat && !vm.State.IsChoosingModel && service.Created == sessionBefore && vm.State.Draft == "unsent question", "choosing current model must resume without replacing session or clearing draft");
+        vm.ShowSettings();
+        await vm.ChangeModelAsync();
+        vm.Back();
+        Check(vm.State.Screen == Screen.Settings, "model management Back must return to its Settings origin");
         vm.Close();
         var emptyStore = new Store();
         service.Empty = true;

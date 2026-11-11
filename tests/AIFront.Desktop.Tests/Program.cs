@@ -11,13 +11,14 @@ foreach (var platform in new[] { "windows", "macos", "linux" })
     Check(platform == "windows"
         ? captured!.UseShellExecute && captured.FileName == address.AbsoluteUri
         : !captured!.UseShellExecute && captured.ArgumentList.SequenceEqual(new[] { address.AbsoluteUri }), "structured default-handler invocation");
-    foreach (var unsafeAddress in new[] { "javascript:alert(1)", "file:///tmp/a", "data:text/plain,a", "http://example.com", "https://user:secret@example.com", "/relative" })
+    foreach (var unsafeAddress in new[] { "javascript:alert(1)", "file:///tmp/a", "data:text/plain,a", "https://user:secret@example.com", "/relative" })
     {
         captured = null;
         try { await launcher.OpenAsync(new Uri(unsafeAddress, UriKind.RelativeOrAbsolute)); throw new Exception("Unsafe address accepted"); }
         catch (ArgumentException) { Check(captured is null, "unsafe address rejected before launch"); }
     }
     await launcher.OpenAsync(new Uri("http://127.0.0.1:5191/callback"));
+    await launcher.OpenAsync(new Uri("http://example.com/help"));
 }
 var failed = new SystemBrowserLauncher((_, _) => throw new Exception("private OAuth hint"), "macos");
 try { await failed.OpenAsync(address); throw new Exception("Failure ignored"); }
