@@ -11,6 +11,19 @@
 
 Follow the [platform contract](../spec/platforms.md) and [reference test guide](aifront.md). Build, offline, live-account and release evidence are separate.
 
+## Native Unity/Godot reference frontends
+
+Qualified separately on 2026-11-11; see the [end-to-end guide](engine-e2e.md) for exact commands and per-engine evidence.
+
+| Target | Evidence | Limits |
+| --- | --- | --- |
+| Unity 6000.6.8f1, macOS ARM64, Mono | Compatible managed libraries, editor/PlayMode, clean UPM import, actual standalone UI/CLI fixtures, native layout/input and one live Codex reply with fresh host context | Windows/Linux players, clean-user installation and release qualification remain separate |
+| Same Unity, macOS ARM64, IL2CPP | Core/AOT, in-process native process library, stdin/argv/environment/cancellation tests, actual standalone UI/CLI fixtures and one live Codex reply | x64 native-library slice built but untested; Windows IL2CPP needs its own native process transport |
+| Godot 4.7.2 standard, macOS ARM64 | GDScript native controller/provider port, shared conformance, clean addon install, real application exports, desktop/narrow and keyboard journeys, one live Codex reply | Conservative Markdown fallback; native OS IME, assistive technology and release qualification remain open |
+| Godot 4.7.2 standard, Windows ARM64 | Native headless controls/conformance, protected PowerShell process bridge, cancellation/environment tests and one live Codex reply | No Windows windowed layout/input, export or native x64 qualification |
+
+No embedded browser test app or extra AI-front .NET runtime is shipped. Direct ChatGPT/Poe native account adapters remain separate work; the live-qualified route is the official Codex CLI with the user's existing ChatGPT login. Provider/distribution permission is not inferred from technical success.
+
 ## Historical engine and companion evidence
 
 The following matrix predates AI-front's pivot and applies only to the legacy integrations.

@@ -41,3 +41,5 @@ Record build, offline, native input, live-account and distribution evidence sepa
 The AI-front pane contains only the frontend. Mode selection, fixture scenarios, context editing and a text-only renderer switch belong in a separate developer pane. Closing that pane must leave a complete product interaction. An external fixture badge may explain that responses are simulated without becoming a required production feature.
 
 Platform-specific additions such as game pause, a native overlay or a mobile sheet belong to the embedding host. They must preserve these contracts and must not redefine provider access or funding.
+
+The [native Unity/Godot implementations](../../engines/README.md) demonstrate two execution choices: compatible shared managed libraries inside Unity, and GDScript ports in standard Godot. They share semantic contracts/conformance data, not a mandatory extra runtime. Their [end-to-end evidence](../testing/engine-e2e.md) separates native UI, provider processes, real account usage and release qualification.

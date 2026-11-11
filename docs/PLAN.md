@@ -18,7 +18,7 @@ The repo's primary deliverable is provider research and portable integration gui
 
 - Existing ChatGPT and GitHub Copilot setups already support useful focused questions; do not reinstall them. Keep their direct-account, official-client and SDK evidence distinct.
 - Junie Lite can support a free-account investigation. Record native installation/help findings and resolve noninteractive auth, retained terminal tools and applicable workload terms before treating it as a general frontend.
-- Poe's external-client OAuth authorization is complete and the local chat preview reuses the saved credential. Live inference remains unverified; keep model eligibility and the commercial terms conflict visible, and do not buy points for a test.
+- Poe's external-client OAuth authorization is complete and the owner reports working use; the preview observed an insufficient-credits error. Keep model eligibility and the commercial terms conflict visible, and do not buy points or repeat inference for unrelated engine tests.
 - Cursor SDK explicitly shares user plan/pools; a free-account authentication/catalog check is useful. Verify prepaid/overage and child model behavior before inference. Meta Muse Code SDK and Mistral Vibe Code remain additional official-client leads with privacy/workload/free-mode gates; no paid signup is recommended.
 - Keep Antigravity restrictions, Gemini individual-entitlement changes, unapproved coding-plan SDK limits and developer-funded routes as maintained negative findings.
 - Local hardware and user-credit aggregators remain labeled alternatives. Do not silently redefine them as reuse of an upstream consumer subscription.

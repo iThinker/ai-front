@@ -24,6 +24,8 @@ Default-browser launch belongs on the user's client device. The desktop referenc
 
 ## Qualification evidence
 
+The [native engine evidence](../testing/engine-e2e.md) now covers Unity macOS ARM64 Mono/IL2CPP and standard Godot macOS ARM64, plus headless Godot Windows ARM64. Unity's shared libraries execute in the engine; macOS IL2CPP uses an in-process native process library. Godot uses GDScript and OS facilities. No additional AI-front runtime or test-app server is required. Native account adapters, Windows Unity players/IL2CPP, Linux and other targets still need independent qualification.
+
 Record each tested OS/version, OS architecture, adapter/client version and shell. Distinguish native ARM64 clients, x64 clients under Windows emulation and native Windows x64 systems. Windows ARM64 VM evidence does not qualify Windows x64, Linux, a mobile device or engine integrations.
 
 Qualify first use, installation, owner sign-in, rediscovery after terminal restart, quoted custom paths, missing/deleted executables, conversation/draft preservation, cancellation, recovery and keyboard access in the actual execution environment. Review desktop and narrow layouts. Keep build results, offline acceptance, native setup checks, live account inference and distribution approval separate.

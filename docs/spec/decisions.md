@@ -11,6 +11,7 @@ These decisions are provisional until the reference app and another frontend val
 | Rich output | Maintained parser, shared configuration, safe renderer and plain fallback | Raw HTML and automatic external images are not supported |
 | Platform resolution | Execution OS/architecture/shell resolved internally or supplied by the host | Browser user-agent, WSL and x64 emulation are not interchangeable platform evidence |
 | Reference stack | .NET 8 core/bridge plus a local browser test app; reuse available tooling and adapters | This does not mandate .NET, HTTP or a web server for production |
+| Native engine frontends | Unity embeds .NET Standard 2.1 Core/CLI libraries; standard Godot uses GDScript ports and common conformance fixtures. macOS Unity IL2CPP uses an in-process native process library | No embedded test app or required AI-front worker/runtime. Optional official CLIs and native authentication/storage need per-platform qualification |
 | Setup flow | Missing/invalid saved setup opens the provider grid; selection opens instructions; confirmation enters chat | No silent fallback or automatic inference to validate an account |
 | Setup guidance | Adapter-owned inline steps and platform-aware client discovery; preserve explicit/saved choices | Links are supplemental; suggested paths and found files do not prove usable setup |
 | Context | Automatic bounded capture on open and before attempts | No JSON review; the editor is test-app-only |
