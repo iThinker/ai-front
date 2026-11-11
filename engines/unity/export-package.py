@@ -10,6 +10,8 @@ root = Path(__file__).resolve().parents[2]
 package = root / "engines/unity/com.ithinker.gamechat"
 if sys.platform == "darwin":
     subprocess.run([str(root / "engines/unity/native/build.sh")], cwd=root, check=True)
+if not (package / "Runtime/Plugins/macOS/libaifront_process.dylib").is_file():
+    raise SystemExit("Build the full package on macOS to include its native transport; Mono source imports can stage managed libraries separately.")
 subprocess.run([str(root / "scripts/stage-unity-libraries.sh")], cwd=root, check=True)
 plugins = package / "Runtime/Plugins"
 plugins.mkdir(exist_ok=True)
