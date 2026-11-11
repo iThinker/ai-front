@@ -7,7 +7,7 @@ Reviewed 2026-11-10. This list prioritizes the next useful evidence, not all res
 | Priority | Install / account | What the next check establishes | Limit |
 | --- | --- | --- | --- |
 | 1. Junie Lite | **Already installed**: official Junie 26.11.1 (4020.7), macOS ARM64. Use an existing JetBrains account or register a free one; no card required | Whether ordinary browser login supplies the documented free tier and can later authenticate a scoped ACP/editor session without pasted tokens | General-host permissions remain unresolved. Observed help says terminal tools remain in noninteractive mode; login does not make it safe to embed in arbitrary apps |
-| 2. Poe | **No desktop app needed.** Create/use a free Poe account in the browser and check whether the public client-registration page is available | Personal OAuth client registration, local callback, scope and model-catalog availability through the documented external-client route | No paid-model test on a free account. Paid models require the user's subscription/add-on points; commercial/downstream API-terms scope still needs reconciliation |
+| 2. Poe | **Authorization completed.** Run the local probe and chat preview for the shared app | Saved credential reuse and explicit model selection through the documented external-client route | No paid-model test on a free account. Paid models require the user's subscription/add-on points; commercial/downstream API-terms scope still needs reconciliation |
 | 3. Cursor | Create/use a free account at [Cursor](https://cursor.com/). A desktop install is not needed for the planned SDK authentication/catalog investigation | Official SDK browser login, selected user/workspace, account model catalog and available plan/credit controls | SDK user keys are documented to use the user's plan/pools. Free-account capability and included-only enforcement still need an actual check; no upgrade, prepaid purchase or account merger |
 
 ### Junie: owner steps
@@ -28,13 +28,9 @@ The [installation record](junie-installation.md) includes the vendor hash, JetBr
 
 ### Poe: owner steps
 
-1. Sign up or sign in at [Poe](https://poe.com/) without purchasing a subscription or points.
-2. Open [Poe's client page](https://poe.com/api/clients) and check whether **Create client** is available. A later local test will use an app-specific public client ID and PKCE; do not create, copy or send a personal API key.
-3. Report whether the page is available and whether you already have a subscription. Free-account authentication/catalog checks are distinct from model invocation; no paid inference is needed to test registration.
+The owner completed OAuth authorization. Safe status shows a saved credential with no expiry. Run **AI-front: Poe sign-in probe** and **AI-front: Poe chat preview**, then use **Open chat** on the probe or open <http://127.0.0.1:5192/?provider=poe>. See [the probe guide](poe-authentication.md) for callbacks, recovery and verification limits.
 
-The owner has now supplied a public client ID, and [the local authorization probe](poe-authentication.md) is ready at <http://localhost:5191/>. Use **Connect with Poe**, complete the provider consent and return to the status page. This probe does not send model requests. Its public catalog is not an authentication or entitlement check.
-
-The [official external-client guide](https://creator.poe.com/docs/external-applications/external-application-guide) describes alternative chat UIs funded by user points; [OAuth guidance](https://creator.poe.com/docs/external-applications/sign-in-with-poe) documents client registration. [The dossier](../providers/poe.md) retains the API-terms conflict and release gates. This is an auth-only local investigation, not commercial-release clearance or an assurance that every free account has model access.
+Select a text model explicitly. The public catalog is neither authentication nor entitlement proof, and missing pricing does not mean free. No agent-initiated Poe inference or successful live reply was verified. Any live model request requires explicit owner action; paid models use the user's eligible Poe points. The [dossier](../providers/poe.md) retains the API-terms conflict and release gates.
 
 ### Cursor: owner steps
 

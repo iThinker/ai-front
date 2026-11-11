@@ -49,7 +49,7 @@ These may preserve user funding, but introduce their own account/points/credits.
 
 | Service | Route and remaining condition |
 | --- | --- |
-| [Poe](poe.md) | Public PKCE for external clients, internally issued user credential and Poe points; paid models need subscription/add-on points. Older API terms and commercial/downstream scope require reconciliation |
+| [Poe](poe.md) | Public PKCE for external clients, internally issued user credential and Poe points; paid models need subscription/add-on points. Owner authorization saved; no live reply verified. Older API terms and commercial/downstream scope require reconciliation |
 | [OpenRouter](openrouter.md) | User-authorized PKCE and OpenRouter credits; verify workspace payer, limits and redistribution scope |
 | [Hugging Face](huggingface.md) | OAuth plus limited user compute credits; router-scope compatibility, overage and deployment remain conditional |
 | [Puter](puter.md) | User-pays SDK/cloud service; separate wallet, origins, native embedding and platform/terms qualification |
