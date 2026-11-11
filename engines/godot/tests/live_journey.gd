@@ -25,7 +25,7 @@ func run(view: GameChat, host: Node) -> void:
 	evidence = OS.get_environment("AIFRONT_LIVE_QA")
 	DirAccess.make_dir_recursive_absolute(evidence)
 	_button("Codex · your ChatGPT login", chat).pressed.emit()
-	_button("Check provider setup", chat).pressed.emit()
+	_button("Check and continue", chat).pressed.emit()
 	var setup_completed: bool = await _wait(func(): return not chat.state.isCheckingSetup, 20)
 	if not setup_completed or chat.state.screen != "chat" or chat.state.readiness != "ready":
 		_save({"sends": 0, "success": false, "stage": "setup", "error": chat.state.error})

@@ -67,7 +67,7 @@ func command(action: String, fields: Dictionary = {}) -> String:
 				_navigate("providers")
 		"select": _select(str(fields.get("providerId", "")))
 		"confirm":
-			state.candidatePath = str(fields.get("path", state.candidatePath))
+			state.candidatePath = AIFrontSetupGuide.expand_path(str(fields.get("path", state.candidatePath)))
 			_confirm()
 		"continue-account", "sign-in":
 			if _candidate != null and not state.isCheckingSetup:
@@ -106,7 +106,7 @@ func command(action: String, fields: Dictionary = {}) -> String:
 		"draft": state.draft = str(fields.get("text", "")).left(16384)
 		"path":
 			if not state.isCheckingSetup:
-				state.candidatePath = str(fields.get("path", ""))
+				state.candidatePath = AIFrontSetupGuide.expand_path(str(fields.get("path", "")))
 				state.candidatePathSource = "Custom client path"
 		"send": _send(str(fields.get("text", state.draft)))
 		"retry":

@@ -17,6 +17,8 @@ var _query := ""
 var _chosen_model := ""
 var _last_candidate := ""
 var _rendering := false
+var _guide_open := false
+var _guide_candidate := ""
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -177,17 +179,22 @@ func _render_setup() -> void:
 		_button("Use another account", func(): _send("sign-in"))
 	else:
 		var setup: Dictionary = candidate.get("setup") if candidate.get("setup") is Dictionary else {}
-		for step in setup.get("steps", []):
-			_label(str(step.title) + "\n" + str(step.text))
-			if step.get("command") != null:
-				_label(str(step.command))
 		_label(str(state.get("candidatePathSource", "")))
-		var path := _field(str(state.get("candidatePath", "")), "Installed provider client path", "path")
+		_label("Client file location")
+		var path := _field(AIFrontSetupGuide.display_path(str(state.get("candidatePath", ""))), "Choose the installed client executable", "path")
 		path.text_changed.connect(func(value): _send("path", {"path": value}))
-		_button("Check provider setup", func(): _send("confirm", {"path": path.text}))
-		_button("Find installed client", func(): _send("discover"))
-	for link in candidate.get("links", []):
-		_button(str(link.label), func(): _send("open-link", {"url": link.url}))
+		var check := _button("Check and continue", func(): _send("confirm", {"path": path.text}))
+		check.disabled = check.disabled or path.text.is_empty()
+		_button("Find installation again", func(): _send("discover"))
+		if _guide_candidate != str(candidate.get("id", "")):
+			_guide_candidate = str(candidate.get("id", ""))
+			_guide_open = path.text.is_empty()
+		_button("Hide setup guide" if _guide_open else "Installation and sign-in guide", func(): _guide_open = not _guide_open; _render())
+		if _guide_open:
+			_render_setup_guide(candidate, setup)
+	if candidate.get("setupKind") == "account":
+		for link in candidate.get("links", []):
+			_button(str(link.label), func(): _send("open-link", {"url": link.url}))
 	if state.get("isCheckingSetup", false):
 		_label("Checking setup… Complete sign-in in your browser if prompted.")
 		_button("Cancel sign-in" if candidate.get("setupKind") == "account" else "Cancel setup", func(): _send("cancel-sign-in"))
@@ -302,3 +309,42 @@ func _model_label() -> String:
 		if model.id == state.get("activeModelId"):
 			return str(model.displayName)
 	return str(state.activeModelId) if state.get("activeModelId") != null else "Provider default"
+
+func _render_setup_guide(candidate: Dictionary, setup: Dictionary) -> void:
+	_label(str(setup.get("platform", "Terminal")))
+	_label(str(setup.get("terminalHelp", "Open your terminal.")))
+	_label("Copy a command, paste it into that terminal, then press Return. Copying here never runs it.")
+	var index := 0
+	for step in setup.get("steps", []):
+		index += 1
+		_label(str(index) + ". " + str(step.title))
+		_label(str(step.text))
+		var path := str(state.get("candidatePath", ""))
+		var requires_path: bool = step.get("executableArguments") is Array
+		var command := AIFrontSetupGuide.command(step, path, setup.get("platform") == "Windows PowerShell")
+		if requires_path and (path.is_empty() or not FileAccess.file_exists(AIFrontSetupGuide.expand_path(path))):
+			command = ""
+			_label("Install or locate Codex first. After Client file location is filled in, its sign-in command appears here.")
+		if not command.is_empty():
+			_command(command, "Copy sign-in command" if requires_path else "Copy install command")
+		if step.get("afterCommand") != null:
+			_label(str(step.afterCommand))
+	_label("Find the client’s location (optional)")
+	_label(str(setup.get("pathHelp", "")))
+	if not str(setup.get("findPathCommand", "")).is_empty():
+		_command(str(setup.findPathCommand), "Copy location command")
+	for link in candidate.get("links", []):
+		_button(str(link.label), func(): _send("open-link", {"url": link.url}))
+
+func _command(command: String, copy_label: String) -> void:
+	var text := TextEdit.new()
+	text.text = command
+	text.editable = false
+	text.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
+	text.custom_minimum_size.y = 46
+	text.scroll_fit_content_height = true
+	text.add_theme_color_override("font_readonly_color", Color("eeeeee"))
+	text.set_meta("command", command)
+	_body.add_child(text)
+	var copy := _button(copy_label, func(): DisplayServer.clipboard_set(command))
+	copy.pressed.connect(func(): copy.text = "Copied")

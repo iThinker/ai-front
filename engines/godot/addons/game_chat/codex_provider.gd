@@ -21,7 +21,7 @@ var _directory := ""
 var _pending: Dictionary = {}
 
 func descriptor() -> Dictionary:
-	return {"id": "codex", "name": "Codex · your ChatGPT login", "iconKey": "codex", "setupKind": "executable", "instructions": "Use an installed official Codex CLI signed in with your ChatGPT subscription. AI-front does not accept API keys. This experimental local route uses your own ChatGPT entitlement; provider distribution permission remains host-specific.", "links": [{"label": "Codex setup guide", "url": "https://developers.openai.com/codex/cli/"}], "setup": {"steps": [{"title": "Sign in using the official client", "text": "In your terminal, run codex login and choose your ChatGPT account. Then check the installed client below."}]}}
+	return {"id": "codex", "name": "Codex · your ChatGPT login", "iconKey": "codex", "setupKind": "executable", "instructions": "Use your own ChatGPT account with Codex access. Credentials stay with the official client; API-key login is not accepted.", "links": [{"label": "Installation", "url": "https://learn.chatgpt.com/docs/cli"}, {"label": "Sign-in help", "url": "https://learn.chatgpt.com/docs/auth?surface=cli"}], "setup": AIFrontSetupGuide.codex()}
 
 func discover() -> String:
 	var candidates: Array[String] = []
