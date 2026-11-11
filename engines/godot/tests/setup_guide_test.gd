@@ -7,6 +7,14 @@ func command_texts() -> Array[String]:
 			result.append(str(child.get_meta("command")))
 	return result
 
+func edit_path(value: String) -> void:
+	for child in chat._body.get_children():
+		if child is LineEdit and child.get_meta("focus_key", "") == "path":
+			child.text = value
+			child.text_changed.emit(value)
+			return
+	assert(false, "Client file location is missing")
+
 func capture(name: String) -> void:
 	if DisplayServer.get_name() == "headless":
 		return
@@ -31,7 +39,7 @@ func run() -> void:
 	chat.open_chat()
 	press("Codex · your ChatGPT login")
 	await capture("detected-client")
-	chat.presenter.command("path", {"path": ""})
+	edit_path("")
 	chat._guide_open = true
 	chat._render()
 	assert(button("Check and continue").disabled)
@@ -41,7 +49,7 @@ func run() -> void:
 	var file := FileAccess.open(path, FileAccess.WRITE)
 	file.store_string("This offline test file must never be executed.")
 	file.close()
-	chat.presenter.command("path", {"path": path})
+	edit_path(path)
 	assert(button("Copy sign-in command") != null)
 	var expected := AIFrontSetupGuide.command(sign_in, path, false)
 	assert(expected in command_texts())
@@ -60,7 +68,7 @@ func run() -> void:
 		assert(DisplayServer.clipboard_get() == expected)
 		DisplayServer.clipboard_set(previous_clipboard)
 	assert(chat.state.readiness == "needsSetup" and not chat.state.isCheckingSetup)
-	chat.presenter.command("path", {"path": ""})
+	edit_path("")
 	assert(button("Copy sign-in command") == null, "An edited-away path must not leave a stale sign-in command")
 	DirAccess.remove_absolute(path)
 	chat.queue_free()
