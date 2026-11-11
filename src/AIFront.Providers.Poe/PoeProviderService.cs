@@ -44,8 +44,14 @@ public sealed class PoeProviderService : IProviderService, IAccountProviderServi
         completion = new(TaskCreationOptions.RunContinuationsAsynchronously);
         var current = completion;
         var url = await authorization.BeginAsync();
-        var registration = cancellationToken.Register(() => CancelSignIn(current));
-        _ = current.Task.ContinueWith(_ => registration.Dispose(), TaskScheduler.Default);
+        var lifetime = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        lifetime.CancelAfter(TimeSpan.FromMinutes(5));
+        var registration = lifetime.Token.Register(() => CancelSignIn(current));
+        _ = current.Task.ContinueWith(_ =>
+        {
+            registration.Dispose();
+            lifetime.Dispose();
+        }, TaskScheduler.Default);
         return new(url, current.Task, () => CancelSignIn(current));
     }
 
