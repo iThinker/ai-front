@@ -28,7 +28,7 @@ func run() -> void:
 	port.check_setup(executable, 1)
 	await wait_until(func(): return checked)
 	if not ready:
-		print("Fixture-only readiness phase: ", port._phase, "; error: ", setup_error, "; diagnostic: ", port._errors.left(4000))
+		print("Fixture-only readiness phase: ", port._phase, "; error: ", setup_error, "; stdout: ", port._output.left(4000), "; diagnostic: ", port._errors.left(4000))
 	assert(ready, "Windows Codex fixture readiness failed: " + setup_error)
 	port.send_request(1, {"message": "What is my health?", "context": {"health": 42}, "guidance": "Read-only", "history": []})
 	await wait_until(func(): return not kind.is_empty())

@@ -287,7 +287,7 @@ func _launch_windows(arguments: Array, prompt: String) -> void:
 	var powershell := OS.get_environment("SYSTEMROOT").path_join("System32/WindowsPowerShell/v1.0/powershell.exe")
 	_directory = OS.get_temp_dir().path_join("aifront-godot-" + str(OS.get_process_id()) + "-" + Crypto.new().generate_random_bytes(12).hex_encode())
 	var quoted := "'" + _directory.replace("'", "''") + "'"
-	var protect := "$ErrorActionPreference='Stop'; $d=[IO.Directory]::CreateDirectory(" + quoted + "); $a=New-Object Security.AccessControl.DirectorySecurity; $a.SetAccessRuleProtection($true,$false); $u=[Security.Principal.WindowsIdentity]::GetCurrent().User; $r=New-Object Security.AccessControl.FileSystemAccessRule($u,'FullControl','ContainerInherit,ObjectInherit','None','Allow'); $a.AddAccessRule($r); $d.SetAccessControl($a)"
+	var protect := "$ProgressPreference='SilentlyContinue'; $ErrorActionPreference='Stop'; $d=[IO.Directory]::CreateDirectory(" + quoted + "); $a=New-Object Security.AccessControl.DirectorySecurity; $a.SetAccessRuleProtection($true,$false); $u=[Security.Principal.WindowsIdentity]::GetCurrent().User; $r=New-Object Security.AccessControl.FileSystemAccessRule($u,'FullControl','ContainerInherit,ObjectInherit','None','Allow'); $a.AddAccessRule($r); $d.SetAccessControl($a)"
 	if OS.execute(powershell, ["-NoProfile", "-NonInteractive", "-EncodedCommand", Marshalls.raw_to_base64(protect.to_utf16_buffer())], [], true) != 0:
 		_fail("Could not protect the native Windows provider workspace.")
 		return

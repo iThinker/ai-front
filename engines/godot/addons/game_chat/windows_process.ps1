@@ -1,4 +1,5 @@
 $ErrorActionPreference = 'Stop'
+$ProgressPreference = 'SilentlyContinue'
 [Console]::InputEncoding = New-Object System.Text.UTF8Encoding($false)
 [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding($false)
 
@@ -49,8 +50,8 @@ try {
     $process.StandardInput.Write([string]$job.prompt)
     $process.StandardInput.Close()
     $process.WaitForExit()
-    $stdout.GetAwaiter().GetResult()
-    $stderr.GetAwaiter().GetResult()
+    [void]$stdout.GetAwaiter().GetResult()
+    [void]$stderr.GetAwaiter().GetResult()
     $exitCode = $process.ExitCode
 } catch {
     [Console]::Error.WriteLine('Native provider process failed.')
