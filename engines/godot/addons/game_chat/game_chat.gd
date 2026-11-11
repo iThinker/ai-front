@@ -324,7 +324,7 @@ func _render_setup_guide(candidate: Dictionary, setup: Dictionary) -> void:
 		var command := AIFrontSetupGuide.command(step, path, setup.get("platform") == "Windows PowerShell")
 		if requires_path and (path.is_empty() or not FileAccess.file_exists(AIFrontSetupGuide.expand_path(path))):
 			command = ""
-			_label("Install or locate Codex first. After Client file location is filled in, its sign-in command appears here.")
+			_label("Install or locate this client first. After Client file location is filled in, its sign-in command appears here.")
 		if not command.is_empty():
 			_command(command, "Copy sign-in command" if requires_path else "Copy install command")
 		if step.get("afterCommand") != null:
