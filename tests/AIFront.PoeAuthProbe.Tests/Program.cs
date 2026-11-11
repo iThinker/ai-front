@@ -1,6 +1,6 @@
 using System.Net;
 using System.Text;
-using AIFront.PoeAuthProbe;
+using AIFront.Providers.Poe;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Primitives;
@@ -17,10 +17,10 @@ async Task<string> Begin()
     Check(query["code_challenge_method"] == "S256" && query["scope"] == "apikey:create" && query["code_challenge"].ToString().Length == 43, "PKCE and scope");
     return query["state"].ToString();
 }
-static QueryCollection Callback(string state, string key = "code", string value = "fixture-code") => new(new Dictionary<string, StringValues> { ["state"] = state, [key] = value });
+static Dictionary<string, string[]> Callback(string state, string key = "code", string value = "fixture-code") => new() { ["state"] = [state], [key] = [value] };
 var state = await Begin();
 Check(!await probe.CompleteAsync(Callback("foreign")) && handler.Calls == 0, "foreign state rejected without network");
-Check(!await probe.CompleteAsync(new QueryCollection(new Dictionary<string, StringValues> { ["state"] = new StringValues([state, state]), ["code"] = "x" })), "duplicate state rejected");
+Check(!await probe.CompleteAsync(new Dictionary<string, string[]> { ["state"] = [state, state], ["code"] = ["x"] }), "duplicate state rejected");
 Check(await probe.CompleteAsync(Callback(state)) && saved == 1, "credential stored");
 await probe.CancelAsync();
 Check(probe.Status.Phase == "connected" && saved == 1, "late cancellation preserves committed connection");

@@ -1,9 +1,9 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
-using Microsoft.AspNetCore.WebUtilities;
 
-namespace AIFront.PoeAuthProbe;
+
+namespace AIFront.Providers.Poe;
 
 public sealed record PoeCredential(string ApiKey, DateTimeOffset? ExpiresAt);
 public sealed record ProbeStatus(string Phase, string Message, DateTimeOffset? ExpiresAt);
@@ -19,7 +19,10 @@ public sealed class PoeAuthorization(HttpClient http, string clientId, string re
     public ProbeStatus Status => pending is { } attempt && time.GetUtcNow() >= attempt.Deadline
         ? new("error", "Connection expired. Please try again.", null) : Volatile.Read(ref status);
     sealed record Pending(string State, string Verifier, DateTimeOffset Deadline, CancellationTokenSource Cancellation);
-    static string RandomToken() => WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(32));
+    static string RandomToken() => Base64Url(RandomNumberGenerator.GetBytes(32));
+
+    static string Base64Url(byte[] value) => Convert.ToBase64String(value).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+    static string AddQuery(string url, Dictionary<string, string?> values) => url + "?" + string.Join("&", values.Select(pair => Uri.EscapeDataString(pair.Key) + "=" + Uri.EscapeDataString(pair.Value ?? "")));
 
     public async Task<string> BeginAsync()
     {
@@ -31,11 +34,11 @@ public sealed class PoeAuthorization(HttpClient http, string clientId, string re
             pending = new(RandomToken(), verifier, time.GetUtcNow().AddMinutes(5), new(TimeSpan.FromMinutes(5)));
             activeCancellation = pending.Cancellation;
             status = new("waiting", "Approve or deny in the Poe tab. This attempt expires in five minutes.", null);
-            return QueryHelpers.AddQueryString("https://poe.com/oauth/authorize", new Dictionary<string, string?>
+            return AddQuery("https://poe.com/oauth/authorize", new Dictionary<string, string?>
             {
                 ["client_id"] = clientId, ["redirect_uri"] = redirectUri, ["response_type"] = "code",
                 ["scope"] = "apikey:create", ["state"] = pending.State,
-                ["code_challenge"] = WebEncoders.Base64UrlEncode(SHA256.HashData(Encoding.ASCII.GetBytes(verifier))),
+                ["code_challenge"] = Base64Url(SHA256.HashData(Encoding.ASCII.GetBytes(verifier))),
                 ["code_challenge_method"] = "S256"
             });
         }
@@ -70,13 +73,13 @@ public sealed class PoeAuthorization(HttpClient http, string clientId, string re
         finally { gate.Release(); }
     }
 
-    public async Task<bool> CompleteAsync(IQueryCollection query)
+    public async Task<bool> CompleteAsync(IReadOnlyDictionary<string, string[]> query)
     {
         Pending attempt;
         await gate.WaitAsync();
         try
         {
-            if (pending is null || query.Any(pair => pair.Value.Count != 1) ||
+            if (pending is null || query.Any(pair => pair.Value.Length != 1) ||
                 !query.TryGetValue("state", out var supplied) || supplied[0] != pending.State)
                 return false;
             attempt = pending;
@@ -93,7 +96,7 @@ public sealed class PoeAuthorization(HttpClient http, string clientId, string re
                 status = new("error", "Poe did not authorize this connection. You can try again.", null);
                 return false;
             }
-            if (!query.TryGetValue("code", out var code) || string.IsNullOrWhiteSpace(code) || code.ToString().Length > 4096)
+            if (!query.TryGetValue("code", out var code) || string.IsNullOrWhiteSpace(code[0]) || code[0].Length > 4096)
             {
                 activeCancellation = null;
                 status = new("error", "The callback was incomplete. Please try again.", null);
@@ -112,7 +115,7 @@ public sealed class PoeAuthorization(HttpClient http, string clientId, string re
                 Content = new FormUrlEncodedContent(new Dictionary<string, string>
                 {
                     ["grant_type"] = "authorization_code", ["client_id"] = clientId,
-                    ["redirect_uri"] = redirectUri, ["code"] = query["code"].ToString(), ["code_verifier"] = attempt.Verifier
+                    ["redirect_uri"] = redirectUri, ["code"] = query["code"][0], ["code_verifier"] = attempt.Verifier
                 })
             };
             using var response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, timeout.Token);

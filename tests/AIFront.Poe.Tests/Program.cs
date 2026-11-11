@@ -1,0 +1,75 @@
+using System.Net;
+using System.Text;
+using AIFront.Core;
+using AIFront.Credentials;
+using AIFront.Providers.Poe;
+
+var store = new MemoryStore();
+var handler = new Fixture();
+var provider = new PoeProviderService(new HttpClient(handler), "fixture-client", "http://localhost:5191/callback", store);
+var config = new ProviderConfig("poe", "");
+Check((await provider.CheckSetupAsync(config)).Readiness == SetupReadiness.Ready, "legacy credential reuse");
+var account = (await provider.ListAccountsAsync("poe")).Single();
+config = config with { ConnectionId = account.Id, ModelId = "fixture-text" };
+var models = await provider.GetModelsAsync(config);
+Check(models.Count == 1 && models[0].PriceDescription!.Contains("does not mean free"), "catalog filtering and unknown price");
+Check(handler.Inference == 0, "setup does not infer");
+var session = provider.CreateSession(config);
+var request = new ChatRequest("hello", new("{\"view\":\"fixture\"}"), [new("prior", "answer")]);
+var events = new List<ChatEvent>();
+await session.SendAsync("ok", request, events.Add);
+Check(events.Any(e => e.Kind == "delta" && e.Text == "hello") && events.Last().Kind == "completed", "stream completion");
+Check(handler.Payload!.Contains("fixture-text") && handler.Payload.Contains("fixture") && !handler.Payload.Contains("temperature") && handler.Payload.Contains("\"tool_choice\":\"none\""), "bounded context and provider defaults");
+handler.Stream = "data: {\"type\":\"response.output_text.delta\",\"delta\":\"partial\"}\n\ndata: [DONE]\n\n";
+events.Clear();
+await session.SendAsync("partial", request, events.Add);
+Check(events.Last().Kind == "error", "partial output cannot succeed");
+handler.Stream = "data: {\"type\":\"response.reasoning_text.delta\",\"delta\":\"private\"}\n\ndata: {\"type\":\"response.refusal.delta\",\"delta\":\"No\"}\n\ndata: {\"type\":\"response.completed\",\"response\":{\"status\":\"completed\"}}\n\n";
+events.Clear();
+await session.SendAsync("refusal", request, events.Add);
+Check(string.Concat(events.Where(e => e.Kind == "delta").Select(e => e.Text)) == "No", "assistant refusal only");
+handler.Stream = "data: {\"type\":\"response.output_text.delta\",\"delta\":\"" + new string('x', 65537) + "\"}\n\n";
+events.Clear();
+await session.SendAsync("oversize", request, events.Add);
+Check(events.Last().Kind == "error" && events.All(e => e.Kind != "delta"), "oversized text rejected before emission");
+using (var cancelled = new CancellationTokenSource())
+{
+    cancelled.Cancel();
+    events.Clear();
+    await session.SendAsync("cancel", request, events.Add, cancelled.Token);
+    Check(events.Last().Kind == "cancelled", "cancelled request remains cancelled");
+}
+store.Json = "{\"ApiKey\":\"different-synthetic-key\",\"ExpiresAt\":null}";
+Check((await provider.CheckSetupAsync(config)).Readiness == SetupReadiness.NeedsSetup, "changed credential invalidates old config");
+var calls = handler.Inference;
+events.Clear();
+await session.SendAsync("changed", request, events.Add);
+Check(events.Last().Kind == "error" && calls == handler.Inference, "old session cannot use changed account");
+store.Json = "{\"ApiKey\":\"synthetic\",\"ExpiresAt\":\"2000-01-01T00:00:00Z\"}";
+Check((await provider.CheckSetupAsync(new("poe", ""))).Readiness == SetupReadiness.NeedsSetup, "expiry repair");
+Console.WriteLine("Poe offline protocol checks passed.");
+static void Check(bool value, string name) { if (!value) throw new Exception(name); }
+sealed class MemoryStore : ICredentialStore
+{
+    public string? Json = "{\"ApiKey\":\"synthetic\",\"ExpiresAt\":null}";
+    public Task<string?> ReadAsync(CancellationToken cancellationToken = default) => Task.FromResult(Json);
+    public Task WriteAsync(string value, CancellationToken cancellationToken = default) { Json = value; return Task.CompletedTask; }
+    public Task DeleteAsync(CancellationToken cancellationToken = default) { Json = null; return Task.CompletedTask; }
+}
+sealed class Fixture : HttpMessageHandler
+{
+    public int Inference;
+    public string? Payload;
+    public string Stream = "data: {\"type\":\"response.output_text.delta\",\"delta\":\"hello\"}\n\ndata: {\"type\":\"response.completed\",\"response\":{\"status\":\"completed\"}}\n\n";
+    protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+        if (request.RequestUri!.AbsolutePath == "/v1/models")
+        {
+            if (request.Headers.Authorization is not null) throw new Exception("Public catalog must not send credential");
+            return new(HttpStatusCode.OK) { Content = new StringContent("{\"data\":[{\"id\":\"fixture-text\",\"architecture\":{\"input_modalities\":[\"text\"],\"output_modalities\":[\"text\"]},\"pricing\":null},{\"id\":\"image\",\"architecture\":{\"input_modalities\":[\"text\"],\"output_modalities\":[\"image\"]}}]}") };
+        }
+        Inference++;
+        Payload = await request.Content!.ReadAsStringAsync(cancellationToken);
+        return new(HttpStatusCode.OK) { Content = new StringContent(Stream, Encoding.UTF8, "text/event-stream") };
+    }
+}
