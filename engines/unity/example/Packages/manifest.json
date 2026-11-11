@@ -1,7 +1,10 @@
 {
   "dependencies": {
     "com.ithinker.gamechat": "file:../../com.ithinker.gamechat",
-    "com.unity.test-framework": "1.8.0"
+    "com.unity.test-framework": "1.8.0",
+    "com.unity.modules.screencapture": "1.0.0"
   },
-  "testables": ["com.ithinker.gamechat"]
+  "testables": [
+    "com.ithinker.gamechat"
+  ]
 }

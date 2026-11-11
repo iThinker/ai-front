@@ -1,0 +1,7 @@
+<linker>
+  <assembly fullname="AIFront.Core" preserve="all" />
+  <assembly fullname="AIFront.Providers.Cli" preserve="all" />
+  <assembly fullname="GameChat.Cli" preserve="all" />
+  <assembly fullname="Markdig" preserve="all" />
+  <assembly fullname="System.Text.Json" preserve="all" />
+</linker>

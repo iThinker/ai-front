@@ -2,7 +2,7 @@
   "name": "com.ithinker.gamechat",
   "version": "0.1.0-preview.1",
   "displayName": "Game Chat",
-  "description": "In-game chat UI and provider session interface for Unity; includes no production AI provider.",
+  "description": "Native AI-front screens using the shared portable controller and user-owned provider clients.",
   "unity": "6000.0",
   "author": {
     "name": "Game Chat contributors"
@@ -11,7 +11,8 @@
     "com.unity.modules.imgui": "1.0.0",
     "com.unity.modules.jsonserialize": "1.0.0",
     "com.unity.modules.unitywebrequest": "1.0.0",
-    "com.unity.nuget.newtonsoft-json": "3.2.1"
+    "com.unity.nuget.newtonsoft-json": "3.2.1",
+    "com.unity.modules.uielements": "1.0.0"
   },
   "samples": [
     {

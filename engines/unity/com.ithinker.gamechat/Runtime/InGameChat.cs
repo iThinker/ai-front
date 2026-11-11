@@ -1,364 +1,156 @@
 using System;
-using System.Text;
-using System.Collections.Generic;
 using System.Collections.Concurrent;
-using System.Diagnostics;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Threading;
+using System.Threading.Tasks;
+using AIFront.Core;
+using AIFront.Providers.Cli;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
+using Newtonsoft.Json.Serialization;
+using UnityEngine;
 
 namespace IThinker.GameChat
 {
-    public enum ProviderEventKind { Delta, Completed, Error, Cancelled }
-
-    public sealed class ProviderRequest
-    {
-        public string Message { get; internal set; }
-        public long ContextRevision { get; internal set; }
-        public string ContextJson { get; internal set; }
-        public string Guidance { get; internal set; }
-    }
-
-    public interface IProviderSession
-    {
-        bool IsAvailable { get; }
-        string AuthState { get; }
-        void BeginAuthentication();
-        void Send(long requestId, ProviderRequest request, Action<long, ProviderEventKind, string> onEvent);
-        void Cancel(long requestId);
-    }
-
+    /// <summary>Native engine host for the shared AI-front controller. Call Update on the Unity main thread.</summary>
     public sealed class InGameChat : IDisposable
     {
-        private IProviderSession session;
-        private long nextId, activeId;
-        private string context, contextScope, approvedScope, guidance, approvedGuidance;
-        private bool consent, open;
-        private readonly int ownerThread = Thread.CurrentThread.ManagedThreadId;
-        private readonly ConcurrentQueue<Action> events = new ConcurrentQueue<Action>();
-        private long deadline;
-        internal long TimeoutTicks = Stopwatch.Frequency * 120;
-        private const int MaximumBytes = 16384;
-        private const int MaximumTranscriptBytes = 256 * 1024;
-        private const int MaximumResponseBytes = 64 * 1024;
-        private int responseBytes, queuedEvents;
-        private readonly object overflowLock = new object();
-        private readonly HashSet<long> overflowRequests = new HashSet<long>();
-        private bool collectingSnapshot, snapshotProvided;
-        public event Action SnapshotRequested;
         public event Action Changed;
-        internal string Transcript { get; private set; } = "";
-        internal string ContextScope => contextScope;
-        public string Status { get; private set; } = "Provider unavailable";
-        public string Guidance
+        public Func<AiFrontContext> CaptureContext { get; set; }
+        public JObject State { get; private set; } = new JObject { ["screen"] = "launcher" };
+        public string Error { get; private set; }
+        public bool IsOpen { get; private set; }
+        public bool IsReady => model != null;
+        private readonly ConcurrentQueue<Action> pending = new ConcurrentQueue<Action>();
+        private AiFrontViewModel model;
+        private bool disposed;
+        private static readonly JsonSerializer serializer = JsonSerializer.Create(new JsonSerializerSettings
         {
-            get => guidance;
-            set
-            {
-                if (value != null && Encoding.UTF8.GetByteCount(value) > MaximumBytes) throw new ArgumentException("Guidance exceeds 16384 characters.");
-                if (guidance == value) return;
-                Stop();
-                if (consent && approvedGuidance != value)
-                { consent = false; context = null; contextScope = null; guidance = null; Changed?.Invoke(); return; }
-                guidance = value;
-                if (context != null && Encoding.UTF8.GetByteCount(context) + Encoding.UTF8.GetByteCount(guidance ?? "") > MaximumBytes)
-                { context = null; contextScope = null; guidance = null; consent = false; }
-                Changed?.Invoke();
-            }
+            ContractResolver = new CamelCasePropertyNamesContractResolver(),
+            Converters = { new Newtonsoft.Json.Converters.StringEnumConverter(new CamelCaseNamingStrategy()) }
+        });
+
+        public void Configure(string settingsPath, IReadOnlyList<ProviderDescriptor> providers = null, IProviderService service = null)
+        {
+            if (model != null) model.Close();
+            disposed = false;
+            model = new AiFrontViewModel(providers ?? CliProviderService.Providers.Where(p => p.Id == "codex" || p.Id == "copilot").ToArray(),
+                new SettingsStore(settingsPath), new ContextSource(this), service ?? new CliProviderService());
+            var configured = model;
+            model.Changed += state => pending.Enqueue(() => { if (model == configured) Apply(state); });
+            Apply(model.State);
         }
-        public long ContextRevision { get; private set; }
-        public bool IsOpen => open;
-        public bool IsSending => activeId != 0;
-        public bool Consent => consent;
-        public bool CanSend => open && !IsSending && session != null && session.IsAvailable;
-        public string AuthState => session == null ? "unavailable" : session.AuthState;
-
-        public void SetSession(IProviderSession value)
+        public void Open() { IsOpen = true; Command("open"); Changed?.Invoke(); }
+        public void Close() { IsOpen = false; model?.Close(); Changed?.Invoke(); }
+        public async void Command(string command, string value = null, string field = "text")
         {
-            Stop();
-            consent = false; context = null; contextScope = null; guidance = null; Transcript = "";
-            session = value;
-            Status = session == null ? "Provider unavailable" : session.AuthState;
-            Changed?.Invoke();
-        }
-
-        public void BeginAuthentication()
-        {
-            if (session == null) return;
-            try { session.BeginAuthentication(); Status = session.AuthState; }
-            catch (Exception) { Status = "Authentication unavailable"; }
-            Changed?.Invoke();
-        }
-
-        public void Open()
-        {
-            open = true;
-            ReviewPreview();
-        }
-
-        public void ReviewPreview()
-        {
-            if (!open) return;
-            Stop(); consent = false; context = null; contextScope = null; guidance = null;
-            try { CaptureSnapshot(); } catch (Exception) { context = null; contextScope = null; guidance = null; }
-            Changed?.Invoke();
-        }
-
-        private void CaptureSnapshot()
-        {
-            snapshotProvided = false; collectingSnapshot = true;
-            try { SnapshotRequested?.Invoke(); }
-            finally { collectingSnapshot = false; }
-        }
-
-        public void Close()
-        {
-            open = false; consent = false; context = null; contextScope = null; guidance = null;
-            Stop();
-            Changed?.Invoke();
-        }
-
-        public void SetConsent(bool value)
-        {
-            if (consent == value) return;
-            Stop();
-            consent = value && context != null;
-            if (consent) { approvedScope = contextScope; approvedGuidance = guidance; }
-            else { context = null; contextScope = null; guidance = null; }
-            Changed?.Invoke();
-        }
-
-        public bool ReplaceContext(string json)
-        {
-            ContextRevision++;
-            if (collectingSnapshot) snapshotProvided = true;
-            if (!open || (!consent && !collectingSnapshot) || json == null)
-            {
-                Stop(); context = null; contextScope = null; guidance = null; consent = false;
-                Changed?.Invoke(); return json == null;
-            }
-            if (Encoding.UTF8.GetByteCount(json) + Encoding.UTF8.GetByteCount(guidance ?? "") > MaximumBytes || !InGameJson.TryScope(json, out var scope))
-            {
-                Stop(); context = null; contextScope = null; guidance = null; consent = false;
-                Changed?.Invoke(); return false;
-            }
-            if (!consent || approvedScope != scope || contextScope != scope) Stop();
-            context = json;
-            contextScope = scope;
-            if (consent && approvedScope != scope) { consent = false; context = null; contextScope = null; guidance = null; }
-            Changed?.Invoke();
-            return true;
-        }
-
-        public bool Send(string message)
-        {
-            if (!CanSend || string.IsNullOrWhiteSpace(message) || message.Length > 8192) return false;
-            if (consent)
-            {
-                long before = ContextRevision;
-                try { CaptureSnapshot(); } catch (Exception) { snapshotProvided = false; }
-                if (!snapshotProvided || ContextRevision == before || !consent || context == null ||
-                    Encoding.UTF8.GetByteCount(context) + Encoding.UTF8.GetByteCount(guidance ?? "") > MaximumBytes)
-                {
-                    Stop(); context = null; contextScope = null; guidance = null; consent = false;
-                    Status = "Game context changed or is unavailable. Review context before sending.";
-                    Changed?.Invoke(); return false;
-                }
-            }
-            if (!CanSend) return false;
-            var request = new ProviderRequest { Message = message, ContextRevision = ContextRevision,
-                ContextJson = consent ? context : null, Guidance = consent ? Guidance : null };
-            activeId = ++nextId;
-            var id = activeId;
-            if (Encoding.UTF8.GetByteCount(Transcript) + Encoding.UTF8.GetByteCount(message) + 18 > MaximumTranscriptBytes)
-            { activeId = 0; Status = "Chat is full. Clear it before sending."; Changed?.Invoke(); return false; }
-            Transcript += "You: " + message + "\nAssistant: ";
-            Status = "Thinking";
-            responseBytes = 0;
-            deadline = Stopwatch.GetTimestamp() + TimeoutTicks;
-            Changed?.Invoke();
-            if (activeId != id || !open || session == null) return false;
-            try { session.Send(id, request, DispatchEvent); }
-            catch (Exception) { OnEvent(id, ProviderEventKind.Error, "Unable to send request."); }
-            return true;
-        }
-
-        private void DispatchEvent(long id, ProviderEventKind kind, string text)
-        {
-            if (Thread.CurrentThread.ManagedThreadId == ownerThread) OnEvent(id, kind, text);
-            else
-            {
-                if (Interlocked.Read(ref activeId) != id) return;
-                bool oversized = Encoding.UTF8.GetByteCount(text ?? "") > MaximumResponseBytes;
-                if (!oversized && Interlocked.Increment(ref queuedEvents) <= 256)
-                { events.Enqueue(() => { Interlocked.Decrement(ref queuedEvents); OnEvent(id, kind, text); }); return; }
-                if (!oversized) Interlocked.Decrement(ref queuedEvents);
-                lock (overflowLock)
-                {
-                    if (Interlocked.Read(ref activeId) == id) overflowRequests.Add(id);
-                }
-            }
-        }
-
-        public void Update()
-        {
-            bool overflow;
-            lock (overflowLock) { overflow = overflowRequests.Contains(activeId) && activeId != 0; overflowRequests.Clear(); }
-            if (overflow) { Stop(); Status = "Provider response exceeded limits."; Changed?.Invoke(); }
-            while (events.TryDequeue(out var action)) action();
-            if (activeId != 0 && Stopwatch.GetTimestamp() >= deadline)
-            { Stop(); Status = "Provider timed out. Please try again."; Changed?.Invoke(); }
-        }
-
-        private void OnEvent(long id, ProviderEventKind kind, string text)
-        {
-            if (id == 0 || id != activeId) return;
-            int bytes = Encoding.UTF8.GetByteCount(text ?? "");
-            if (!Enum.IsDefined(typeof(ProviderEventKind), kind) || responseBytes + bytes > MaximumResponseBytes ||
-                Encoding.UTF8.GetByteCount(Transcript) + bytes + 1 > MaximumTranscriptBytes)
-            { Stop(); Status = "Provider response exceeded limits or was invalid."; Changed?.Invoke(); return; }
-            responseBytes += bytes;
-            if (kind == ProviderEventKind.Delta || kind == ProviderEventKind.Completed)
-                Transcript += text ?? "";
-            if (kind != ProviderEventKind.Delta)
-            {
-                activeId = 0;
-                Transcript += "\n";
-                Status = kind == ProviderEventKind.Error ? (text ?? "Provider error") : kind.ToString();
-            }
-            Changed?.Invoke();
-        }
-
-        public void Stop()
-        {
-            var id = activeId;
-            activeId = 0;
-            if (id == 0) return;
-            Status = "Stopped";
-            Transcript += "\n";
-            try { session?.Cancel(id); } catch (Exception) { }
-            Changed?.Invoke();
-        }
-
-        public void Clear() { Stop(); Transcript = ""; Changed?.Invoke(); }
-        public void Dispose() { Close(); session = null; SnapshotRequested = null; Changed = null; }
-    }
-
-    internal sealed class InGameJson
-    {
-        private readonly string text;
-        private int i;
-        private InGameJson(string text) { this.text = text; }
-        internal static bool TryScope(string value, out string scope)
-        {
-            scope = null;
-            if (value.Length > 16384 || Encoding.UTF8.GetByteCount(value) > 16384) return false;
-            var p = new InGameJson(value);
-            p.Space();
-            if (p.i == value.Length || (value[p.i] != '{' && value[p.i] != '[')) return false;
-            if (!p.Value(0, out scope)) return false;
-            p.Space();
-            if (p.i != value.Length) return false;
+            if (model == null) return;
             try
             {
-                using (var reader = new JsonTextReader(new StringReader(value)))
+                Error = null;
+                switch (command)
                 {
-                    var token = JToken.Load(reader, new JsonLoadSettings { DuplicatePropertyNameHandling = DuplicatePropertyNameHandling.Error });
-                    scope = Scope(token);
+                    case "open": await model.OpenAsync(); break;
+                    case "close": model.Close(); break;
+                    case "select": model.SelectProvider(value); break;
+                    case "configure-provider": model.ConfigureProvider(); break;
+                    case "confirm": await model.ConfirmSetupAsync(value ?? ""); break;
+                    case "continue-account": await model.ContinueAccountAsync(value); break;
+                    case "sign-in":
+                        var attempt = await model.BeginSignInAsync(value);
+                        if (attempt != null) OpenLink(attempt.AuthorizationUrl);
+                        break;
+                    case "cancel-sign-in": model.CancelSignIn(); break;
+                    case "disconnect": await model.DisconnectAsync(); break;
+                    case "change-model": await model.ChangeModelAsync(); break;
+                    case "choose-model": await model.ChooseModelAsync(value); break;
+                    case "retry-models": await model.RetryModelsAsync(); break;
+                    case "discover": model.RediscoverCandidatePath(); break;
+                    case "settings": model.ShowSettings(); break;
+                    case "providers": model.ShowProviders(); break;
+                    case "back": model.Back(); break;
+                    case "draft": model.SetDraft(value ?? ""); break;
+                    case "send": await model.SendAsync(value ?? ""); break;
+                    case "retry": await model.RetryAsync(); break;
+                    case "stop": model.Stop(); break;
+                    case "open-link": OpenLink(value); break;
                 }
-                return true;
             }
-            catch (JsonException) { return false; }
+            catch (Exception) { Error = "This action could not complete. Your draft is preserved; try again."; Changed?.Invoke(); }
         }
-        private static string Scope(JToken token)
+        private static void OpenLink(string address)
         {
-            if (token is JObject obj)
-            {
-                var parts = new SortedSet<string>(StringComparer.Ordinal);
-                foreach (var property in obj.Properties()) parts.Add(JsonConvert.ToString(property.Name) + ":" + Scope(property.Value));
-                return "{" + string.Join(",", parts) + "}";
-            }
-            if (token is JArray array)
-            {
-                var parts = new SortedSet<string>(StringComparer.Ordinal);
-                foreach (var item in array) parts.Add(Scope(item));
-                return "[" + string.Join(",", parts) + "]";
-            }
-            switch (token.Type)
-            {
-                case JTokenType.String: return "text";
-                case JTokenType.Integer: case JTokenType.Float: return "number";
-                case JTokenType.Boolean: return "boolean";
-                default: return "null";
-            }
+            if (!Uri.TryCreate(address, UriKind.Absolute, out var uri) || (uri.Scheme != "http" && uri.Scheme != "https") || !string.IsNullOrEmpty(uri.UserInfo))
+                throw new ArgumentException("Only HTTP(S) links without embedded credentials can open.");
+            Application.OpenURL(uri.AbsoluteUri);
         }
-        private bool Space() { while (i < text.Length && (text[i] == ' ' || text[i] == '\n' || text[i] == '\r' || text[i] == '\t')) i++; return true; }
-        private bool Value(int depth, out string scope)
+        public void Update()
         {
-            scope = null;
-            Space(); if (i >= text.Length || depth > 8) return false;
-            char c = text[i];
-            if (c == '"') { if (!String()) return false; scope = "text"; return true; }
-            if (c == '{' || c == '[')
+            while (pending.TryDequeue(out var action)) if (!disposed) action();
+        }
+        private void Apply(AiFrontState state)
+        {
+            var next = JObject.FromObject(state, serializer);
+            var oldPresentation = (JObject)State.DeepClone();
+            var nextPresentation = (JObject)next.DeepClone();
+            oldPresentation.Remove("draft"); nextPresentation.Remove("draft");
+            State = next;
+            if (!JToken.DeepEquals(oldPresentation, nextPresentation)) Changed?.Invoke();
+        }
+        public void Dispose() { disposed = true; IsOpen = false; model?.Close(); model = null; while (pending.TryDequeue(out _)) { } }
+
+        private sealed class ContextSource : IContextSource
+        {
+            private readonly InGameChat owner;
+            public ContextSource(InGameChat owner) { this.owner = owner; }
+            public Task<ContextSnapshot> CaptureAsync(CancellationToken cancellationToken = default)
             {
-                i++; Space(); char end = c == '{' ? '}' : ']';
-                var parts = new SortedSet<string>(StringComparer.Ordinal);
-                var keys = new HashSet<string>(StringComparer.Ordinal);
-                if (Take(end)) { scope = c == '{' ? "{}" : "[]"; return true; }
-                do
+                var completion = new TaskCompletionSource<ContextSnapshot>(TaskCreationOptions.RunContinuationsAsynchronously);
+                cancellationToken.Register(() => completion.TrySetCanceled());
+                owner.pending.Enqueue(() =>
                 {
-                    string key = "";
-                    if (c == '{')
+                    if (completion.Task.IsCompleted) return;
+                    try
                     {
-                        Space(); int start = i;
-                        if (!String()) return false;
-                        key = text.Substring(start, i - start);
-                        if (!keys.Add(key)) return false;
-                        if (!Take(':')) return false;
+                        if (!owner.IsOpen) throw new InvalidOperationException();
+                        var snapshot = owner.CaptureContext?.Invoke() ?? new AiFrontContext("{}");
+                        completion.TrySetResult(new ContextSnapshot(snapshot.Json, snapshot.Guidance));
                     }
-                    if (!Value(depth + 1, out var child)) return false;
-                    parts.Add(key + ":" + child);
-                    Space(); if (Take(end)) { scope = c + string.Join(",", parts) + end; return true; }
-                } while (Take(','));
-                return false;
+                    catch (Exception error) { completion.TrySetException(error); }
+                });
+                return completion.Task;
             }
-            if (c == 't' || c == 'f') { if (!Literal(c == 't' ? "true" : "false")) return false; scope = "boolean"; return true; }
-            if (c == 'n') { if (!Literal("null")) return false; scope = "null"; return true; }
-            if (!Number()) return false;
-            scope = "number"; return true;
         }
-        private bool Take(char c) { Space(); if (i >= text.Length || text[i] != c) return false; i++; return true; }
-        private bool Literal(string v) { if (i + v.Length > text.Length || string.CompareOrdinal(text, i, v, 0, v.Length) != 0) return false; i += v.Length; return true; }
-        private bool String()
+        private sealed class SettingsStore : ISettingsStore
         {
-            if (!Take('"')) return false;
-            while (i < text.Length)
+            private readonly string path;
+            public SettingsStore(string path) { this.path = path; }
+            public Task<ProviderConfig> LoadAsync(CancellationToken cancellationToken = default)
             {
-                char c = text[i++]; if (c == '"') return true;
-                if (c < 32) return false;
-                if (c == '\\')
-                {
-                    if (i == text.Length) return false;
-                    c = text[i++];
-                    if (c == 'u') { for (int n = 0; n < 4; n++) if (i == text.Length || !Uri.IsHexDigit(text[i++])) return false; }
-                    else if ("\"\\/bfnrt".IndexOf(c) < 0) return false;
-                }
-                else if (char.IsHighSurrogate(c)) { if (i == text.Length || !char.IsLowSurrogate(text[i++])) return false; }
-                else if (char.IsLowSurrogate(c)) return false;
+                cancellationToken.ThrowIfCancellationRequested();
+                try { return Task.FromResult(File.Exists(path) ? JsonConvert.DeserializeObject<ProviderConfig>(File.ReadAllText(path)) : null); }
+                catch (IOException) { return Task.FromResult<ProviderConfig>(null); }
+                catch (JsonException) { return Task.FromResult<ProviderConfig>(null); }
             }
-            return false;
+            public Task SaveAsync(ProviderConfig config, CancellationToken cancellationToken = default)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                Directory.CreateDirectory(Path.GetDirectoryName(path));
+                var temporary = path + ".tmp";
+                File.WriteAllText(temporary, JsonConvert.SerializeObject(config));
+                if (File.Exists(path)) File.Delete(path);
+                File.Move(temporary, path);
+                return Task.CompletedTask;
+            }
         }
-        private bool Number()
-        {
-            if (i < text.Length && text[i] == '-') i++;
-            if (i == text.Length) return false;
-            if (text[i] == '0') i++;
-            else { if (text[i] < '1' || text[i] > '9') return false; while (i < text.Length && text[i] >= '0' && text[i] <= '9') i++; }
-            if (i < text.Length && text[i] == '.') { i++; if (!Digits()) return false; }
-            if (i < text.Length && (text[i] == 'e' || text[i] == 'E')) { i++; if (i < text.Length && (text[i] == '+' || text[i] == '-')) i++; if (!Digits()) return false; }
-            return true;
-        }
-        private bool Digits() { int start = i; while (i < text.Length && text[i] >= '0' && text[i] <= '9') i++; return i > start; }
+    }
+    /// <summary>A fresh bounded read-only host snapshot. Credentials must never be included.</summary>
+    public sealed class AiFrontContext
+    {
+        public string Json { get; }
+        public string Guidance { get; }
+        public AiFrontContext(string json, string guidance = "") { Json = json; Guidance = guidance; }
     }
 }

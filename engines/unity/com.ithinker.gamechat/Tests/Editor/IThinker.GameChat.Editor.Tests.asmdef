@@ -1,7 +1,20 @@
 {
   "name": "IThinker.GameChat.Editor.Tests",
   "rootNamespace": "IThinker.GameChat.Tests",
-  "references": ["IThinker.GameChat"],
-  "includePlatforms": ["Editor"],
-  "optionalUnityReferences": ["TestAssemblies"]
+  "references": [
+    "IThinker.GameChat",
+    "Unity.Newtonsoft.Json"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ],
+  "overrideReferences": true,
+  "precompiledReferences": [
+    "AIFront.Core.dll",
+    "nunit.framework.dll",
+    "Newtonsoft.Json.dll"
+  ]
 }

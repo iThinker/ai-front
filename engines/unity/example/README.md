@@ -1,7 +1,9 @@
-# Unity in-game chat sample
+# Unity AI-front example
 
-Open this project in Unity 6000.6 or later and run the demo scene. The in-game panel uses an **offline fixture**, not a real AI provider. Advance the checkpoint and opt in to share the current JSON snapshot and guidance. No inference or sign-in occurs.
+Open this project with Unity 6000.6.8f1 after staging the portable libraries as described in the [package guide](../com.ithinker.gamechat/README.md). Run the GameChatDemo scene. The host's checkpoint and the AI-front button are separate controls.
 
-For an integration, add `InGameChatPanel`, inject an `IProviderSession`, and supply bounded JSON on `Chat.SnapshotRequested` (opening, review, and before consented sends) and when state changes while consent is active. Value-only updates retain consent; field/type or guidance changes require renewed consent. Consent defaults off; the panel passes context and guidance only after opt-in. A production provider session and its authorized personal-account flow must be supplied separately. No provider implementation or commercial entitlement is included.
+Default mode is explicitly offline. Choose **Offline provider**, then **Open chat**. Send a question to see a normalized simulated answer with the automatically captured checkpoint. The words `error` and `slow` exercise inline recovery and Stop. **Offline account provider** demonstrates a saved simulated account and a seven-entry model catalog, including local search and provider-supplied details. Fixtures live only in the example and are not packaged provider adapters.
 
-The older companion launcher remains a prototype and is not required for this sample.
+Launch a built player with `--aifront-real` to show the installed Codex/Copilot catalog. This route uses the user's official clients and subscription, with no API-key fallback. No inference occurs merely by opening or configuring the panel. Live requests require the applicable owner authorization. The existing focused Codex authorization does not authorize other providers.
+
+The example adds no AI-front executable or server to the player. `BuildDemo.Run` supports the existing `GAMECHAT_BUILD_TARGET`, `GAMECHAT_BUILD_PATH` and `GAMECHAT_BACKEND` environment variables. Provider distribution eligibility and application licensing remain separate from an engine build.

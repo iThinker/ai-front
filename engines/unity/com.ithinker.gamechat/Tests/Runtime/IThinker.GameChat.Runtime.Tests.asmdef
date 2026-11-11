@@ -1,5 +1,16 @@
 {
   "name": "IThinker.GameChat.Runtime.Tests",
-  "references": ["IThinker.GameChat"],
-  "optionalUnityReferences": ["TestAssemblies"]
+  "references": [
+    "IThinker.GameChat",
+    "Unity.Newtonsoft.Json"
+  ],
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ],
+  "overrideReferences": true,
+  "precompiledReferences": [
+    "AIFront.Core.dll",
+    "nunit.framework.dll",
+    "Newtonsoft.Json.dll"
+  ]
 }
