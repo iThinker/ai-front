@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using Newtonsoft.Json.Linq;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -49,8 +50,24 @@ namespace IThinker.GameChat
             Render();
         }
         private void Update() { chat.Update(); }
-        private void OnDisable() { chat.Close(); }
-        private void OnDestroy() { chat.Dispose(); if (document != null) Destroy(document.panelSettings); }
+        private void OnEnable()
+        {
+            if (document == null) return;
+            document.enabled = true;
+            Render();
+        }
+        private void OnDisable()
+        {
+            chat.Close();
+            if (document != null) document.enabled = false;
+        }
+        private void OnDestroy()
+        {
+            chat.Dispose();
+            if (document == null) return;
+            Destroy(document.panelSettings);
+            Destroy(document);
+        }
         private static string Text(JToken token, string key, string fallback = "") => (string)(token as JObject)?[key] ?? fallback;
         private bool Flag(string key) => (bool?)chat.State[key] == true;
         private void Action(string command, string value = null, string field = "text") { chat.Command(command, value, field); }
@@ -148,20 +165,41 @@ namespace IThinker.GameChat
                 path = Text(chat.State, "candidatePath");
                 var location = new TextField("Client executable") { value = path, name = "client-path" };
                 StyleField(location);
-                location.RegisterValueChangedCallback(e => path = e.newValue); body.Add(location);
-                body.Add(Label(Text(chat.State, "candidatePathSource")));
+                Action refreshCommands = null;
+                var pathSource = Label(Text(chat.State, "candidatePathSource"));
+                location.RegisterValueChangedCallback(e =>
+                {
+                    path = e.newValue;
+                    pathSource.text = path == Text(chat.State, "candidatePath") ? Text(chat.State, "candidatePathSource") : "Custom client location (not checked)";
+                    refreshCommands?.Invoke();
+                });
+                body.Add(location);
+                body.Add(pathSource);
                 body.Add(Button("Find installed client", () => Action("discover")));
                 body.Add(Button(Flag("isCheckingSetup") ? "Checking setup…" : "Open chat", () => Action("confirm", path, "path"), "confirm", !Flag("isCheckingSetup")));
                 var guide = candidate?["setup"] as JObject;
                 var instructions = new Foldout { text = "Install or sign in", value = Text(chat.State, "candidatePathStatus") == "expected" };
+                if (Text(guide, "terminalHelp").Length > 0) instructions.Add(Label(Text(guide, "terminalHelp")));
                 if (guide?["steps"] is JArray steps)
                     foreach (var step in steps)
                     {
                         instructions.Add(Label(Text(step, "title"), 15)); instructions.Add(Label(Text(step, "text")));
-                        string command = Text(step, "command");
-                        if (command.Length > 0) { instructions.Add(Label(command)); instructions.Add(Button("Copy command", () => GUIUtility.systemCopyBuffer = command)); }
+                        if (Text(step, "command").Length > 0)
+                        {
+                            var command = Label(SetupCommand(guide, step));
+                            refreshCommands += () => command.text = SetupCommand(guide, step);
+                            instructions.Add(command);
+                            instructions.Add(Button("Copy command", () => GUIUtility.systemCopyBuffer = SetupCommand(guide, step)));
+                        }
                         var after = Text(step, "afterCommand"); if (after.Length > 0) instructions.Add(Label(after));
                     }
+                if (Text(guide, "findPathCommand").Length > 0)
+                {
+                    instructions.Add(Label("Find the client location (optional)", 15));
+                    instructions.Add(Label(Text(guide, "pathHelp")));
+                    instructions.Add(Label(Text(guide, "findPathCommand")));
+                    instructions.Add(Button("Copy location command", () => GUIUtility.systemCopyBuffer = Text(guide, "findPathCommand")));
+                }
                 instructions.style.color = Color.white;
                 if (guide != null) body.Add(instructions);
             }
@@ -266,6 +304,28 @@ namespace IThinker.GameChat
             var label = new Label(text); label.enableRichText = false; label.style.whiteSpace = WhiteSpace.Normal;
             label.style.fontSize = size; label.style.marginTop = 6; label.style.marginBottom = 6; label.style.flexShrink = 0;
             return label;
+        }
+        private string SetupCommand(JToken guide, JToken step)
+        {
+            var arguments = step["executableArguments"] as JArray;
+            bool usePath = path != Text(chat.State, "candidatePath") || Text(chat.State, "candidatePathStatus") != "expected";
+            return ExecutableCommand(Text(step, "command"), arguments?.Select(a => (string)a).ToArray(), path, Text(guide, "platform"), usePath);
+        }
+        internal static string ExecutableCommand(string template, string[] arguments, string executable, string platform, bool usePath)
+        {
+            if (!usePath || arguments == null) return template;
+            executable = executable.Trim();
+            if (executable.Length >= 2 && ((executable[0] == '\'' && executable[executable.Length - 1] == '\'') || (executable[0] == '"' && executable[executable.Length - 1] == '"')))
+                executable = executable.Substring(1, executable.Length - 2);
+            bool home = executable.StartsWith("~/", StringComparison.Ordinal) || executable.StartsWith("~\\", StringComparison.Ordinal);
+            bool absolute = executable.StartsWith("/", StringComparison.Ordinal) || executable.StartsWith("\\\\", StringComparison.Ordinal) || (executable.Length > 2 && executable[1] == ':' && (executable[2] == '\\' || executable[2] == '/'));
+            if (!absolute && !home) return template;
+            bool windows = platform == "Windows PowerShell";
+            Func<string, string> quote = value => "'" + value.Replace("'", windows ? "''" : "'\\''") + "'";
+            string client = quote(executable);
+            if (home)
+                client = windows ? "($HOME + " + quote(executable.Substring(1)) + ")" : "\"$HOME\"" + quote(executable.Substring(1));
+            return string.Join(" ", new[] { (windows ? "& " : "") + client }.Concat(arguments.Select(quote)));
         }
         private static void StyleField(TextField field)
         {

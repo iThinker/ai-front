@@ -38,10 +38,10 @@ namespace IThinker.GameChat
             if (model != null) model.Close();
             disposed = false;
             var catalog = providers ?? CliProviderService.Providers.Where(p => p.Id == "codex" || p.Id == "copilot").ToArray();
-#if ENABLE_IL2CPP
+#if ENABLE_IL2CPP || (!UNITY_EDITOR && !UNITY_STANDALONE)
             if (service == null)
             {
-#if UNITY_STANDALONE_OSX || UNITY_EDITOR_OSX
+#if (UNITY_STANDALONE_OSX || UNITY_EDITOR_OSX) && ENABLE_IL2CPP
                 service = new CliProviderService(processLauncher: new NativeCliProcessLauncher());
                 catalog = catalog.Where(p => p.Id == "codex").ToArray();
 #else
@@ -124,7 +124,7 @@ namespace IThinker.GameChat
 
         private sealed class UnavailableClientService : IProviderService
         {
-            internal const string Reason = "Installed-client chat requires a Unity Mono desktop build. This IL2CPP build needs a qualified native provider adapter; no account or client installation can enable this route.";
+            internal const string Reason = "Installed-client chat is unavailable on this platform. Use a supported desktop version of this app; installing a provider client cannot enable this route.";
             public ProviderPath ResolvePath(string providerId, string savedPath = null) => new ProviderPath("", ExecutablePathStatus.Unavailable, Reason);
             public Task<SetupReadiness> CheckAsync(ProviderConfig config, CancellationToken cancellationToken = default) => Task.FromResult(SetupReadiness.Unavailable);
             public Task<ProviderSetupResult> CheckSetupAsync(ProviderConfig config, CancellationToken cancellationToken = default) => Task.FromResult(new ProviderSetupResult(SetupReadiness.Unavailable, Reason));

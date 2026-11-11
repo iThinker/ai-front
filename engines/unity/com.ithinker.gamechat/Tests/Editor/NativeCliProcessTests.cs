@@ -67,6 +67,38 @@ namespace IThinker.GameChat.Tests
 #endif
         }
         [Test]
+        public async Task SetupCommandRunsAQuotedCustomClientPath()
+        {
+#if UNITY_EDITOR_OSX
+            string directory = Path.Combine(Path.GetTempPath(), "AI front café '" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(directory);
+            string client = Path.Combine(directory, "client");
+            File.WriteAllText(client, "#!/bin/sh\nprintf '%s' \"$1\"\n");
+            var launcher = new NativeCliProcessLauncher();
+            var environment = new Dictionary<string, string> { ["PATH"] = "/usr/bin:/bin" };
+            try
+            {
+                using (var permissions = launcher.Start(new CliProcessStart("/bin/chmod", new[] { "+x", client }, directory, environment)))
+                    await permissions.WaitForExitAsync();
+                string command = InGameChatPanel.ExecutableCommand("client login", new[] { "login" }, client, "macOS Terminal", true);
+                using (var process = launcher.Start(new CliProcessStart("/bin/sh", new[] { "-c", command }, directory, environment)))
+                {
+                    process.StandardInput.Close();
+                    var output = process.StandardOutput.ReadToEndAsync();
+                    var error = process.StandardError.ReadToEndAsync();
+                    await process.WaitForExitAsync();
+                    Assert.AreEqual(0, process.ExitCode, await error);
+                    Assert.AreEqual("login", await output);
+                }
+                Assert.AreEqual("& 'C:\\AI front\\it''s\\client.exe' 'login'", InGameChatPanel.ExecutableCommand("client login", new[] { "login" }, "C:\\AI front\\it's\\client.exe", "Windows PowerShell", true));
+                Assert.AreEqual("client login", InGameChatPanel.ExecutableCommand("client login", new[] { "login" }, client, "macOS Terminal", false));
+            }
+            finally { Directory.Delete(directory, true); }
+#else
+            Assert.Ignore("macOS native process backend");
+#endif
+        }
+        [Test]
         public void EmbeddedNulIsRejectedBeforeStartingAProcess()
         {
             var start = new CliProcessStart("/bin/sh", new[] { "bad\0argument" }, "/tmp", new Dictionary<string, string>());

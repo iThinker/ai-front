@@ -56,6 +56,8 @@ public sealed class NativeFlowCheck : MonoBehaviour
         Root.Q<TextField>("composer").value = "error"; Click("send");
         yield return Wait(() => !Waiting && Root.Q<Button>("retry") != null);
         yield return Capture("error-desktop");
+        Click("retry"); yield return Wait(() => Waiting);
+        yield return Wait(() => !Waiting && Root.Q<Button>("retry") != null);
         Screen.SetResolution(320, 720, false); yield return new WaitForSeconds(.4f);
         yield return Capture("error-narrow");
         Click("settings"); yield return null;
@@ -81,7 +83,7 @@ public sealed class NativeFlowCheck : MonoBehaviour
         Click("open"); yield return Wait(() => ScreenName == "providers");
         Click("provider-codex"); yield return null;
         Require(Root.Q<TextField>("client-path") == null && Root.Q<Button>("confirm") == null, "Unavailable target offered executable setup");
-        Require(Root.Query<Label>().ToList().Any(l => l.text.Contains("IL2CPP")), "Unavailable target needs an actionable explanation");
+        Require(Root.Query<Label>().ToList().Any(l => l.text.Contains("supported desktop")), "Unavailable target needs an actionable explanation");
         yield return Capture("unavailable-desktop");
         UnityEngine.Screen.SetResolution(320, 720, false); yield return new WaitForSeconds(.4f);
         yield return Capture("unavailable-narrow");
@@ -95,6 +97,16 @@ public sealed class NativeFlowCheck : MonoBehaviour
         if (fixtureIndex >= 0) Root.Q<TextField>("client-path").value = args[fixtureIndex + 1];
         else if (clientIndex >= 0) Root.Q<TextField>("client-path").value = args[clientIndex + 1];
         yield return Capture("native-client-setup");
+        var guide = Root.Q<Foldout>();
+        if (guide != null && fixtureIndex >= 0)
+        {
+            guide.value = true;
+            var signIn = Root.Query<Label>().ToList().FirstOrDefault(label => label.text.EndsWith("'login'", StringComparison.Ordinal));
+            Require(signIn != null, "Custom client login command was not rendered");
+            Root.Q<ScrollView>().ScrollTo(signIn); yield return null;
+            yield return Capture("native-client-guide");
+            guide.value = false;
+        }
         Click("confirm"); yield return Wait(() => ScreenName == "chat");
         if (fixtureIndex < 0) FindAnyObjectByType<Demo>().AdvanceCheckpoint();
         Root.Q<TextField>("composer").value = fixtureIndex >= 0 ? "offline native process check" : "Using supplied host context, reply only with current area and checkpoint.";

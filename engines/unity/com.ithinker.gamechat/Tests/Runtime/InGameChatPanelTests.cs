@@ -49,11 +49,13 @@ public sealed class InGameChatPanelTests
         Click(root.Q<Button>("send"));
         yield return Until(() => (bool)panel.Chat.State["isWaiting"]);
         item.SetActive(false);
+        Assert.IsFalse(item.GetComponent<UIDocument>().enabled);
         Assert.Greater(provider.Cancels, 0);
         provider.Complete("late callback");
         item.SetActive(true);
         yield return null;
         Assert.IsFalse(panel.Chat.IsOpen);
+        Assert.IsTrue(item.GetComponent<UIDocument>().enabled);
         Assert.That(panel.Chat.State["messages"].ToString(), Does.Not.Contain("late callback"));
         UnityEngine.Object.Destroy(item);
         if (File.Exists(settings)) File.Delete(settings);

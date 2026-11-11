@@ -4,7 +4,7 @@
 
 ## Evidence
 
-- EditMode: 15 passed, including native UTF-8/quoted arguments, private stdin/stdout/stderr, concurrent drains, input EOF, pending-read disposal, group cancellation after the root exits, and NUL rejection. Native C ABI: four focused tests passed, including early-exit SIGPIPE protection and explicit environment noninheritance.
+- EditMode: 16 passed, including native UTF-8/quoted arguments, private stdin/stdout/stderr, concurrent drains, input EOF, pending-read disposal, group cancellation after the root exits, NUL rejection, and actual shell execution of a quoted custom-client login command. Native C ABI: four focused tests passed, including early-exit SIGPIPE protection and explicit environment noninheritance.
 - PlayMode: native provider/setup/chat/settings flow passed, including fresh context, recognized response wrapper → shared plain fallback, preserved draft, disable/cancellation and stale callback rejection.
 - Windowed Mono and IL2CPP: offline native provider/account/model flows passed at 1280×800 and 320×720. Native captures cover chat, complete inline error/retry, Settings, saved simulated accounts and searchable model metadata. Narrow host overlap and button contrast were corrected after image review. Search and executable inputs use full-width fields.
 - Both scripting backends: actual installed-client protocol fixtures passed readiness, exact argument transport, prompt input, normalized reply, Stop and component-disable cancellation. No fixture/sleep children remained. Mono uses the managed process backend; macOS IL2CPP uses the injected native process backend while retaining the common provider parser and isolation policy.
