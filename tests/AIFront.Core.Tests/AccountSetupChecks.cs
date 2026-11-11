@@ -55,6 +55,13 @@ static class AccountSetupChecks
         await disconnect;
         Require(service.DisconnectedAccount == "first", "disconnect must target the account selected when it started");
         Require(vm.State.Screen == Screen.Chat && vm.State.ActiveProvider != null, "late disconnect must preserve the replacement connection");
+        service.PendingDisconnect = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        service.PendingDisconnect.SetException(new InvalidOperationException());
+        vm.ShowSettings();
+        await vm.DisconnectAsync();
+        Require(vm.State.Error == "Could not disconnect. Try again." && !vm.State.CanRetry, "disconnect failure belongs to Settings without chat retry");
+        vm.Back();
+        Require(vm.State.Error == null, "disconnect failure must not leak into Chat");
         service.PendingDisconnect = null;
         vm.ShowSettings();
         await vm.DisconnectAsync();

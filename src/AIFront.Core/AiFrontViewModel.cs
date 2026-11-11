@@ -23,7 +23,7 @@ public sealed class AiFrontViewModel
     ProviderDescriptor? candidate;
     IChatSession? session;
     CancellationTokenSource? attempt, lifetime;
-    string? attemptId, retryText, error, setupError;
+    string? attemptId, retryText, error, setupError, settingsError, providersError;
     string draft = "";
     string responseText = "";
     string? responseFormat;
@@ -65,7 +65,15 @@ public sealed class AiFrontViewModel
         var activeProvider = providers.FirstOrDefault(p => p.Id == config?.ProviderId);
         return new(screen, providers, candidate, activeProvider, candidatePath.Path, readiness,
             Array.AsReadOnly(messages.ToArray()), draft, attemptId != null,
-            screen == Screen.Setup ? setupError : error, retryText != null && attemptId == null,
+            screen switch
+            {
+                Screen.Chat => error,
+                Screen.Setup => setupError,
+                Screen.Settings => settingsError,
+                Screen.Providers => providersError,
+                _ => null
+            },
+            screen == Screen.Chat && retryText != null && attemptId == null,
             activeProvider?.AttachmentsSupported ?? false, candidatePath.Status, candidatePath.Source, checkingSetup, candidatePath.DisplayPath, accounts, activeAccountLabel, models, modelConfig != null, config?.ModelId);
     }
     void Publish() => Changed?.Invoke(State);
@@ -82,6 +90,8 @@ public sealed class AiFrontViewModel
             opened = true;
             version = ++generation;
             if (retryText == null) error = null;
+            providersError = null;
+            settingsError = null;
         }
         try
         {
@@ -119,7 +129,7 @@ public sealed class AiFrontViewModel
                     activeAccountLabel = null;
                     session = null;
                     if (saved != null)
-                        error = result.Error ?? "Saved setup is no longer available. Choose a provider to repair the path or sign in again.";
+                        providersError = result.Error ?? "Saved setup is no longer available. Choose a provider to repair the path or sign in again.";
                     screen = Screen.Providers;
                 }
             }
@@ -128,7 +138,19 @@ public sealed class AiFrontViewModel
             else if (provider != null && result.Readiness is SetupReadiness.Ready or SetupReadiness.UnknownAuth)
                 await CaptureAsync(token);
         }
-        catch { lock (gate) { if (!opened || version != generation) return; error = "Setup or context could not be checked."; if (config == null) screen = Screen.Providers; } }
+        catch
+        {
+            lock (gate)
+            {
+                if (!opened || version != generation) return;
+                if (config == null)
+                {
+                    providersError = "Setup could not be checked.";
+                    screen = Screen.Providers;
+                }
+                else error = "Context could not be checked.";
+            }
+        }
         Publish();
     }
     public void SelectProvider(string id, bool configure = false)
@@ -457,7 +479,7 @@ public sealed class AiFrontViewModel
         try { result = await ((IAccountProviderService)service).DisconnectAsync(connection.ProviderId, connection.ConnectionId, token); }
         catch
         {
-            lock (gate) if (opened && version == generation) error = "Could not disconnect. Try again.";
+            lock (gate) if (opened && version == generation) settingsError = "Could not disconnect. Try again.";
             Publish();
             return;
         }
@@ -470,7 +492,8 @@ public sealed class AiFrontViewModel
             activeAccountLabel = null;
             session = null;
             ClearConversationLocked();
-            error = result.Warning;
+            providersError = result.Warning;
+            settingsError = null;
             screen = Screen.Providers;
         }
         Cancel(cancelled);
@@ -564,7 +587,7 @@ public sealed class AiFrontViewModel
         string outputFormat;
         lock (gate)
         {
-            text = retryText;
+            text = screen == Screen.Chat ? retryText : null;
             outputFormat = requestedResponseFormat;
         }
         return text == null ? Task.CompletedTask : StartAsync(text, true, outputFormat);

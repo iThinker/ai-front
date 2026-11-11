@@ -171,6 +171,77 @@ function messageContent(message) {
     return `<div class="rich-content">${safeRichHtml(message.html)}</div>`;
   return `<div class="plain-content">${esc(message.plainText ?? message.text)}</div>`;
 }
+function settingsScreen(s) {
+  const provider = s.activeProvider;
+  const account = provider?.setupKind === "Account";
+  return `
+    <div class="screen-head">
+      <h1>Settings</h1>
+      <button class="secondary" data-action="back">Back to chat</button>
+    </div>
+    ${errorBlock(s)}
+    ${s.activeModelId ? `
+      <section class="settings-section" aria-label="Model">
+        <h2>Model</h2>
+        <div class="setting-value">${esc(s.activeModelId)}</div>
+        <button class="secondary" data-action="change-model">Change model</button>
+        <p class="muted">Choosing a different model starts a new conversation and keeps your unsent question.</p>
+      </section>` : ""}
+    <section class="settings-section" aria-label="${account ? "Account" : "Client setup"}">
+      <h2>${account ? "Account" : "Client setup"}</h2>
+      <p>${account ? `Using ${esc(provider.name)} plan` : esc(provider?.name || "None")}${mode === "fixture" ? " · simulated" : ""}</p>
+      ${account ? `
+        ${s.activeAccountLabel ? `<p class="setting-value">${esc(s.activeAccountLabel)}</p>` : ""}
+        <p>Your account’s plan permission and available credits apply.</p>
+        ${mode === "fixture" ? '<p class="notice">Offline demo account. No real account is connected.</p>' : ""}
+        ${provider.usageUrl ? `<p><a href="${esc(provider.usageUrl)}" rel="noopener noreferrer">Manage usage ↗</a></p>` : ""}
+      ` : `<p>Your provider client manages sign-in.</p>`}
+      <button class="secondary" data-action="configure-provider" data-testid="manage-provider">${account ? "Change account" : "Check provider setup"}</button>
+    </section>
+    <section class="settings-section" aria-label="Provider">
+      <h2>Provider</h2>
+      <p>${esc(provider?.name || "None")}</p>
+      <button class="secondary" data-action="providers" data-testid="change-provider">Choose provider</button>
+      <p class="muted">Browsing setup keeps your conversation. Confirming a different provider or connection starts a new conversation.</p>
+    </section>
+    ${account ? `<div class="disconnect-section"><button class="quiet" data-action="disconnect">Disconnect account</button></div>` : ""}`;
+}
+function chatScreen(s) {
+  const conversation = s.messages.length
+    ? s.messages.map((m) => `
+        <div class="message ${esc(m.role)}">
+          <strong class="message-role">${m.role === "user" ? "You" : "Assistant"}</strong>
+          ${messageContent(m)}
+        </div>`).join("")
+    : '<div class="empty-chat"><h2>What would you like help with?</h2><p>The app’s context is included automatically with each message.</p></div>';
+  return `
+    <div class="chat-head">
+      <div class="chat-heading">
+        <h1>Chat</h1>
+        <span class="muted">${esc(s.activeProvider?.name)}${mode === "fixture" ? " · simulated responses" : " · your account"}</span>
+        ${s.activeModelId ? `
+          <div class="model-control">
+            <span class="current-model" title="${esc(s.activeModelId)}">${esc(s.activeModelId)}</span>
+            <button class="quiet" data-action="change-model" data-testid="change-model" ${s.isWaiting ? "disabled" : ""}>Change model</button>
+          </div>` : ""}
+      </div>
+      <button class="secondary" data-action="settings" data-testid="settings">Settings</button>
+    </div>
+    ${mode === "installed" && s.readiness === "UnknownAuth" ? '<p class="notice">Client found. Sign-in could not be verified automatically. If sending fails, sign in through the provider client and retry.</p>' : ""}
+    <div id="conversation" class="conversation" role="log" aria-label="Conversation" aria-live="polite" aria-relevant="additions text" tabindex="0" data-testid="conversation">
+      ${conversation}
+      ${s.isWaiting ? '<div class="waiting" role="status" data-testid="waiting"><span class="pulse" aria-hidden="true"></span>Waiting for a response…</div>' : ""}
+    </div>
+    <div class="chat-recovery">${errorBlock(s)}</div>
+    <label for="draft">Message</label>
+    <textarea id="draft" data-testid="draft" rows="3" placeholder="Ask a question" aria-describedby="composer-help">${esc(draft)}</textarea>
+    <div class="actions composer-actions">
+      <button data-action="send" data-testid="send" ${s.isWaiting || sendPending || !draft.trim() ? "disabled" : ""}>${sendPending ? "Sending…" : "Send"}</button>
+      ${s.isWaiting ? '<button class="secondary" data-action="stop" data-testid="stop">Stop</button>' : ""}
+      <button class="secondary close" data-action="close">Close</button>
+    </div>
+    <p id="composer-help" class="muted">Enter to send · Shift+Enter for a new line${s.isWaiting ? " · You can draft your next message while waiting." : ""}</p>`;
+}
 function errorBlock(s) {
   const message =
     s.error ||
@@ -178,7 +249,7 @@ function errorBlock(s) {
       ? "The previous request did not complete. You can retry it."
       : "");
   return message
-    ? `<div class="error" role="alert">${esc(message)}${s.canRetry ? `<div class="actions"><button data-action="retry" data-testid="retry" ${actionPending ? "disabled" : ""}>Retry response</button></div>` : ""}</div>`
+    ? `<div class="error" role="alert">${esc(message)}${s.canRetry ? `<div class="actions"><button class="secondary" data-action="retry" data-testid="retry" ${actionPending ? "disabled" : ""}>Retry response</button></div>` : ""}</div>`
     : "";
 }
 function commandBlock(command, id) {
@@ -428,35 +499,9 @@ function render(s) {
         app.querySelector(".installation-guide").dataset.required = "true";
     }
   }
-  if (s.screen === "Settings")
-    app.innerHTML = `<h1>Settings</h1><p>Current provider: <strong>${esc(s.activeProvider?.name || "None")}</strong></p><p>${mode === "fixture" ? "The test host is providing simulated responses." : "Your provider client manages sign-in. You can check its setup or choose another provider below."}</p><p class="muted">Browsing setup keeps your current conversation. Confirming a different provider or executable starts a new conversation.</p><div class="actions"><button data-action="configure-provider" data-testid="manage-provider">Check provider setup</button><button data-action="providers" data-testid="change-provider">Choose provider</button><button class="secondary" data-action="back">Back to chat</button></div>`;
-  if (s.screen === "Settings" && s.activeProvider?.setupKind === "Account") {
-    const usage =
-      s.activeProvider.usageUrl
-          ? `<a href="${esc(s.activeProvider.usageUrl)}" rel="noopener noreferrer">Manage usage ↗</a>`
-          : "";
-    app.innerHTML = `<h1>Settings</h1>${errorBlock(s)}
-      <p>Using ${esc(s.activeProvider.name)} plan${mode === "fixture" ? " · simulated" : ""}</p>
-      ${s.activeAccountLabel ? `<p>Connected as ${esc(s.activeAccountLabel)}</p>` : ""}
-      <p>Your account’s plan permission and available credits apply.</p>
-      ${mode === "fixture" ? '<p class="notice">Offline demo account. No real account is connected.</p>' : ""}
-      ${usage}
-      <div class="actions">
-        <button data-action="configure-provider" data-testid="manage-provider">Change account</button>
-        <button data-action="disconnect">Disconnect</button>
-        <button data-action="providers">Choose provider</button>
-        <button class="secondary" data-action="back">Back to chat</button>
-      </div>`;
-  }
-  if (s.screen === "Settings" && s.activeModelId) {
-    app.querySelector("h1").insertAdjacentHTML(
-      "afterend",
-      `<section aria-label="Model"><h2>Model</h2><p><strong>${esc(s.activeModelId)}</strong></p><button data-action="change-model">Change model</button><p class="muted">Choosing a different model starts a new conversation and keeps your unsent question.</p></section>`,
-    );
-  }
+  if (s.screen === "Settings") app.innerHTML = settingsScreen(s);
   if (s.screen === "Chat" && screenChanged) draft = s.draft;
-  if (s.screen === "Chat")
-    app.innerHTML = `<div class="chat-head"><div><h1>Chat</h1><span class="muted">${esc(s.activeProvider?.name)}${s.activeModelId ? ` · ${esc(s.activeModelId)}` : ""}${mode === "fixture" ? " · simulated responses" : " · your account"}</span>${s.activeModelId ? `<div class="actions"><button data-action="change-model" data-testid="change-model" ${s.isWaiting ? "disabled" : ""}>Change model</button></div>` : ""}</div><button class="secondary" data-action="settings" data-testid="settings">Settings</button></div>${mode === "installed" && s.readiness === "UnknownAuth" ? '<p class="notice">Client found. Sign-in could not be verified automatically. If sending fails, sign in through the provider client and retry.</p>' : ""}<div id="conversation" class="conversation" role="log" aria-label="Conversation" aria-live="polite" aria-relevant="additions text" tabindex="0" data-testid="conversation">${s.messages.length ? s.messages.map((m) => `<div class="message ${esc(m.role)}"><strong class="message-role">${m.role === "user" ? "You" : "Assistant"}</strong>${messageContent(m)}</div>`).join("") : '<div class="empty-chat"><h2>What would you like help with?</h2><p>The app’s context is included automatically with each message.</p></div>'}${s.isWaiting ? '<div class="waiting" role="status" data-testid="waiting"><span class="pulse" aria-hidden="true"></span>Waiting for a response…</div>' : ""}</div>${errorBlock(s)}${s.error && s.activeModelId ? '<button data-action="change-model">Change model</button>' : ""}${s.error && mode === "installed" ? '<button class="secondary" data-action="settings">Check provider setup</button>' : ""}<label for="draft">Message</label><textarea id="draft" data-testid="draft" rows="3" placeholder="Ask a question" aria-describedby="composer-help">${esc(draft)}</textarea><div class="actions composer-actions"><button data-action="send" data-testid="send" ${s.isWaiting || sendPending || !draft.trim() ? "disabled" : ""}>${sendPending ? "Sending…" : "Send"}</button>${s.isWaiting ? '<button class="secondary" data-action="stop" data-testid="stop">Stop</button>' : ""}<button class="secondary close" data-action="close">Close</button></div><p id="composer-help" class="muted">Enter to send · Shift+Enter for a new line${s.isWaiting ? " · You can draft your next message while waiting." : ""}</p>`;
+  if (s.screen === "Chat") app.innerHTML = chatScreen(s);
   if (actionPending)
     for (const button of app.querySelectorAll("button[data-action]"))
       if (!["stop", "back", "close", "cancel-sign-in"].includes(button.dataset.action)) button.disabled = true;

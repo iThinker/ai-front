@@ -545,3 +545,46 @@ aside button {
 .button.secondary {
   background: #303650;
 }
+
+.screen-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+.screen-head h1 { margin: 0; }
+.screen-head > button, .chat-head > button { flex-shrink: 0; }
+.chat-head { align-items: flex-start; }
+.chat-heading { min-width: 0; }
+.model-control {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  column-gap: 0.5rem;
+  margin-top: 0.35rem;
+  font-size: 0.88rem;
+}
+.current-model, .setting-value { overflow-wrap: anywhere; }
+.quiet {
+  background: transparent;
+  color: #c6cfff;
+  font-weight: 500;
+  padding: 0.5rem;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.chat-recovery:has(.error) { margin-bottom: 1.5rem; }
+.chat-recovery .error { margin: 0; }
+.error .actions { margin-top: 0.75rem; }
+.settings-section {
+  border-top: 1px solid #343951;
+  padding: 1.25rem 0;
+}
+.settings-section h2 { margin: 0 0 0.75rem; }
+.settings-section .setting-value { margin-bottom: 0.75rem; }
+.settings-section p:last-child { margin-bottom: 0; }
+.disconnect-section {
+  border-top: 1px solid #343951;
+  padding-top: 1rem;
+}

@@ -369,7 +369,7 @@ sealed class FixtureService(string initialScenario) : IProviderService, IAccount
     public Task<IReadOnlyList<ProviderModel>> GetModelsAsync(ProviderConfig config, CancellationToken cancellationToken = default)
     {
         if (Scenario == "modelerror") throw new InvalidOperationException();
-        return Task.FromResult<IReadOnlyList<ProviderModel>>(Scenario == "modelsempty" ? Array.Empty<ProviderModel>() : new[] { new ProviderModel("offline-model", "Offline model", "Simulated; no charges"), new ProviderModel("offline-unknown-price", "Offline model with unknown price") });
+        return Task.FromResult<IReadOnlyList<ProviderModel>>(Scenario == "modelsempty" ? Array.Empty<ProviderModel>() : new[] { new ProviderModel(Scenario == "credits" ? "offline-model-with-an-extraordinarily-long-provider-and-version-name-for-layout-review" : "offline-model", "Offline model", "Simulated; no charges"), new ProviderModel(Scenario == "credits" ? "offline-unknown-price-with-an-extraordinarily-long-provider-and-version-name-for-layout-review" : "offline-unknown-price", "Offline model with unknown price") });
     }
     int attempts;
     readonly List<ProviderAccount> accounts = new();
@@ -400,7 +400,7 @@ sealed class FixtureService(string initialScenario) : IProviderService, IAccount
         if (signedIn)
         {
             var index = accounts.FindIndex(a => a.Id == connectionId);
-            if (index < 0) accounts.Add(new(connectionId, "Demo account " + (accounts.Count + 1), true));
+            if (index < 0) accounts.Add(new(connectionId, Scenario == "credits" ? "Personal subscription account with a long name · owner@example.invalid" : "Demo account " + (accounts.Count + 1), true));
             else accounts[index] = accounts[index] with { Connected = true };
         }
         signIn.TrySetResult(signedIn ? new(SetupReadiness.Ready, ConnectionId: connectionId) : new(SetupReadiness.NeedsSetup, Scenario == "signinexpired" ? "Sign-in expired. Try again." : "Your account has not granted plan permission. Continue with ChatGPT to review access."));
@@ -422,6 +422,11 @@ sealed class FixtureService(string initialScenario) : IProviderService, IAccount
     {
         LastRequest = request;
         await Task.Delay(350, cancellationToken);
+        if (Scenario == "credits")
+        {
+            onEvent(new(requestId, "error", ErrorCode: ChatErrorCode.InsufficientCredits));
+            return;
+        }
         if (Scenario == "error" && Interlocked.Increment(ref attempts) == 1)
         {
             onEvent(new(requestId, "error", "Fixture request failed. Try again."));
