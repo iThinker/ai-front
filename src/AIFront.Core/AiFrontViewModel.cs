@@ -81,7 +81,7 @@ public sealed class AiFrontViewModel
             token = lifetime.Token;
             opened = true;
             version = ++generation;
-            error = null;
+            if (retryText == null) error = null;
         }
         try
         {

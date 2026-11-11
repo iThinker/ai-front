@@ -173,8 +173,13 @@ function messageContent(message) {
   return `<div class="plain-content">${esc(message.plainText ?? message.text)}</div>`;
 }
 function errorBlock(s) {
-  return s.error
-    ? `<div class="error" role="alert">${esc(s.error)}${s.canRetry ? `<div class="actions"><button data-action="retry" data-testid="retry" ${actionPending ? "disabled" : ""}>Retry response</button></div>` : ""}</div>`
+  const message =
+    s.error ||
+    (s.canRetry
+      ? "The previous request did not complete. You can retry it."
+      : "");
+  return message
+    ? `<div class="error" role="alert">${esc(message)}${s.canRetry ? `<div class="actions"><button data-action="retry" data-testid="retry" ${actionPending ? "disabled" : ""}>Retry response</button></div>` : ""}</div>`
     : "";
 }
 function commandBlock(command, id) {
