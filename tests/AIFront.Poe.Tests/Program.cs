@@ -39,6 +39,15 @@ using (var cancelled = new CancellationTokenSource())
     await session.SendAsync("cancel", request, events.Add, cancelled.Token);
     Check(events.Last().Kind == "cancelled", "cancelled request remains cancelled");
 }
+handler.Status = HttpStatusCode.Unauthorized;
+events.Clear();
+await session.SendAsync("unauthorized", request, events.Add);
+Check(events.Last().Kind == "error" && events.Last().Text.Contains("Reconnect"), "authentication repair");
+handler.Status = HttpStatusCode.Forbidden;
+events.Clear();
+await session.SendAsync("forbidden", request, events.Add);
+Check(events.Last().Kind == "error" && events.Last().Text.Contains("choose another model") && !events.Last().Text.Contains("Reconnect"), "model permission repair");
+handler.Status = HttpStatusCode.OK;
 store.Json = "{\"ApiKey\":\"different-synthetic-key\",\"ExpiresAt\":null}";
 Check((await provider.CheckSetupAsync(config)).Readiness == SetupReadiness.NeedsSetup, "changed credential invalidates old config");
 var calls = handler.Inference;
@@ -59,6 +68,7 @@ sealed class MemoryStore : ICredentialStore
 sealed class Fixture : HttpMessageHandler
 {
     public int Inference;
+    public HttpStatusCode Status = HttpStatusCode.OK;
     public string? Payload;
     public string Stream = "data: {\"type\":\"response.output_text.delta\",\"delta\":\"hello\"}\n\ndata: {\"type\":\"response.completed\",\"response\":{\"status\":\"completed\"}}\n\n";
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
@@ -70,6 +80,6 @@ sealed class Fixture : HttpMessageHandler
         }
         Inference++;
         Payload = await request.Content!.ReadAsStringAsync(cancellationToken);
-        return new(HttpStatusCode.OK) { Content = new StringContent(Stream, Encoding.UTF8, "text/event-stream") };
+        return new(Status) { Content = new StringContent(Stream, Encoding.UTF8, "text/event-stream") };
     }
 }

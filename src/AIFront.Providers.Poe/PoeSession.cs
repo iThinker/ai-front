@@ -53,7 +53,8 @@ sealed class PoeSession(PoeProviderService provider, HttpClient http, ProviderCo
             using var response = await http.SendAsync(message, HttpCompletionOption.ResponseHeadersRead, ct);
             if (!response.IsSuccessStatusCode) throw new PoeFailure((int)response.StatusCode switch
             {
-                401 or 403 => "Poe no longer accepts this connection. Reconnect in Settings.",
+                401 => "Poe no longer accepts this connection. Reconnect in Settings.",
+                403 => "Poe denied access to this model. Check your plan or permissions, or choose another model.",
                 402 => "Your Poe point balance is insufficient. Review usage at Poe.",
                 429 => "Poe usage is currently limited. Retry later.",
                 _ => "Poe could not complete this response. Check model availability and retry."
