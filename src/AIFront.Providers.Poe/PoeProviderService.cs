@@ -8,6 +8,8 @@ namespace AIFront.Providers.Poe;
 
 public sealed class PoeProviderService : IProviderService, IAccountProviderService, IModelProviderService
 {
+    public static ProviderDescriptor Descriptor => new("poe", "Poe", "poe", "Continue with your Poe account, then choose a text model. Requests use your Poe points; model availability and pricing vary.", [new("Poe account and usage", "https://poe.com/settings")], SetupKind: ProviderSetupKind.Account, UsageUrl: "https://poe.com/settings");
+
     readonly HttpClient http;
     readonly ICredentialStore store;
     readonly PoeAuthorization authorization;
