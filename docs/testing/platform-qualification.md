@@ -4,8 +4,8 @@
 
 | Target | Evidence | Limits |
 | --- | --- | --- |
-| macOS ARM64 | Core, 15 browser journeys and saved-account reuse with the owner's connected account; earlier 24 direct-account protocol cases, synthetic Keychain storage and authorized Codex replies | No inference during the account-reuse fix. Native accessibility and distribution qualification remain open |
-| Windows ARM64 | Core and three focused account-reuse journeys; earlier native process cancellation, 24 direct-account protocol cases, synthetic DPAPI storage, full 14-browser baseline, native Edge smoke and three CLI live replies | Chromium uses x64 emulation; direct ChatGPT live inference and native x64 OS are not qualified. Exact evidence and release restrictions are in the [Windows guide](windows-vm.md) and [provider guides](../providers/README.md) |
+| macOS ARM64 | Poe/core/desktop suites; 17 browser cases validated across a full run and focused rerun; native default-browser launch visibly reached Firefox. Earlier saved-account, 24 ChatGPT protocol, synthetic Keychain and authorized Codex evidence retained | No agent-initiated Poe inference. Native accessibility and distribution qualification remain open |
+| Windows ARM64 | At `5f3ae85`: Poe/core/desktop suites and three focused browser fixtures; native browser launch accepted and local page visited. Earlier full 14-browser/account/DPAPI and three CLI replies retained | OS update prevented visible browser confirmation. Later `61ac0fd`/`7f1037b` fixes have Mac evidence only. Chromium uses x64 emulation; direct-route live inference and native x64 OS are unqualified. See [reference testing](aifront.md) and [Windows guide](windows-vm.md) |
 | Windows x64 / Linux | No current native qualification run | Do not infer support from ARM64 Windows or macOS results |
 | Mobile / browser-only / consoles | No qualified personal-account execution route in this reference | Requires platform-specific architecture and provider support; desktop CLI behavior is not portable by assumption |
 

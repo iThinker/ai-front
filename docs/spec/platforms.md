@@ -20,6 +20,8 @@ No frontend or host developer is required to operate a billable relay to fill a 
 
 A browser-account adapter removes the executable-installation dependency, but does not establish universal OS support. Qualify the system-browser handoff, supported callback mechanism, credential protection, process lifecycle and provider eligibility separately. A desktop loopback callback cannot simply be assumed to work in a mobile app, console or browser-only frontend. The [ChatGPT sign-in guide](../providers/chatgpt-sign-in.md) records the direct-account reference route and its current evidence.
 
+Default-browser launch belongs on the user's client device. The desktop reference uses native OS dispatch even when its view is embedded in VS Code. For remote VS Code/SSH/WSL or a remotely hosted website, process-local browser launching is not automatically client-local: provide the appropriate extension/native bridge or manual recovery. Browser popups cannot guarantee an external system browser or shared login cookies. macOS launch was observed in Firefox; Windows launch plus a local HTTP visit was verified, while an OS-update screen prevented visual confirmation. Linux dispatch is implemented but not natively qualified.
+
 ## Qualification evidence
 
 Record each tested OS/version, OS architecture, adapter/client version and shell. Distinguish native ARM64 clients, x64 clients under Windows emulation and native Windows x64 systems. Windows ARM64 VM evidence does not qualify Windows x64, Linux, a mobile device or engine integrations.

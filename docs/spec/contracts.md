@@ -37,6 +37,14 @@ Adapters must bound output, normalize failures for user display and avoid raw st
 
 Model IDs and tuning values are not bundled into the frontend. Use documented provider defaults or advertised capabilities. The attachment capability is false until the entire host-to-adapter path is implemented and tested; visible placeholder attachment controls are not support.
 
+An optional model-catalog port declares whether explicit selection is required and returns provider-supplied IDs, display names and optional readable cost information. A required selection gates Send; empty/unavailable catalogs offer recovery without inventing a model. Store the selected ID as nonsecret configuration. Reusing the same model preserves the session; changing it follows the documented conversation-reset behavior. A public catalog is not account-entitlement evidence, and missing pricing is not a free-use guarantee.
+
+## External browser host
+
+Browser authorization is a user-initiated host action. A desktop host opens the provider-built authorization URI through the **user device's default browser handler**, independently of the embedded view. The view requests connection by provider/account; it must not supply an arbitrary URL or receive credentials/identity hints. Successful launch means the OS accepted the request, not that authorization succeeded.
+
+The reference desktop launcher accepts HTTPS provider addresses and loopback HTTP callback/test addresses, rejects unsupported schemes and user-info, bounds launch time and returns safe failure/cancellation. Native hosts may implement the same port through their OS or extension API. Pure browser pages cannot guarantee escape from an embedded browser; a remote server must not open its own browser as a substitute for the user's. Without a suitable local bridge, expose an explicit manual action and an honest limitation. The reference app's failure recovery uses a short-lived opaque local link rather than returning a sensitive provider URL. Never silently fall back to an embedded OAuth popup.
+
 ## Assistant content
 
 The controller normalizes all adapter output using the [response contract](content.md). Assistant messages expose `Text`, `Format` and a required `PlainText` fallback. Known response wrappers are extracted under the readable policy; explicit structured output, arbitrary JSON and code are preserved. History uses normalized content, not renderer-generated HTML. New providers receive this behavior through the common boundary; they still need correct assistant-channel extraction in their transport.

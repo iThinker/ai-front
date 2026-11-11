@@ -25,19 +25,21 @@ These checks are required before calling an adapter supported. Use synthetic off
 | Context/history | Fresh bounded context, normalized completed history, no failed partial turn, explicit response preference retained on retry |
 | Setup/platform | Missing client; detected versus suggested location; saved/custom path; `~`, spaces and apostrophes; sign-out/unknown auth; unsupported OS/architecture |
 | Direct account authorization | PKCE/state/nonce and signature validation; denied consent; identity without inference permission; expired/revoked credentials; single-use callback; cancel/close/replacement races; atomic refresh rotation; safe disconnect; no credentials in frontend state, URLs forwarded to the app, or logs |
+| Model catalog | Required selection gates Send; unavailable/empty catalog recovery; unknown saved model; same-model session preservation and changed-model reset; missing prices never treated as free; public catalog distinguished from account entitlement |
 | UI fallback | Same answer usable with formatting disabled; no provider-specific parsing or development controls inside AI-front |
 
 Adding a provider to the reference ViewModel automatically applies shared content normalization and produces PlainText. That does **not** automatically decode a new wire protocol or qualify an account/platform. New adapters must supply the mapping evidence above before registration is considered complete.
 
-For browser authorization, exercise the actual host lifetime: use the system browser for existing login sessions, stop/restart the local runtime during a pending attempt, and delay status responses across Cancel. Stale UI must not imply a live connection or confirmed cancellation, and old polls must not overwrite newer actions. A successful isolated callback test does not establish a usable browser handoff.
+For browser authorization, exercise the actual host lifetime: launch the user's system browser even from an embedded view, test native-launch failure, stop/restart the local runtime during a pending attempt, and delay status responses across Cancel. Stale UI must not imply a live connection or confirmed cancellation, and old polls must not overwrite newer actions. A successful isolated callback test does not establish a usable browser handoff. Saved setup must lead clearly to chat without another consent flow. Remote hosts need a browser bridge on the user's device.
 
-Apply setup cases to the declared method: a browser-account adapter needs no executable discovery test, but does need native callback and protected-storage evidence on each supported OS. Model choices must come from the selected account's live catalog or a documented provider default; a static model copied from an example is not a default contract. Distinguish metadata calls and token refresh from inference, and do not retry inference automatically after an ambiguous network failure.
+Apply setup cases to the declared method: a browser-account adapter needs no executable discovery test, but does need native callback and protected-storage evidence on each supported OS. Model choices must come from a provider catalog or documented provider default; a static model copied from an example is not a default contract. Label whether a catalog is public or account-filtered, and handle permission failures without automatically discarding a valid login. Distinguish metadata calls and token refresh from inference, and do not retry inference automatically after an ambiguous network failure.
 
 ## Current adapter distinctions
 
 | Adapter | Assistant extraction | Remaining distinction |
 | --- | --- | --- |
 | Direct ChatGPT sign-in | Responses text/refusal deltas with explicit completed terminal event | App-specific OAuth and protected storage are independent of Codex login; live entitlement and each host's distribution scope need qualification |
+| Poe | Responses text/refusal deltas with explicit completed terminal event | Public catalog requires explicit model selection; saved authorization does not establish model access, points or commercial/downstream permission |
 | Codex | Completed assistant-message item text | Structured event checks do not establish distribution rights or every account's funding |
 | Claude | Text deltas, or successful final result when no deltas were emitted | Client/account eligibility and native platform behavior remain separate |
 | Antigravity | Text deltas and successful response, with streamed/final consistency | Unknown authentication and effective tool isolation remain unqualified |

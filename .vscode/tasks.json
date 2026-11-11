@@ -97,6 +97,23 @@
 			"command": "${workspaceFolder}/scripts/run-poe-auth.sh",
 			"isBackground": true,
 			"problemMatcher": []
+		},
+		{
+			"label": "AI-front: Poe chat preview",
+			"type": "shell",
+			"command": "${workspaceFolder}/scripts/run-poe-chat.sh",
+			"isBackground": true,
+			"problemMatcher": [],
+			"windows": {
+				"command": "powershell",
+				"args": [
+					"-NoProfile",
+					"-ExecutionPolicy",
+					"Bypass",
+					"-File",
+					"${workspaceFolder}/scripts/run-poe-chat.ps1"
+				]
+			}
 		}
 	]
 }

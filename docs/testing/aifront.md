@@ -1,6 +1,8 @@
 # AI-front sample verification
 
-Updated 2026-11-10: app/bridge builds, focused core checks and **15 Mac headless Chromium scenarios** pass, including active-provider resume, saved-account reuse, explicit setup management, first-use setup, recovery, keyboard and responsive checks. Desktop and 390/320px single/multiple account layouts were reviewed. Windows ARM64 core and three focused reuse/account journeys also pass on `ca3d38f`; the earlier full Windows baseline below remains separate. The offline suite makes no live requests.
+Updated 2026-11-10: the Poe addition validates all **17 Mac browser cases across runs**: 16 passed initially; a stale-Retry test was corrected and four affected cases passed on rerun. Poe/core/desktop offline suites also passed, with desktop/390px/320px layouts reviewed. Windows ARM64 at `5f3ae85` passed those three suites and three focused browser fixtures. Later `61ac0fd` auth-error and `7f1037b` reopen-recovery fixes have focused Mac evidence only. No agent-initiated Poe inference occurred; owner consent and public catalog retrieval are separate evidence. Results: `.local/test-results/poe-chat/` and `.local/test-results/poe-windows/summary.json`.
+
+The earlier active-provider fix passed all 15 Mac browser scenarios and three focused Windows account journeys at `ca3d38f`. Keep the earlier full Windows baseline below separate from the latest focused run. The offline suite makes no live requests.
 
 Earlier authorized Codex CLI evidence automatically found the owner's installation and verified its ChatGPT login. One request, “What app am I using?”, rendered the app name with basic emphasis. Broader formatting is covered by offline fixtures. This CLI result does not establish the new direct ChatGPT route's authorization or inference.
 
@@ -22,6 +24,16 @@ dotnet run --project tests/AIFront.ChatGpt.Tests -- --native-store-test
 
 The native-store switch runs that check only; run both commands for protocol and platform-storage evidence. The regular protocol suite verifies PKCE/callback binding, issued registrations, signed token validation, permission checks, account isolation, refresh rotation across provider instances, revoked/failed sessions, bounded streaming/refusals and safe terminal failures. Real browser consent, account-specific model availability and live response completion require owner action; an offline pass is not proof of them.
 
+Poe and the default-browser host have separate offline suites:
+
+```sh
+dotnet run --project tests/AIFront.Poe.Tests
+dotnet run --project tests/AIFront.PoeAuthProbe.Tests
+dotnet run --project tests/AIFront.Desktop.Tests
+```
+
+The [Poe owner flow](poe-authentication.md) reuses a saved credential and selects a model before chat. Automated fixtures cover this journey without user points. Native browser dispatch was visibly verified on macOS; Windows accepted a launch and visited a local fixture, but an OS-update screen prevented visual confirmation. Neither check performed provider sign-in or inference.
+
 Run the repeatable browser check with Python 3.9 or newer, .NET SDK 8 and the ASP.NET Core 8 runtime. The runner checks `AIFRONT_DOTNET`, then `DOTNET`, then `PATH`, and finally installed Unity SDKs on macOS:
 
 ```sh
@@ -38,6 +50,7 @@ The runner starts and stops its own server on an available loopback port, uses t
 - Offline demo versus Your accounts through the separate Developer tools pane; every development control remains outside AI-front and hidden when that pane is collapsed, including at 320 pixels. Missing-client errors, canceled setup checks, mock sign-in recovery, saved setup reuse and a deleted executable.
 - Composer focus, Enter/Shift+Enter, synthetic IME composition across polling, draft/history preservation during navigation, oversized-message rejection and local connection recovery.
 - Waiting/Stop, explicit retry with fresh context, retained errors, provider switching, reset and loopback request restrictions.
+- Saved Poe connection to explicit model choice and chat; empty/failed catalog recovery; model changes; provider-built native browser handoff without an embedded popup. Public model availability and missing prices never imply entitlement or free usage.
 - Safe Markdown headings, emphasis, lists, quotes, code and explicit links; a development-only switch demonstrates the same completed conversation in a readable text-only frontend without another provider call or state change.
 - The observed Copilot answer `{"response":"You’re using the AI-front test app."}` becomes conversational text. Requested JSON and unrecognized multi-field JSON remain intact data, including meaningful `response` fields. Streaming uses the normalized shared state rather than provider-specific browser extraction.
 - Raw HTML stays inert text; unsafe links are inactive; remote Markdown images render only their alternate text. The malicious fixture executes no script and makes no remote image request.

@@ -4,7 +4,7 @@ Updated 2026-11-10. Owner authorization completed; safe status reports a saved c
 
 ## Owner flow
 
-1. Run the VS Code task **AI-front: Poe sign-in probe** and keep it running. Open <http://localhost:5191/> in your normal external browser, such as Firefox, and click **Connect with Poe**. This uses that browser's existing Poe session instead of an embedded browser's separate login.
+1. Run the VS Code task **AI-front: Poe sign-in probe** and keep it running. Open <http://localhost:5191/> and click **Connect with Poe** if no credential is saved. The native host opens the OS default browser even when the local page is embedded in VS Code. Its existing Poe session may avoid another login. With a saved credential, use **Open chat** directly and follow the chat-preview steps below.
 2. Sign in on Poe's official page if needed. Review the app and grant before approving; the issued credential can authorize use of the account's Poe points.
 3. Return to the local page. Success means the OAuth credential was received and saved in protected storage. The page never displays the credential. Cancel or a failed attempt leaves an existing saved credential intact.
 4. **Forget local credential** deletes the saved credential shared with the chat preview for this public client. To revoke provider access, use [Poe's key-management page](https://poe.com/api/keys). A stored credential is not continuous verification that it remains accepted remotely.
@@ -18,7 +18,7 @@ For a fresh checkout, set `AIFRONT_POE_CLIENT_ID` to your own public registratio
 ## What was verified
 
 - Offline protocol cases: correct PKCE/scope, one-use and foreign/duplicate state, denied/expired/incomplete callbacks, cancellation before/during exchange, preserved credentials after failure, finite/null/invalid expiry, bounded token responses and sanitized errors.
-- Actual local HTTP guards: foreign Host/Origin and missing/wrong browser token rejected; valid local start returns the fixed official authorization URL; forged/cancelled callbacks cannot persist a credential. No provider page was visited during these checks.
+- Actual local HTTP guards: foreign Host/Origin and missing/wrong browser token rejected; forged/cancelled callbacks cannot persist a credential. The original probe returned the official authorization URL; the current flow delegates its launch to the native host without returning it to browser JavaScript. No provider page was visited during those guard checks.
 - Offline browser flow: keyboard connect, waiting/cancel, saved reconnect/forget, missing configuration/storage failures, desktop and 320px layout with reachable controls. The browser test intercepted APIs; the middleware checks above exercised the real server separately.
 - Shared protected storage: existing ChatGPT storage names/public API retained, 24 ChatGPT offline scenarios passed, and isolated native synthetic tests covered large records, namespace separation, cross-process lease cancellation/release and deletion. No existing credentials were inspected or changed. Windows native execution was not repeated for this extraction.
 

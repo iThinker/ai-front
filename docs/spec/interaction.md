@@ -43,6 +43,8 @@ Selecting the active provider resumes the existing chat without a readiness chec
 
 For a browser-account adapter, replace installation/path controls with concise account eligibility and sign-in steps. A user-initiated action opens the provider's trusted browser flow; show waiting feedback with Cancel and keep Back/Close usable. Validate the returned account and inference permission before entering chat. A cancelled, denied or expired attempt has an inline explanation and explicit retry; it never consumes a test prompt. Offer account usage management and disconnect in Settings. Local disconnection must remain effective even when remote revocation cannot be confirmed; explain that distinction with the provider's account-management link.
 
+The host opens authorization in the system's default browser so it can reuse that browser's existing session, even when the frontend is embedded in VS Code or another app. Keep the frontend waiting in place. Provider consent or reauthentication may still be required. Explain native-launch failures and offer an explicit manual recovery action; no invisible switch to an embedded browser. Successful saved setup must provide a clear path into chat rather than leave users stranded on a connection-status page.
+
 Show saved accounts in distinct rows or cards. **Open chat** reuses a connected account locally; reusing the active configuration preserves its session without another setup check. A different saved connection is checked before activation. **Reconnect** explicitly starts browser authorization, and **Use another account** is a separate secondary action below the saved list. Disconnected accounts require sign-in. Guidance and progress labels must distinguish a local connection check from browser sign-in; never open OAuth merely because the user wants to continue an existing chat.
 
 Executable paths and terminal commands are requirements of CLI adapters. Frontends render the adapter's declared setup method rather than embed provider-specific instructions or require every provider to install a client.
@@ -60,6 +62,8 @@ Executable paths and terminal commands are requirements of CLI adapters. Fronten
 - Attachments are hidden unless both the frontend host and provider adapter support them. The first reference implementation is text-only.
 
 Opening, checking setup and editing context must not generate a reply. Reopening can retain the in-memory conversation; persistent history is outside version 0.1. Host-specific behavior such as game pause belongs to an embedding integration, not AI-front's core screen logic.
+
+If the provider requires a model, show its dynamic choices before chat can send. Explain that account access and usage costs still apply; do not imply that a catalog entry or null price authorizes free use. Settings permits changing the model. Same-model selection preserves work; a different model starts a new conversation with that change explained. Failed or unfinished turns retain their recovery affordance across Close/Open; if a retryable turn lacks an error description, show an honest generic incomplete-request message and Retry.
 
 ## Test app only
 
