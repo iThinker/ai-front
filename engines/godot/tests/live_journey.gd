@@ -37,6 +37,7 @@ func run(view: GameChat, host: Node) -> void:
 	chat.presenter.command("draft", {"text": question})
 	# Refresh the native composer from the preserved presenter draft before clicking Send.
 	chat._render()
+	_save({"sends": 1, "success": false, "stage": "sending", "prompt": question, "openHealth": 75, "sendHealth": 42})
 	_button("Send", chat).pressed.emit()
 	var completed: bool = await _wait(func(): return not chat.state.isWaiting, 130)
 	var reply := ""

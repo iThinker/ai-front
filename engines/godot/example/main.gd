@@ -37,4 +37,5 @@ func _ready() -> void:
 
 func _capture_context() -> Dictionary:
 	context_captures += 1
-	return {"state": {"application": "Godot AI-front native example", "level": 1, "health": health}, "guidance": "Explain this game's read-only state. You cannot change the game."}
+	var application := "Godot AI-front Windows example" if OS.get_name() == "Windows" else "Godot AI-front native example"
+	return {"state": {"application": application, "level": 1, "health": health}, "guidance": "Explain this game's read-only state. You cannot change the game."}
