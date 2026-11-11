@@ -14,6 +14,18 @@ var account = (await provider.ListAccountsAsync("poe")).Single();
 config = config with { ConnectionId = account.Id, ModelId = "fixture-text" };
 var models = await provider.GetModelsAsync(config);
 Check(models.Count == 1 && models[0].PriceDescription!.Contains("does not mean free"), "catalog filtering and unknown price");
+Check(models[0].Description is null && models[0].Publisher is null && models[0].DisplayName == "fixture-text", "optional catalog metadata and stable model identity");
+handler.Catalog = JsonSerializer.Serialize(new { data = new object[]
+{
+    new { id = "described", description = "  Helpful\n\tmodel\u0000 details\u202E  ", owned_by = " Maker\n Name ", display_name = "Undocumented name", architecture = new { input_modalities = new[] { "text" }, output_modalities = new[] { "text" } } },
+    new { id = "malformed", description = new { secret = "ignored" }, owned_by = 42, architecture = new { input_modalities = new[] { "text" }, output_modalities = new[] { "text" } } },
+    new { id = "bounded", description = new string('d', 10000), owned_by = new string('p', 1000), architecture = new { input_modalities = new[] { "text" }, output_modalities = new[] { "text" } } },
+    new { id = "bad-architecture", architecture = "text" }, 42
+} });
+var describedModels = await provider.GetModelsAsync(config);
+Check(describedModels.Count == 3 && describedModels[0].DisplayName == "described" && describedModels[0].Description == "Helpful model details" && describedModels[0].Publisher == "Maker Name", "documented metadata normalized without undocumented display name");
+Check(describedModels[1].Description is null && describedModels[1].Publisher is null, "malformed optional metadata ignored");
+Check(describedModels[2].Description!.Length == 2000 && describedModels[2].Publisher!.Length == 160, "catalog metadata bounded");
 Check(handler.Inference == 0, "setup does not infer");
 var session = provider.CreateSession(config);
 var request = new ChatRequest("hello", new("{\"view\":\"fixture\"}"), [new("prior", "answer")]);
@@ -87,6 +99,7 @@ sealed class MemoryStore : ICredentialStore
 }
 sealed class Fixture : HttpMessageHandler
 {
+    public string? Catalog;
     public int Inference;
     public HttpStatusCode Status = HttpStatusCode.OK;
     public string? Payload;
@@ -101,7 +114,7 @@ sealed class Fixture : HttpMessageHandler
         if (request.RequestUri!.AbsolutePath == "/v1/models")
         {
             if (request.Headers.Authorization is not null) throw new Exception("Public catalog must not send credential");
-            return new(HttpStatusCode.OK) { Content = new StringContent("{\"data\":[{\"id\":\"fixture-text\",\"architecture\":{\"input_modalities\":[\"text\"],\"output_modalities\":[\"text\"]},\"pricing\":null},{\"id\":\"image\",\"architecture\":{\"input_modalities\":[\"text\"],\"output_modalities\":[\"image\"]}}]}") };
+            return new(HttpStatusCode.OK) { Content = new StringContent(Catalog ?? "{\"data\":[{\"id\":\"fixture-text\",\"architecture\":{\"input_modalities\":[\"text\"],\"output_modalities\":[\"text\"]},\"pricing\":null},{\"id\":\"image\",\"architecture\":{\"input_modalities\":[\"text\"],\"output_modalities\":[\"image\"]}}]}") };
         }
         CheckRequest(request);
         Inference++;

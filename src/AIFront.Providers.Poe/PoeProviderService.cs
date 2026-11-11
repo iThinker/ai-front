@@ -133,7 +133,7 @@ public sealed class PoeProviderService : IProviderService, IAccountProviderServi
         var models = new List<ProviderModel>();
         foreach (var model in document.RootElement.GetProperty("data").EnumerateArray())
         {
-            if (!model.TryGetProperty("architecture", out var architecture) || !HasText(architecture, "input_modalities") || !HasText(architecture, "output_modalities")) continue;
+            if (model.ValueKind != JsonValueKind.Object || !model.TryGetProperty("architecture", out var architecture) || !HasText(architecture, "input_modalities") || !HasText(architecture, "output_modalities")) continue;
             var id = PoeProtocol.String(model, "id");
             if (string.IsNullOrWhiteSpace(id) || id.Length > 256) continue;
             model.TryGetProperty("pricing", out var pricing);
@@ -141,11 +141,33 @@ public sealed class PoeProviderService : IProviderService, IAccountProviderServi
             var output = PoeProtocol.String(pricing, "completion");
             var perRequest = PoeProtocol.String(pricing, "request");
             var price = prompt is null && output is null && perRequest is null ? "Price unavailable; this does not mean free." : "Poe reports usage-based pricing. Requests use your Poe points.";
-            models.Add(new(id, id, price));
+            models.Add(new(id, id, price, Metadata(model, "description", 2000), Metadata(model, "owned_by", 160)));
         }
         return models;
     }
-    static bool HasText(JsonElement architecture, string key) => architecture.TryGetProperty(key, out var values) && values.ValueKind == JsonValueKind.Array && values.EnumerateArray().Any(value => value.ValueKind == JsonValueKind.String && value.GetString() == "text");
+    static string? Metadata(JsonElement model, string key, int limit)
+    {
+        var value = PoeProtocol.String(model, key);
+        if (value is null) return null;
+        var text = new StringBuilder(Math.Min(value.Length, limit));
+        var pendingSpace = false;
+        foreach (var character in value)
+        {
+            if (char.IsWhiteSpace(character) || char.IsControl(character))
+            {
+                pendingSpace = text.Length > 0;
+                continue;
+            }
+            if (char.GetUnicodeCategory(character) == System.Globalization.UnicodeCategory.Format) continue;
+            if (pendingSpace && text.Length < limit) text.Append(' ');
+            pendingSpace = false;
+            if (text.Length == limit) break;
+            text.Append(character);
+        }
+        if (text.Length > 0 && char.IsHighSurrogate(text[^1])) text.Length--;
+        return text.Length == 0 ? null : text.ToString().TrimEnd();
+    }
+    static bool HasText(JsonElement architecture, string key) => architecture.ValueKind == JsonValueKind.Object && architecture.TryGetProperty(key, out var values) && values.ValueKind == JsonValueKind.Array && values.EnumerateArray().Any(value => value.ValueKind == JsonValueKind.String && value.GetString() == "text");
 }
 
 sealed class PoeFailure(string message, ChatErrorCode code = ChatErrorCode.ResponseIncomplete) : Exception(message)

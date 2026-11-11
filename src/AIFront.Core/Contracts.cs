@@ -32,7 +32,7 @@ public interface IAccountProviderService
 }
 public sealed record ProviderDescriptor(string Id, string Name, string IconKey, string Instructions, IReadOnlyList<ProviderLink> Links, bool AttachmentsSupported = false, ProviderSetupGuide? Setup = null, ProviderSetupKind SetupKind = ProviderSetupKind.Executable, string? UsageUrl = null);
 public sealed record ProviderConfig(string ProviderId, string Path, string? ConnectionId = null, string? ModelId = null);
-public sealed record ProviderModel(string Id, string DisplayName, string? PriceDescription = null);
+public sealed record ProviderModel(string Id, string DisplayName, string? PriceDescription = null, string? Description = null, string? Publisher = null);
 public interface IModelProviderService
 {
     bool RequiresModelSelection(string providerId);
