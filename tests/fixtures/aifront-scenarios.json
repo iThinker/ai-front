@@ -1,25 +1,153 @@
 {
   "version": 1,
   "normalization": [
-    { "id": "plain", "input": "A native response.", "userMessage": "Help", "format": "plain_text", "expectedText": "A native response.", "expectedPlainText": "A native response." },
-    { "id": "response-envelope", "input": "{\"response\":\"A native response.\"}", "userMessage": "Help", "format": "markdown", "expectedText": "A native response.", "expectedPlainText": "A native response." },
-    { "id": "explicit-json", "input": "{\"response\":\"keep this\"}", "userMessage": "Return JSON", "format": "markdown", "expectedText": "{\"response\":\"keep this\"}", "expectedPlainText": "{\"response\":\"keep this\"}" },
-    { "id": "arbitrary-json", "input": "{\"response\":\"keep this\",\"count\":2}", "userMessage": "Help", "format": "markdown", "expectedText": "{\"response\":\"keep this\",\"count\":2}", "expectedPlainText": "{\"response\":\"keep this\",\"count\":2}" },
-    { "id": "plain-code", "input": "<script>literal</script>\n```code```", "userMessage": "Help", "format": "plain_text", "expectedText": "<script>literal</script>\n```code```", "expectedPlainText": "<script>literal</script>\n```code```" }
+    {
+      "id": "plain",
+      "input": "A native response.",
+      "userMessage": "Help",
+      "format": "plain_text",
+      "expectedText": "A native response.",
+      "expectedPlainText": "A native response."
+    },
+    {
+      "id": "response-envelope",
+      "input": "{\"response\":\"A native response.\"}",
+      "userMessage": "Help",
+      "format": "markdown",
+      "expectedText": "A native response.",
+      "expectedPlainText": "A native response."
+    },
+    {
+      "id": "explicit-json",
+      "input": "{\"response\":\"keep this\"}",
+      "userMessage": "Return JSON",
+      "format": "markdown",
+      "expectedText": "{\"response\":\"keep this\"}",
+      "expectedPlainText": "{\"response\":\"keep this\"}"
+    },
+    {
+      "id": "arbitrary-json",
+      "input": "{\"response\":\"keep this\",\"count\":2}",
+      "userMessage": "Help",
+      "format": "markdown",
+      "expectedText": "{\"response\":\"keep this\",\"count\":2}",
+      "expectedPlainText": "{\"response\":\"keep this\",\"count\":2}"
+    },
+    {
+      "id": "plain-code",
+      "input": "<script>literal</script>\n```code```",
+      "userMessage": "Help",
+      "format": "plain_text",
+      "expectedText": "<script>literal</script>\n```code```",
+      "expectedPlainText": "<script>literal</script>\n```code```"
+    },
+    {
+      "id": "duplicate-envelope",
+      "input": "{\"response\":\"first\",\"response\":\"second\"}",
+      "userMessage": "Help",
+      "format": "markdown",
+      "expectedText": "{\"response\":\"first\",\"response\":\"second\"}",
+      "expectedPlainText": "{\"response\":\"first\",\"response\":\"second\"}"
+    }
   ],
   "context": [
-    { "id": "object", "json": "{\"scene\":\"native\",\"revision\":1}", "guidance": "Answer concisely.", "accepted": true },
-    { "id": "array", "json": "[1,2,3]", "guidance": "", "accepted": false },
-    { "id": "scalar", "json": "42", "guidance": "", "accepted": false },
-    { "id": "malformed", "json": "{", "guidance": "", "accepted": false },
-    { "id": "duplicate-fields", "json": "{\"x\":1,\"x\":2}", "guidance": "", "accepted": false },
-    { "id": "deep", "json": "{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":1}}}}}}}}}", "guidance": "", "accepted": false },
-    { "id": "oversize-guidance", "json": "{}", "guidance": "", "guidanceRepeat": 16385, "accepted": false }
+    {
+      "id": "object",
+      "json": "{\"scene\":\"native\",\"revision\":1}",
+      "guidance": "Answer concisely.",
+      "accepted": true
+    },
+    {
+      "id": "array",
+      "json": "[1,2,3]",
+      "guidance": "",
+      "accepted": false
+    },
+    {
+      "id": "scalar",
+      "json": "42",
+      "guidance": "",
+      "accepted": false
+    },
+    {
+      "id": "malformed",
+      "json": "{",
+      "guidance": "",
+      "accepted": false
+    },
+    {
+      "id": "duplicate-fields",
+      "json": "{\"x\":1,\"x\":2}",
+      "guidance": "",
+      "accepted": false
+    },
+    {
+      "id": "deep",
+      "json": "{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":{\"a\":1}}}}}}}}}",
+      "guidance": "",
+      "accepted": false
+    },
+    {
+      "id": "oversize-guidance",
+      "json": "{}",
+      "guidance": "",
+      "guidanceRepeat": 16385,
+      "accepted": false
+    }
   ],
   "journeys": [
-    { "id": "first-use", "commands": ["open", "select", "confirm", "settings", "back"], "screens": ["providers", "setup", "chat", "settings", "chat"], "inferenceCount": 0 },
-    { "id": "fresh-context", "commands": ["open", "send", "send"], "contextCaptures": 3, "inferenceCount": 2 },
-    { "id": "capture-failure", "commands": ["send", "retry"], "contextCaptures": 2, "inferenceCount": 1, "preserveFailedMessage": true },
-    { "id": "close", "commands": ["draft", "close", "open"], "preserveDraft": true, "captureWhileClosed": false, "inferenceCount": 0 }
+    {
+      "id": "first-use",
+      "commands": [
+        "open",
+        "select",
+        "confirm",
+        "settings",
+        "back"
+      ],
+      "screens": [
+        "providers",
+        "setup",
+        "chat",
+        "settings",
+        "chat"
+      ],
+      "inferenceCount": 0,
+      "precondition": "missingSetup"
+    },
+    {
+      "id": "fresh-context",
+      "commands": [
+        "open",
+        "send",
+        "send"
+      ],
+      "contextCaptures": 3,
+      "inferenceCount": 2,
+      "precondition": "readySavedSetup"
+    },
+    {
+      "id": "capture-failure",
+      "commands": [
+        "send",
+        "retry"
+      ],
+      "contextCaptures": 2,
+      "inferenceCount": 1,
+      "preserveFailedMessage": true,
+      "precondition": "readySavedSetup"
+    },
+    {
+      "id": "close",
+      "commands": [
+        "draft",
+        "close",
+        "open"
+      ],
+      "preserveDraft": true,
+      "captureWhileClosed": false,
+      "inferenceCount": 0,
+      "precondition": "readySavedSetup"
+    }
   ]
 }
