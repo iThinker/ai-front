@@ -14,6 +14,7 @@ public sealed class PoeProviderService : IProviderService, IAccountProviderServi
     readonly ICredentialStore store;
     readonly PoeAuthorization authorization;
     TaskCompletionSource<ProviderSetupResult>? completion;
+    string? savedRevision;
 
     public PoeProviderService(HttpClient http, string clientId, string redirectUri, ICredentialStore? store = null)
     {
@@ -23,14 +24,17 @@ public sealed class PoeProviderService : IProviderService, IAccountProviderServi
         {
             await using var lease = await this.store.AcquireAsync(ct);
             await this.store.WriteAsync(JsonSerializer.Serialize(credential), ct);
+            savedRevision = Revision(credential.ApiKey);
         });
     }
 
     public async Task<bool> CompleteCallbackAsync(IReadOnlyDictionary<string, string[]> query)
     {
+        var attempt = completion;
         var saved = await authorization.CompleteAsync(query);
-        if (saved) completion?.TrySetResult(new(SetupReadiness.Ready, ConnectionId: (await CredentialAsync(default))?.Revision));
-        else if (authorization.Status.Phase == "error") completion?.TrySetResult(new(SetupReadiness.NeedsSetup, authorization.Status.Message));
+        if (!ReferenceEquals(attempt, completion)) return saved;
+        if (saved) attempt?.TrySetResult(new(SetupReadiness.Ready, ConnectionId: savedRevision));
+        else if (authorization.Status.Phase == "error") attempt?.TrySetResult(new(SetupReadiness.NeedsSetup, authorization.Status.Message));
         return saved;
     }
 
@@ -109,11 +113,12 @@ public sealed class PoeProviderService : IProviderService, IAccountProviderServi
         {
             var value = JsonSerializer.Deserialize<PoeCredential>(json);
             if (string.IsNullOrWhiteSpace(value?.ApiKey)) return null;
-            var revision = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(value.ApiKey)));
+            var revision = Revision(value.ApiKey);
             return new(value.ApiKey, revision, value.ExpiresAt is null || value.ExpiresAt > DateTimeOffset.UtcNow);
         }
         catch (JsonException) { return null; }
     }
+    static string Revision(string key) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(key)));
     sealed record StoredCredential(string Key, string Revision, bool Valid);
 
     public bool RequiresModelSelection(string providerId) => true;
@@ -135,7 +140,7 @@ public sealed class PoeProviderService : IProviderService, IAccountProviderServi
             var prompt = PoeProtocol.String(pricing, "prompt");
             var output = PoeProtocol.String(pricing, "completion");
             var perRequest = PoeProtocol.String(pricing, "request");
-            var price = prompt is null && output is null && perRequest is null ? "Price unavailable; this does not mean free." : $"Provider-listed prices: input {prompt ?? "unknown"}, output {output ?? "unknown"}, request {perRequest ?? "unknown"}. Uses your Poe points.";
+            var price = prompt is null && output is null && perRequest is null ? "Price unavailable; this does not mean free." : "Poe reports usage-based pricing. Requests use your Poe points.";
             models.Add(new(id, id, price));
         }
         return models;
