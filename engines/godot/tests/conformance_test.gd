@@ -48,6 +48,15 @@ func run() -> void:
 	presenter.command("confirm", {"path": "/example/second"})
 	port.setup_checked.emit(true, "", port.attempts.back())
 	assert(presenter.state.messages.is_empty() and presenter._history.is_empty())
+	presenter.context_source = func(): return null
+	presenter.command("send", {"text": "capture failure question"})
+	assert(presenter.state.canRetry and presenter.state.draft == "capture failure question")
+	var message_count: int = presenter.state.messages.size()
+	var request_count := port.requests
+	presenter.context_source = func(): return {"state": {"health": 42}}
+	presenter.command("retry")
+	assert(port.requests == request_count + 1 and presenter.state.messages.size() == message_count)
+	port.response.emit(presenter._request_id, "completed", "Recovered", "plain_text")
 	var fixtures_path := ProjectSettings.globalize_path("res://../../tests/fixtures/aifront-scenarios.json")
 	var fixtures: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(fixtures_path))
 	for fixture in fixtures.normalization:

@@ -258,23 +258,23 @@ func _send(text: String, retry: bool = false) -> void:
 	if text.strip_edges().is_empty() or text.to_utf8_buffer().size() > 16384:
 		state.error = "Enter a message of at most 16 KiB."
 		return
+	_last_question = text
 	if not retry:
 		state.draft = text
+		state.messages.append({"role": "user", "text": text, "plainText": text})
+		_trim_messages()
 	var context: Variant = _capture()
 	if context == null:
 		_chat_error = state.error
-		_chat_retry = false
+		_chat_retry = true
+		state.canRetry = true
 		return
 	_chat_error = null
 	_chat_retry = false
 	state.error = null
 	state.canRetry = false
-	_last_question = text
-	if not retry:
+	if not retry or state.draft == text:
 		state.draft = ""
-	if not retry:
-		state.messages.append({"role": "user", "text": text, "plainText": text})
-	_trim_messages()
 	state.isWaiting = true
 	_request_id += 1
 	var request: Dictionary = context
