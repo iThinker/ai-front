@@ -1,292 +1,279 @@
 @tool
+class_name GameChat
 extends Control
 
-## Emitted when the host should supply a fresh JSON-compatible snapshot.
-signal context_requested
+## Native AI-front view. The host supplies a desktop runtime and read-only context.
+@export var runtime_path := ""
+@export var application_id := "godot-aifront"
+@export var settings_path := "user://aifront-settings.json"
+@export var provider_ids := "codex,chatgpt,copilot"
 
-var provider: GameChatProviderSession
-var _context: Variant = null
-var _guidance := ""
-var _scope := ""
-var _approved_scope := ""
-var _open := false
-var _capturing_preview := false
-var _response_bytes := 0
-var _history_bytes := 0
-var _deadline: Timer
-var _revision := 0
-var _next_id := 0
-var _active_id := 0
-var _consent: CheckBox
-var _transcript: RichTextLabel
-var _input: LineEdit
-var _send: Button
-var _status: Label
-var _scope_view: RichTextLabel
+var context_source: Callable
+var fixture := ""
+var state: Dictionary = {}
+var runtime: AIFrontRuntimeClient
+var _body: VBoxContainer
+var _root: VBoxContainer
+var _local_error := ""
+var _opened := false
+var _query := ""
+var _chosen_model := ""
+var _last_candidate := ""
+var _rendering := false
 
 func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var margin := MarginContainer.new()
+	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	for side in ["left", "top", "right", "bottom"]:
+		margin.add_theme_constant_override("margin_" + side, 16)
+	add_child(margin)
+	_root = VBoxContainer.new()
+	_root.add_theme_constant_override("separation", 10)
+	margin.add_child(_root)
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_root.add_child(scroll)
+	_body = VBoxContainer.new()
+	_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_body.add_theme_constant_override("separation", 10)
+	scroll.add_child(_body)
 	if Engine.is_editor_hint():
-		return
-	_deadline = Timer.new()
-	_deadline.one_shot = true
-	_deadline.ignore_time_scale = true
-	_deadline.process_mode = Node.PROCESS_MODE_ALWAYS
-	_deadline.wait_time = 120.0
-	_deadline.timeout.connect(_on_timeout)
-	add_child(_deadline)
-	var box := VBoxContainer.new()
-	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(box)
-	_status = Label.new()
-	box.add_child(_status)
-	_transcript = RichTextLabel.new()
-	_transcript.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	box.add_child(_transcript)
-	_scope_view = RichTextLabel.new()
-	_scope_view.custom_minimum_size.y = 80
-	box.add_child(_scope_view)
-	_consent = CheckBox.new()
-	_consent.text = "Share current game state"
-	_consent.toggled.connect(_on_consent_changed)
-	box.add_child(_consent)
-	_input = LineEdit.new()
-	_input.placeholder_text = "Message"
-	_input.text_submitted.connect(func(_text: String): send_message())
-	box.add_child(_input)
-	var row := HBoxContainer.new()
-	box.add_child(row)
-	_send = Button.new()
-	_send.text = "Send"
-	_send.pressed.connect(send_message)
-	row.add_child(_send)
-	var stop := Button.new()
-	stop.text = "Stop"
-	stop.pressed.connect(cancel)
-	row.add_child(stop)
-	var review := Button.new()
-	review.text = "Review game state"
-	review.pressed.connect(refresh_preview)
-	row.add_child(review)
-	var clear := Button.new()
-	clear.text = "Clear chat"
-	clear.pressed.connect(clear_history)
-	row.add_child(clear)
-	_update_status()
-
-## Connects a provider session. The default session is unavailable.
-func set_provider(session: GameChatProviderSession) -> void:
-	_clear_context()
-	if provider != null and provider.event.is_connected(_on_event):
-		provider.event.disconnect(_on_event)
-	provider = session
-	if provider != null:
-		provider.event.connect(_on_event)
-	_update_status()
-
-## Call when opening the chat; the host should respond to context_requested.
-func open_chat() -> void:
-	_clear_context()
-	_open = true
-	visible = true
-	refresh_preview()
-
-## Request a local snapshot for review before granting consent.
-func refresh_preview() -> void:
-	if not _open:
-		return
-	_clear_context()
-	_capturing_preview = true
-	context_requested.emit()
-	_capturing_preview = false
-
-## Hide the chat, cancel its request, and discard the snapshot and approval.
-func close_chat() -> void:
-	_open = false
-	_clear_context()
-	visible = false
-
-func _clear_context() -> void:
-	cancel()
-	_context = null
-	_guidance = ""
-	_scope = ""
-	_revision += 1
-	_revoke_consent()
-	_show_scope()
-
-func _revoke_consent() -> void:
-	_approved_scope = ""
-	if _consent != null:
-		_consent.set_pressed_no_signal(false)
-
-## Replace the snapshot after a game-state change. JSON-compatible values only.
-func set_context(snapshot: Variant, guidance: String = "") -> bool:
-	if not _open or (not _capturing_preview and (_consent == null or not _consent.button_pressed)):
-		return false
-	if typeof(snapshot) not in [TYPE_DICTIONARY, TYPE_ARRAY] or not _valid_json(snapshot, 0, [16384]):
-		_clear_context()
-		return false
-	var encoded := JSON.stringify(snapshot)
-	if encoded.to_utf8_buffer().size() + guidance.to_utf8_buffer().size() > 16384:
-		_clear_context()
-		return false
-	var scope := JSON.stringify([_shape(snapshot), guidance])
-	if scope != _scope:
-		cancel()
-		_revoke_consent()
-	_context = JSON.parse_string(encoded)
-	_guidance = guidance
-	_scope = scope
-	_revision += 1
-	_show_scope()
-	return true
-
-func _show_scope() -> void:
-	if _scope_view != null:
-		_scope_view.text = "No game state available" if _scope.is_empty() else "State fields and types, then guidance:\n" + _scope
-
-func _shape(value: Variant) -> Variant:
-	match typeof(value):
-		TYPE_DICTIONARY:
-			var fields := {}
-			for key in value:
-				fields[key] = _shape(value[key])
-			return ["object", fields]
-		TYPE_ARRAY:
-			var items: Array[String] = []
-			for item in value:
-				var item_shape := JSON.stringify(_shape(item))
-				if not items.has(item_shape):
-					items.append(item_shape)
-			items.sort()
-			return ["array", items]
-		TYPE_NIL: return "null"
-		TYPE_BOOL: return "boolean"
-		TYPE_INT, TYPE_FLOAT: return "number"
-		TYPE_STRING: return "string"
-	return "invalid"
-
-func _valid_json(value: Variant, depth: int, budget: Array) -> bool:
-	budget[0] -= 1
-	if depth > 8 or budget[0] < 0:
-		return false
-	match typeof(value):
-		TYPE_NIL, TYPE_BOOL, TYPE_INT:
-			return true
-		TYPE_STRING:
-			budget[0] -= value.to_utf8_buffer().size()
-			return budget[0] >= 0
-		TYPE_FLOAT:
-			return is_finite(value)
-		TYPE_ARRAY:
-			for item in value:
-				if not _valid_json(item, depth + 1, budget):
-					return false
-			return true
-		TYPE_DICTIONARY:
-			for key in value:
-				if typeof(key) != TYPE_STRING:
-					return false
-				budget[0] -= key.to_utf8_buffer().size()
-				if budget[0] < 0 or not _valid_json(value[key], depth + 1, budget):
-					return false
-			return true
-	return false
-
-## Sends the current input using the configured session and consent choice.
-func send_message() -> void:
-	if not _open or _input == null or _input.text.strip_edges().is_empty():
-		return
-	if provider == null or not provider.is_available():
-		_update_status()
-		return
-	cancel()
-	if _consent.button_pressed:
-		var previous_revision := _revision
-		context_requested.emit()
-		if _revision == previous_revision:
-			_clear_context()
-		if not _open or not _consent.button_pressed or _context == null:
-			_status.text = "Game state changed or could not be refreshed. Review it before sending."
-			return
-	if not _open or provider == null or not provider.is_available():
-		_update_status()
-		return
-	var message := _input.text
-	if message.to_utf8_buffer().size() > 16384 or not _append("You: " + message + "\nAssistant: "):
-		_status.text = "Message or chat history limit reached."
-		return
-	_next_id += 1
-	_active_id = _next_id
-	_response_bytes = 0
-	_deadline.start()
-	_input.clear()
-	var request := {"message": message, "context_revision": _revision}
-	if _consent.button_pressed and _context != null:
-		request["context"] = _context.duplicate(true)
-		if not _guidance.is_empty():
-			request["guidance"] = _guidance
-	provider.send(_active_id, request)
-
-func _append(value: String) -> bool:
-	var length := value.to_utf8_buffer().size()
-	if _history_bytes + length > 262144:
-		return false
-	_history_bytes += length
-	_transcript.append_text(value)
-	return true
-
-func _on_timeout() -> void:
-	if _active_id != 0:
-		cancel()
-		_status.text = "Request timed out."
-
-## Clear the displayed transcript and cancel any active request.
-func clear_history() -> void:
-	cancel()
-	_history_bytes = 0
-	if _transcript != null:
-		_transcript.clear()
-
-## Cancels the active request and ignores any subsequent completion.
-func cancel() -> void:
-	var old_id := _active_id
-	_active_id = 0
-	if _deadline != null:
-		_deadline.stop()
-	if old_id != 0 and provider != null:
-		provider.cancel(old_id)
-
-func _on_consent_changed(enabled: bool) -> void:
-	cancel()
-	if enabled and not _scope.is_empty() and _open:
-		_approved_scope = _scope
+		_label("AI-front — native game overlay")
+		_label("Configure the runtime path and supply bounded read-only host context.")
 	else:
-		_clear_context()
+		_render()
 
-func _on_event(request_id: int, kind: String, text: String) -> void:
-	if not Thread.is_main_thread():
-		return
-	if request_id != _active_id or request_id == 0:
-		return
-	if kind not in ["delta", "completed", "error", "cancelled"]:
-		return
-	_response_bytes += text.to_utf8_buffer().size()
-	if _response_bytes > 65536 or not _append(("Error: " if kind == "error" else "") + text + ("\n" if kind in ["completed", "error"] else "")):
-		cancel()
-		_status.text = "Response or chat history limit reached."
-		return
-	if kind in ["completed", "error", "cancelled"]:
-		_active_id = 0
-		_deadline.stop()
+## Opens the provider/setup/chat flow without sending an inference request.
+func open_chat() -> void:
+	show()
+	_opened = true
+	if runtime == null or runtime.process_id < 0:
+		if runtime != null:
+			runtime.queue_free()
+		runtime = AIFrontRuntimeClient.new()
+		runtime.context_source = context_source
+		runtime.state_changed.connect(_on_state)
+		runtime.failed.connect(func(message): _local_error = message; _render())
+		runtime.command_finished.connect(func(_id, error):
+			if error != null:
+				_local_error = str(error)
+				_render()
+		)
+		add_child(runtime)
+		var executable := runtime_path
+		if executable.is_empty():
+			executable = OS.get_executable_path().get_base_dir().path_join("aifront-runtime/AIFront.EngineWorker")
+		var arguments := PackedStringArray(["--settings", ProjectSettings.globalize_path(settings_path), "--application-id", application_id, "--providers", provider_ids])
+		if not fixture.is_empty():
+			arguments.append_array(["--fixture", fixture])
+		if not runtime.start(executable, arguments):
+			return
+	_send("open")
 
-func _update_status() -> void:
-	if _status == null:
-		return
-	var available := provider != null and provider.is_available()
-	_status.text = "Provider available" if available else "Provider unavailable"
-	_send.disabled = not available
+## Closes the overlay and cancels active work while retaining the draft and transcript.
+func close_chat() -> void:
+	_opened = false
+	_send("close")
+	hide()
 
-func _exit_tree() -> void:
-	_open = false
-	_clear_context()
+func _send(action: String, fields: Dictionary = {}) -> void:
+	_local_error = ""
+	if runtime != null:
+		runtime.command(action, fields)
+
+func _on_state(value: Dictionary) -> void:
+	var prior := state.duplicate(true)
+	state = value
+	prior.erase("draft")
+	var comparison := state.duplicate(true)
+	comparison.erase("draft")
+	if prior == comparison:
+		return
+	_render()
+
+func _label(text: String) -> Label:
+	var label := Label.new()
+	label.text = text
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_body.add_child(label)
+	return label
+
+func _button(text: String, action: Callable, key: String = "") -> Button:
+	var button := Button.new()
+	button.text = text
+	button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	button.custom_minimum_size.y = 38
+	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	button.set_meta("focus_key", key if not key.is_empty() else text)
+	button.pressed.connect(action)
+	_body.add_child(button)
+	return button
+
+func _field(text: String, placeholder: String, key: String) -> LineEdit:
+	var input := LineEdit.new()
+	input.text = text
+	input.placeholder_text = placeholder
+	input.set_meta("focus_key", key)
+	input.custom_minimum_size.y = 38
+	_body.add_child(input)
+	return input
+
+func _render() -> void:
+	if _body == null:
+		return
+	var focused := get_viewport().gui_get_focus_owner()
+	var focus_key: String = str(focused.get_meta("focus_key", "")) if focused != null else ""
+	var caret: int = focused.caret_column if focused is LineEdit else 0
+	for child in _body.get_children():
+		_body.remove_child(child)
+		child.queue_free()
+	_rendering = true
+	_label("AI-front").add_theme_font_size_override("font_size", 24)
+	var screen: String = state.get("screen", "launcher")
+	if not _local_error.is_empty():
+		_label(_local_error)
+	if screen == "launcher":
+		_label("Ask about your current game using your own AI account.")
+		_button("Open AI-front", open_chat)
+	elif screen == "providers":
+		_label("Choose your provider")
+		for provider in state.get("providers", []):
+			_button(str(provider.name), func(): _send("select", {"providerId": provider.id}))
+		_button("Back", func(): _send("back"))
+	elif screen == "setup":
+		_render_setup()
+	elif screen == "settings":
+		_render_settings()
+	elif screen == "chat":
+		_render_chat()
+	if screen != "launcher":
+		_button("Close AI-front", close_chat)
+	_rendering = false
+	for child in _body.get_children():
+		if child.get_meta("focus_key", "") == focus_key and not focus_key.is_empty():
+			child.grab_focus()
+			if child is LineEdit:
+				child.caret_column = caret
+			break
+
+func _render_setup() -> void:
+	var candidate: Dictionary = state.get("candidate") if state.get("candidate") is Dictionary else {}
+	_label("Set up " + str(candidate.get("name", "provider")))
+	_label(str(candidate.get("instructions", "Use your own provider account. Credentials stay with the approved provider client.")))
+	if candidate.get("setupKind", "executable") == "account":
+		for account in state.get("accounts", []) if state.get("accounts") is Array else []:
+			_label(str(account.label))
+			if account.get("connected", false):
+				_button("Open chat", func(): _send("continue-account", {"accountId": account.id}))
+			_button("Reconnect", func(): _send("sign-in", {"accountId": account.id}))
+		_button("Use another account", func(): _send("sign-in"))
+	else:
+		var setup: Dictionary = candidate.get("setup") if candidate.get("setup") is Dictionary else {}
+		for step in setup.get("steps", []):
+			_label(str(step.title) + "\n" + str(step.text))
+			if step.get("command") != null:
+				_label(str(step.command))
+		_label(str(state.get("candidatePathSource", "")))
+		var path := _field(str(state.get("candidatePath", "")), "Installed provider client path", "path")
+		_button("Check provider setup", func(): _send("confirm", {"path": path.text}))
+		_button("Find installed client", func(): _send("discover"))
+	for link in candidate.get("links", []):
+		_button(str(link.label), func(): _send("open-link", {"url": link.url}))
+	if state.get("isCheckingSetup", false):
+		_label("Checking setup… Complete sign-in in your browser if prompted.")
+		_button("Cancel sign-in", func(): _send("cancel-sign-in"))
+	_error()
+	_button("Back", func(): _send("back"))
+
+func _render_settings() -> void:
+	_label("Settings")
+	_label("Model")
+	_label(str(state.get("activeModelId", "Provider default")))
+	if state.get("models") is Array and not state.models.is_empty():
+		_button("Change model", func(): _send("change-model"))
+	_label("Account / client setup")
+	_label(str(state.get("activeAccountLabel", "Your provider's installed client")))
+	_button("Manage account or client", func(): _send("configure-provider"))
+	_label("Provider")
+	_button("Choose provider", func(): _send("providers"))
+	_error()
+	_button("Back", func(): _send("back"))
+	_button("Disconnect", func(): _send("disconnect"))
+
+func _render_chat() -> void:
+	var active: Dictionary = state.get("activeProvider") if state.get("activeProvider") is Dictionary else {}
+	_label(str(active.get("name", "Chat")))
+	_button("Settings", func(): _send("settings"))
+	if state.get("isChoosingModel", false):
+		_render_models()
+		return
+	for message in state.get("messages", []):
+		_label(("You" if message.role == "user" else "Assistant") + "\n" + str(message.get("plainText", message.text)))
+	if state.get("isWaiting", false):
+		_label("Waiting for your provider…")
+		_button("Stop", func(): _send("stop"))
+	_error()
+	var input := TextEdit.new()
+	input.set_meta("focus_key", "composer")
+	input.text = str(state.get("draft", ""))
+	input.placeholder_text = "Ask about your game…"
+	input.custom_minimum_size.y = 96
+	input.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
+	input.text_changed.connect(func():
+		if not _rendering:
+			_send("draft", {"text": input.text})
+	)
+	input.gui_input.connect(func(event):
+		if event is InputEventKey and event.pressed and event.keycode == KEY_ENTER and not event.shift_pressed and not input.has_ime_text():
+			input.accept_event()
+			if not state.get("isWaiting", false) and not input.text.strip_edges().is_empty():
+				_send("send", {"text": input.text})
+	)
+	_body.add_child(input)
+	var send := _button("Send", func(): _send("send", {"text": input.text}))
+	send.disabled = state.get("isWaiting", false)
+
+func _render_models() -> void:
+	_label("Choose model")
+	var models: Array = state.get("models", []) if state.get("models") is Array else []
+	var provider: Dictionary = state.get("activeProvider") if state.get("activeProvider") is Dictionary else {}
+	if _last_candidate != str(provider.get("id", "")):
+		_query = ""
+		_chosen_model = ""
+		_last_candidate = str(provider.get("id", ""))
+	if models.size() > 5:
+		var search := _field(_query, "Search models", "search")
+		search.text_changed.connect(func(value): _query = value; _render())
+		if not _query.is_empty():
+			_button("Clear search", func(): _query = ""; _render())
+	var count := 0
+	for model in models:
+		if not _query.is_empty() and not (str(model.id) + " " + str(model.displayName) + " " + str(model.get("publisher", ""))).to_lower().contains(_query.to_lower()):
+			continue
+		count += 1
+		_button(str(model.displayName), func(): _chosen_model = str(model.id); _render())
+		if _chosen_model == str(model.id):
+			for field in ["publisher", "description", "priceDescription"]:
+				if model.get(field) != null:
+					_label(str(model[field]))
+			_button("Use this model", func(): _send("choose-model", {"modelId": model.id}))
+	_label(str(count) + " of " + str(models.size()) + " models" if count > 0 else "No matching models")
+	if not _chosen_model.is_empty() and count == 0:
+		_label("Your pending model remains selected. Clear search to see it.")
+	_button("Reload models", func(): _send("retry-models"))
+	_error()
+	_button("Back", func(): _send("back"))
+
+func _error() -> void:
+	if state.get("error") != null and not str(state.error).is_empty():
+		_label(str(state.error))
+		if state.get("screen") == "chat" and state.get("canRetry", false):
+			_button("Retry", func(): _send("retry"))
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE and _opened:
+		close_chat()
+		get_viewport().set_input_as_handled()
