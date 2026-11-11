@@ -12,7 +12,7 @@ Reviewed: 2026-11-10. **Verdict: Blocked for assessed third-party frontend acces
 
 ## Integration and constraints
 
-Terms reviewed 2026-11-10; no displayed effective date. They describe stored interactions, reviewer access and improvement use with preferences; telemetry off is not no processing. Native Windows ARM64 1.5.4 live observed; macOS 1.5.3 inspected. Runtime/auth/chat/hook limits retained below. For any new adapter use the [onboarding gate](../spec/provider-onboarding.md) and [shared normalization/plain fallback](../spec/content.md); runtime availability does not establish permission.
+Terms reviewed 2026-11-10; no displayed effective date. They describe stored interactions, reviewer access and improvement use with preferences; telemetry off is not no processing. Native Windows ARM64 1.5.4 live observed; macOS 1.5.3 inspected. Runtime/auth/chat/hook limits retained below.
 
 ## Evidence and next check
 
@@ -38,7 +38,7 @@ The empty-input startup exited successfully without revealing authentication sta
 
 ## Experimental transport
 
-`AntigravitySession` requires an absolute player-selected executable and explicit experimental opt-in. Capability checks validate version and required flags, but do not establish login status or entitlement. The transport sends one bounded NDJSON user message via stdin, containing the player message, approved JSON context, guidance and bounded history. It uses a fresh temporary working directory, a sanitized environment, no hardcoded model or API key, and a 120-second deadline. It rejects tool events, malformed or unexpected events, unsuccessful results and nonzero exits with sanitized errors.
+`AntigravitySession` requires an absolute user-selected executable and explicit experimental opt-in. Capability checks validate version and required flags, but do not establish login status or entitlement. The transport sends one bounded NDJSON user message via stdin, containing the user message, bounded host context, guidance and bounded history. It uses a fresh temporary working directory, a sanitized environment, no hardcoded model or API key, and a 120-second deadline. It rejects tool events, malformed or unexpected events, unsuccessful results and nonzero exits with sanitized errors.
 
 Session settings request strict permissions and wildcard denies for file, URL, command and MCP actions, disable slash commands, set history size to zero and leave `modelProvider` empty. The CLI reported strict mode during empty-input initialization; neither deny enforcement nor provider-side funding has been verified. Tool events may occur after an action has already run, so rejecting them does not prevent execution. Global and plugin hooks can execute independently of session permissions and no disabling flag was identified. This experiment does not establish production isolation, account funding, or permission to distribute the SDK.
 

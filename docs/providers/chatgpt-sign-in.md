@@ -12,7 +12,7 @@ Reviewed: 2026-11-10. **Verdict: Conditional for the local reference app; distri
 
 ## Integration and constraints
 
-Implemented macOS/Windows protected OAuth runtime, account-bound model discovery and Responses streaming; exact fixtures/native/account evidence below. Linux/browser/mobile unqualified. No tools requested; retention/training and user credits follow applicable account policy, not a promise derived from store:false. For any new adapter use the [onboarding gate](../spec/provider-onboarding.md) and [shared normalization/plain fallback](../spec/content.md); runtime availability does not establish permission.
+Implemented macOS/Windows protected OAuth runtime, account-bound model discovery and Responses streaming; exact fixtures/native/account evidence below. Linux/browser/mobile unqualified. No tools requested; retention/training and user credits follow applicable account policy, not a promise derived from store:false.
 
 ## Evidence and next check
 
