@@ -1,5 +1,17 @@
 # DeepSeek
 
+Reviewed: 2026-11-10. Scope: DeepSeek consumer chat. **Verdict: Unverified. Evidence: docs only.** Follow the [research framework](../research/provider-framework.md).
+
+No public delegated consumer chat inference route was established in DeepSeek chat or developer documentation. The separately priced API requires a key and is a mismatch for this product.
+
+**Deployment and integration qualification:** Personal local, open-source, private/free, paid, remote/hosted and unrelated downstream SDK use are individually unverified unless stated below; an API description alone is not a distribution grant. Before implementation establish authentication and protected credential lifecycle, platform and licensing, model discovery and bounded history, streaming terminal errors and cancellation, tool/hook isolation, privacy/retention and quota/fallback ownership under the [onboarding gate](../spec/provider-onboarding.md). No install, login or inference was performed in this review.
+
+- **Next check:** Find an official user-account inference grant and clarify billing and distribution.
+- **Reopen trigger:** Official route, revised terms or written authorization resolving the stated blocker.
+- **Owner action:** None now; no paid plan or live test is authorized by this research.
+
+## Existing route evidence
+
 Checked 2026-11-08.
 
 - **Consumer integration:** No documented consumer-account OAuth flow for third-party game inference was established. Do not assume the chat service account or subscription grants API access.
