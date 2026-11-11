@@ -45,9 +45,10 @@ func run(view: GameChat, host: Node) -> void:
 			reply = message.plainText
 	var success: bool = completed and reply.contains("42") and reply.to_lower().contains("godot") and host.context_captures == 2
 	_save({"sends": 1, "success": success, "route": "official Codex CLI / existing ChatGPT login", "prompt": question, "contextCaptures": host.context_captures, "openHealth": 75, "sendHealth": 42, "reply": reply, "error": chat.state.error})
-	await get_tree().process_frame
-	await RenderingServer.frame_post_draw
-	get_viewport().get_texture().get_image().save_png(evidence.path_join("reply.png"))
+	if DisplayServer.get_name() != "headless":
+		await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png(evidence.path_join("reply.png"))
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(chat.settings_path))
 	print("Godot exported native Codex live journey success: ", success)
 	get_tree().quit(0 if success else 1)
