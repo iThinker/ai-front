@@ -29,6 +29,8 @@ These checks are required before calling an adapter supported. Use synthetic off
 
 Adding a provider to the reference ViewModel automatically applies shared content normalization and produces PlainText. That does **not** automatically decode a new wire protocol or qualify an account/platform. New adapters must supply the mapping evidence above before registration is considered complete.
 
+For browser authorization, exercise the actual host lifetime: use the system browser for existing login sessions, stop/restart the local runtime during a pending attempt, and delay status responses across Cancel. Stale UI must not imply a live connection or confirmed cancellation, and old polls must not overwrite newer actions. A successful isolated callback test does not establish a usable browser handoff.
+
 Apply setup cases to the declared method: a browser-account adapter needs no executable discovery test, but does need native callback and protected-storage evidence on each supported OS. Model choices must come from the selected account's live catalog or a documented provider default; a static model copied from an example is not a default contract. Distinguish metadata calls and token refresh from inference, and do not retry inference automatically after an ambiguous network failure.
 
 ## Current adapter distinctions

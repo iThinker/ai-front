@@ -90,6 +90,13 @@
 			},
 			"isBackground": true,
 			"problemMatcher": []
+		},
+		{
+			"label": "AI-front: Poe sign-in probe",
+			"type": "shell",
+			"command": "${workspaceFolder}/scripts/run-poe-auth.sh",
+			"isBackground": true,
+			"problemMatcher": []
 		}
 	]
 }

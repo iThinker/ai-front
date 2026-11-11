@@ -4,10 +4,12 @@ Prepared 2026-11-10. The [standalone probe](../../apps/AIFront.PoeAuthProbe/READ
 
 ## Owner flow
 
-1. Open <http://localhost:5191/> while the probe is running and click **Connect with Poe**.
+1. Run the VS Code task **AI-front: Poe sign-in probe** and keep it running. Open <http://localhost:5191/> in your normal external browser, such as Firefox, and click **Connect with Poe**. This uses that browser's existing Poe session instead of an embedded browser's separate login.
 2. Sign in on Poe's official page if needed. Review the app and grant before approving; the issued credential can authorize use of the account's Poe points.
 3. Return to the local page. Success means the OAuth credential was received and saved in protected storage. The page never displays the credential. Cancel or a failed attempt leaves an existing saved credential intact.
 4. **Forget local credential** deletes only this probe's copy. To revoke provider access, use [Poe's key-management page](https://poe.com/api/keys). A stored credential is not continuous verification that it remains accepted remotely.
+
+Cancel invalidates the current callback and best-effort closes its owned sign-in tab. Close any leftover provider tab manually. If the server stops, the UI reports disconnection and disables stale actions; it does not claim that an unreachable server processed cancellation. Restart the task to recover. Refresh an already-open page after updating its JavaScript.
 
 The callback is `http://localhost:5191/callback`. The [official OAuth guide](https://creator.poe.com/docs/external-applications/sign-in-with-poe) documents localhost callback allowance, PKCE, echoed state and an issued API key with nullable expiry. No client secret or manually copied user API key is needed. The owner-supplied public client ID is local configuration, not a credential or a billing key.
 
@@ -21,6 +23,8 @@ For a fresh checkout, set `AIFRONT_POE_CLIENT_ID` to your own public registratio
 - Shared protected storage: existing ChatGPT storage names/public API retained, 24 ChatGPT offline scenarios passed, and isolated native synthetic tests covered large records, namespace separation, cross-process lease cancellation/release and deletion. No existing credentials were inspected or changed. Windows native execution was not repeated for this extraction.
 
 Evidence is under ignored `.local/test-results/poe-probe-ui/`. Run the committed protocol suite with `dotnet run --project tests/AIFront.PoeAuthProbe.Tests`. Live consent, exchange and persistence remain owner checks until completed; no Poe inference ran.
+
+A follow-up reproduced a stopped local server behind a stale Cancel button. The persistent VS Code task and launcher replace the transient launch. Offline UI recovery checks cover failed cancellation, bounded requests, reconnect and delayed stale status replies; a local online Begin → Cancel → rejected late callback also passed without following the Poe URL or exchanging a key. The page was visibly opened in external Firefox with the owner's existing Poe session available.
 
 ## Limits and reusable findings
 
