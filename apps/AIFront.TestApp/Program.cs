@@ -222,7 +222,7 @@ sealed class Harness : IContextSource
     }
     public void Configure(DevelopmentInput input)
     {
-        if (input.Mode is not ("fixture" or "installed") || input.Scenario is not ("success" or "error" or "slow" or "invalidsetup" or "rich" or "jsonwrapper" or "jsondata" or "unsafe" or "signinerror" or "signinexpired" or "signinslow" or "modelerror" or "modelsempty") || input.Context == null || input.Guidance == null || input.Context.Length + input.Guidance.Length > 20000) throw new ArgumentException();
+        if (input.Mode is not ("fixture" or "installed") || input.Scenario is not ("success" or "error" or "credits" or "slow" or "invalidsetup" or "rich" or "jsonwrapper" or "jsondata" or "unsafe" or "signinerror" or "signinexpired" or "signinslow" or "modelerror" or "modelsempty") || input.Context == null || input.Guidance == null || input.Context.Length + input.Guidance.Length > 20000) throw new ArgumentException();
         AiFrontViewModel previous;
         lock (gate)
         {
