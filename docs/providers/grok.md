@@ -4,10 +4,10 @@ Reviewed: 2026-11-10. Scope: Grok consumer subscription. **Verdict: Unverified. 
 
 No public delegated consumer-subscription inference route was established from the Grok and xAI developer documentation. The key-based developer API is a separate paid entitlement and conflicts with the no-manual-key/shared-billing boundary.
 
-**Deployment and integration qualification:** Personal local, open-source, private/free, paid, remote/hosted and unrelated downstream SDK use are individually unverified unless stated below; an API description alone is not a distribution grant. Before implementation establish authentication and protected credential lifecycle, platform and licensing, model discovery and bounded history, streaming terminal errors and cancellation, tool/hook isolation, privacy/retention and quota/fallback ownership under the [onboarding gate](../spec/provider-onboarding.md). No install, login or inference was performed in this review.
+Developer API uses bearer keys, model discovery and streaming Responses as detailed below. Consumer OAuth, reconnect and account quotas are unknown. API tool execution and retention must be evaluated separately from consumer privacy settings; native HTTPS support does not establish distributed-client permission. Personal local, OSS, paid, hosted and downstream consumer-plan rights remain unverified.
 
 - **Next check:** Confirm whether xAI publishes account authorization for third-party general chat and whether each deployment is eligible.
-- **Reopen trigger:** Official route, revised terms or written authorization resolving the stated blocker.
+- **Reopen trigger:** xAI publishes a third-party consumer-plan inference grant with billing and deployment terms.
 - **Owner action:** None now; no paid plan or live test is authorized by this research.
 
 ## Existing route evidence

@@ -4,10 +4,10 @@ Reviewed: 2026-11-10. Scope: Vibe consumer subscription. **Verdict: Unverified. 
 
 No public delegated consumer-plan inference route was established in Vibe and Studio documentation. API credits are separate from subscriptions; a manual or developer-funded API key is a mismatch. Le Chat has been renamed [Vibe](https://help.mistral.ai/en/articles/682992-le-chat-is-now-vibe).
 
-**Deployment and integration qualification:** Personal local, open-source, private/free, paid, remote/hosted and unrelated downstream SDK use are individually unverified unless stated below; an API description alone is not a distribution grant. Before implementation establish authentication and protected credential lifecycle, platform and licensing, model discovery and bounded history, streaming terminal errors and cancellation, tool/hook isolation, privacy/retention and quota/fallback ownership under the [onboarding gate](../spec/provider-onboarding.md). No install, login or inference was performed in this review.
+The official Vibe help and Studio documentation distinguish consumer subscription from prepaid API credits. Consumer-account inference consent, runtime, model catalog and quota behavior are unknown. API privacy and tool settings cannot be assumed to describe Vibe. Personal local, OSS, paid, hosted and downstream rights for this route are unverified.
 
 - **Next check:** Check for an official user-authorized Vibe inference route and deployment permissions.
-- **Reopen trigger:** Official route, revised terms or written authorization resolving the stated blocker.
+- **Reopen trigger:** Mistral publishes Vibe account delegation for third-party inference and associated distribution and billing terms.
 - **Owner action:** None now; no paid plan or live test is authorized by this research.
 
 ## Existing route evidence

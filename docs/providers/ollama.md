@@ -4,10 +4,10 @@ Reviewed: 2026-11-10. Scope: Player-operated local server. **Verdict: Conditiona
 
 Local models use the user’s hardware, not a consumer cloud entitlement. A loopback server may serve cloud models; local-only identity and cloud disablement must be verified.
 
-**Deployment and integration qualification:** Personal local, open-source, private/free, paid, remote/hosted and unrelated downstream SDK use are individually unverified unless stated below; an API description alone is not a distribution grant. Before implementation establish authentication and protected credential lifecycle, platform and licensing, model discovery and bounded history, streaming terminal errors and cancellation, tool/hook isolation, privacy/retention and quota/fallback ownership under the [onboarding gate](../spec/provider-onboarding.md). No install, login or inference was performed in this review.
+The local HTTP API lists installed models and streams chat; server lifecycle and endpoint ownership are outside the frontend. Cloud models share the local interface, so verify both server cloud configuration and model origin before promising on-device inference. No login is needed for a local model, but localhost authentication, cancellation, tool isolation and each model license remain unverified. Source availability does not settle paid, hosted or downstream model distribution.
 
 - **Next check:** Establish a reliable local-only signal, endpoint ownership and applicable model licenses before testing.
-- **Reopen trigger:** Official route, revised terms or written authorization resolving the stated blocker.
+- **Reopen trigger:** Ollama provides a reliably verifiable local-only configuration/model signal and the selected model license permits the target deployment.
 - **Owner action:** None now; no paid plan or live test is authorized by this research.
 
 ## Existing route evidence

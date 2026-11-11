@@ -4,10 +4,10 @@ Reviewed: 2026-11-10. Scope: Player-operated local server. **Verdict: Conditiona
 
 Local models use the user’s hardware, not a consumer cloud entitlement. LM Link can route to another device; a loopback URL alone does not prove local execution.
 
-**Deployment and integration qualification:** Personal local, open-source, private/free, paid, remote/hosted and unrelated downstream SDK use are individually unverified unless stated below; an API description alone is not a distribution grant. Before implementation establish authentication and protected credential lifecycle, platform and licensing, model discovery and bounded history, streaming terminal errors and cancellation, tool/hook isolation, privacy/retention and quota/fallback ownership under the [onboarding gate](../spec/provider-onboarding.md). No install, login or inference was performed in this review.
+The user starts the local server; model listing and streaming chat are documented. LM Link means endpoint locality does not establish model locality; server authentication and origin verification need inspection. No account is required for offline downloaded models. App terms restrict redistribution; individual model licenses and personal, paid, hosted and downstream app permissions need separate review. Tool and cancellation behavior remain untested.
 
 - **Next check:** Confirm local origin, endpoint protection, app terms and model licenses before testing.
-- **Reopen trigger:** Official route, revised terms or written authorization resolving the stated blocker.
+- **Reopen trigger:** LM Studio clarifies published-interface use by independent commercial SDK hosts and supplies a reliable local-model/origin signal.
 - **Owner action:** None now; no paid plan or live test is authorized by this research.
 
 ## Existing route evidence

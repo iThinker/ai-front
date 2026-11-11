@@ -4,10 +4,10 @@ Reviewed: 2026-11-10. Scope: Puter.js user-pays cloud. **Verdict: Conditional. E
 
 The user’s Puter account pays after its allowance; this is a separate cloud service, not another provider’s subscription. Browser/JS support and [user-pays documentation](https://docs.puter.com/user-pays-model/) do not settle all deployment permissions.
 
-**Deployment and integration qualification:** Personal local, open-source, private/free, paid, remote/hosted and unrelated downstream SDK use are individually unverified unless stated below; an API description alone is not a distribution grant. Before implementation establish authentication and protected credential lifecycle, platform and licensing, model discovery and bounded history, streaming terminal errors and cancellation, tool/hook isolation, privacy/retention and quota/fallback ownership under the [onboarding gate](../spec/provider-onboarding.md). No install, login or inference was performed in this review.
+The documented JavaScript user-pays SDK uses the signed-in Puter account and its allowance; local file origins are unsupported. Native browser embedding, account switching, streaming terminal behavior, model catalog and cancellation remain untested. Cloud routing and fallback may change upstream privacy and cost; examine available controls before enabling a model. Personal local, OSS, paid, hosted and downstream SDK use remain unverified.
 
 - **Next check:** Verify commercial downstream use, callback/origin requirements, routing and spending limits.
-- **Reopen trigger:** Official route, revised terms or written authorization resolving the stated blocker.
+- **Reopen trigger:** Puter documents applicable SDK distribution rights, origin support and enforceable user-only billing and routing.
 - **Owner action:** None now; no paid plan or live test is authorized by this research.
 
 ## Existing route evidence

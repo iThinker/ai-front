@@ -4,10 +4,10 @@ Reviewed: 2026-11-10. Scope: Inference Providers OAuth. **Verdict: Conditional. 
 
 Public-app OAuth advertises inference scope, while routed usage uses Hugging Face credits and possible pay-as-you-go, not an underlying model provider subscription. [Pricing](https://huggingface.co/docs/inference-providers/pricing) currently lists $0.10 monthly free-tier credit, subject to change, and $2 for PRO; this corrects the earlier no-free-credit claim.
 
-**Deployment and integration qualification:** Personal local, open-source, private/free, paid, remote/hosted and unrelated downstream SDK use are individually unverified unless stated below; an API description alone is not a distribution grant. Before implementation establish authentication and protected credential lifecycle, platform and licensing, model discovery and bounded history, streaming terminal errors and cancellation, tool/hook isolation, privacy/retention and quota/fallback ownership under the [onboarding gate](../spec/provider-onboarding.md). No install, login or inference was performed in this review.
+Public apps can use PKCE or device authorization with the inference scope, but acceptance of that OAuth token at the router and its payer remain unverified. The router lists model/provider metadata; provider routing and account-configured custom keys can change billing and privacy. Streaming, cancellation and spend caps require verification. Personal local, OSS, paid, hosted and downstream SDK distribution remain unverified.
 
 - **Next check:** Verify OAuth token acceptance by the router, personal billing and spend limits, and distributed commercial use.
-- **Reopen trigger:** Official route, revised terms or written authorization resolving the stated blocker.
+- **Reopen trigger:** Hugging Face confirms OAuth router access, personal-account billing and the relevant distributed SDK permissions.
 - **Owner action:** None now; no paid plan or live test is authorized by this research.
 
 ## Existing route evidence

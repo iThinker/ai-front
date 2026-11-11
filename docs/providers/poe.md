@@ -4,10 +4,10 @@ Reviewed: 2026-11-10. Scope: Sign in with Poe external applications. **Verdict: 
 
 Official OAuth with mandatory PKCE issues a user key for external clients; Poe points, including subscription or add-on points, fund requests rather than the original model provider’s plan. The external-client guide conflicts in scope with older API terms; commercial and reusable downstream SDK permission needs clarification.
 
-**Deployment and integration qualification:** Personal local, open-source, private/free, paid, remote/hosted and unrelated downstream SDK use are individually unverified unless stated below; an API description alone is not a distribution grant. Before implementation establish authentication and protected credential lifecycle, platform and licensing, model discovery and bounded history, streaming terminal errors and cancellation, tool/hook isolation, privacy/retention and quota/fallback ownership under the [onboarding gate](../spec/provider-onboarding.md). No install, login or inference was performed in this review.
+OAuth is a public client with registered redirects and PKCE; secure the issued user key and support revocation. Models and streamed Responses are documented below, but native callback behavior, cancellation and key lifecycle remain untested. The key can expose the full point balance to bots; per-bot retention and tool behavior need review. The external application guide supports alternative clients, but the older API terms leave personal local, OSS, paid, hosted and independent SDK deployments unresolved.
 
 - **Next check:** Resolve the API-terms conflict and callback/platform scope with Poe before implementation.
-- **Reopen trigger:** Official route, revised terms or written authorization resolving the stated blocker.
+- **Reopen trigger:** Poe clarifies the external-client/API-terms conflict and confirms the intended paid and downstream SDK deployments.
 - **Owner action:** None now; no paid plan or live test is authorized by this research.
 
 ## Existing route evidence

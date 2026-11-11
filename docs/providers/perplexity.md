@@ -4,10 +4,10 @@ Reviewed: 2026-11-10. Scope: Perplexity consumer plans. **Verdict: Unverified. E
 
 No public delegated consumer-plan inference route was established in the plan and developer documentation. The API is a separate pay-as-you-go credit product, with possible auto top-off, not the consumer plan.
 
-**Deployment and integration qualification:** Personal local, open-source, private/free, paid, remote/hosted and unrelated downstream SDK use are individually unverified unless stated below; an API description alone is not a distribution grant. Before implementation establish authentication and protected credential lifecycle, platform and licensing, model discovery and bounded history, streaming terminal errors and cancellation, tool/hook isolation, privacy/retention and quota/fallback ownership under the [onboarding gate](../spec/provider-onboarding.md). No install, login or inference was performed in this review.
+The official plan comparison explicitly separates programmatic API credits and auto top-off from web access. No browser-account inference grant, supported client, model discovery or consumer-plan quota behavior was located. API privacy and search behavior cannot be assumed for the consumer service. Personal local, OSS, paid, hosted and downstream rights for this route are unverified.
 
 - **Next check:** Check for an official user-authorized plan route and applicable distribution permissions.
-- **Reopen trigger:** Official route, revised terms or written authorization resolving the stated blocker.
+- **Reopen trigger:** Perplexity publishes a delegated consumer-plan API or a written equivalent with permitted deployments.
 - **Owner action:** None now; no paid plan or live test is authorized by this research.
 
 ## Existing route evidence

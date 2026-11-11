@@ -4,10 +4,10 @@ Reviewed: 2026-11-10. Scope: DeepSeek consumer chat. **Verdict: Unverified. Evid
 
 No public delegated consumer chat inference route was established in DeepSeek chat or developer documentation. The separately priced API requires a key and is a mismatch for this product.
 
-**Deployment and integration qualification:** Personal local, open-source, private/free, paid, remote/hosted and unrelated downstream SDK use are individually unverified unless stated below; an API description alone is not a distribution grant. Before implementation establish authentication and protected credential lifecycle, platform and licensing, model discovery and bounded history, streaming terminal errors and cancellation, tool/hook isolation, privacy/retention and quota/fallback ownership under the [onboarding gate](../spec/provider-onboarding.md). No install, login or inference was performed in this review.
+The API exposes model listing and streamed chat with explicit history, but its key and API usage are distinct from consumer chat. Consumer delegated authentication, quota and platform eligibility are unknown; API retention and tool policy must not be inferred from chat settings. Personal local, OSS, paid, hosted and downstream consumer-plan rights remain unverified.
 
 - **Next check:** Find an official user-account inference grant and clarify billing and distribution.
-- **Reopen trigger:** Official route, revised terms or written authorization resolving the stated blocker.
+- **Reopen trigger:** DeepSeek publishes delegated consumer-chat inference and applicable billing and deployment terms.
 - **Owner action:** None now; no paid plan or live test is authorized by this research.
 
 ## Existing route evidence
