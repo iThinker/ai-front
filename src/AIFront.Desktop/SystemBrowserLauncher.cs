@@ -11,14 +11,16 @@ public sealed class SystemBrowserLauncher : ISystemBrowserLauncher
 {
     readonly Func<ProcessStartInfo, CancellationToken, Task> start;
     readonly string platform;
+    readonly TimeSpan launchTimeout;
 
     public SystemBrowserLauncher() : this(StartAsync,
         OperatingSystem.IsWindows() ? "windows" : OperatingSystem.IsMacOS() ? "macos" : "linux") { }
 
-    public SystemBrowserLauncher(Func<ProcessStartInfo, CancellationToken, Task> start, string platform)
+    public SystemBrowserLauncher(Func<ProcessStartInfo, CancellationToken, Task> start, string platform, TimeSpan? launchTimeout = null)
     {
         this.start = start;
         this.platform = platform;
+        this.launchTimeout = launchTimeout ?? TimeSpan.FromSeconds(10);
     }
 
     public async Task OpenAsync(Uri address, CancellationToken cancellationToken = default)
@@ -35,8 +37,10 @@ public sealed class SystemBrowserLauncher : ISystemBrowserLauncher
             "linux" => Command("xdg-open", address),
             _ => throw new PlatformNotSupportedException("System browser launching is unavailable.")
         };
-        try { await start(process, cancellationToken); }
-        catch (OperationCanceledException) { throw; }
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(launchTimeout);
+        try { await start(process, timeout.Token).WaitAsync(timeout.Token); }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
         catch { throw new InvalidOperationException("The default browser could not be opened. Try connecting again."); }
     }
 
@@ -49,9 +53,9 @@ public sealed class SystemBrowserLauncher : ISystemBrowserLauncher
 
     static async Task StartAsync(ProcessStartInfo info, CancellationToken cancellationToken)
     {
-        using var process = Process.Start(info)
-            ?? throw new InvalidOperationException("The browser launcher did not start.");
+        using var process = Process.Start(info);
         if (info.UseShellExecute) return;
+        if (process is null) throw new InvalidOperationException("The browser launcher did not start.");
         var output = process.StandardOutput.ReadToEndAsync(cancellationToken);
         var error = process.StandardError.ReadToEndAsync(cancellationToken);
         await process.WaitForExitAsync(cancellationToken);

@@ -26,5 +26,9 @@ using var cancelled = new CancellationTokenSource();
 cancelled.Cancel();
 try { await failed.OpenAsync(address, cancelled.Token); throw new Exception("Cancellation ignored"); }
 catch (OperationCanceledException) { }
-Console.WriteLine("PASS default browser launch: structured Windows/macOS/Linux invocation, URL boundary, safe errors, cancellation.");
+var stalled = new SystemBrowserLauncher(async (_, cancellation) => await Task.Delay(Timeout.Infinite, cancellation),
+    "linux", TimeSpan.FromMilliseconds(20));
+try { await stalled.OpenAsync(address); throw new Exception("Launch deadline ignored"); }
+catch (InvalidOperationException error) { Check(!error.ToString().Contains("OperationCanceledException"), "safe launch timeout"); }
+Console.WriteLine("PASS default browser launch: structured Windows/macOS/Linux invocation, URL boundary, safe errors, cancellation, bounded timeout.");
 static void Check(bool value, string name) { if (!value) throw new Exception(name); }
