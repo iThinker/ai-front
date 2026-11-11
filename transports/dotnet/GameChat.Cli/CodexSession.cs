@@ -85,7 +85,7 @@ public sealed class CodexSession : IChatSession
 
     public async Task SendAsync(string requestId, ChatRequest request, Action<ChatEvent> onEvent, CancellationToken cancellationToken = default)
     {
-        ArgumentNullException.ThrowIfNull(request); ArgumentNullException.ThrowIfNull(onEvent);
+        if (request is null) throw new ArgumentNullException(nameof(request)); if (onEvent is null) throw new ArgumentNullException(nameof(onEvent));
         if (!optedIn) { onEvent(new(requestId, "error", "Experimental CLI transport is not enabled.")); return; }
         var (payload, validationError) = CliProcess.BuildPayload(requestId, request);
         if (validationError != null) { onEvent(new(requestId, "error", validationError)); return; }

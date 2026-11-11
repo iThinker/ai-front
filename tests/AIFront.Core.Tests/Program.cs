@@ -1,5 +1,15 @@
 using AIFront.Core;
 
+#if PORTABLE_LIBRARIES
+foreach (var assembly in new[] { typeof(AiFrontViewModel).Assembly, typeof(AIFront.Providers.Cli.CliProviderService).Assembly, typeof(GameChat.Cli.CodexSession).Assembly })
+{
+    var target = assembly.GetCustomAttributes(typeof(System.Runtime.Versioning.TargetFrameworkAttribute), false)
+        .Cast<System.Runtime.Versioning.TargetFrameworkAttribute>().Single().FrameworkName;
+    if (target != ".NETStandard,Version=v2.1") throw new Exception("Expected portable library: " + assembly.FullName);
+}
+#endif
+
+
 static void Check(bool value, string message) { if (!value) throw new Exception(message); }
 var provider = new ProviderDescriptor("demo", "Demo", "demo", "", Array.Empty<ProviderLink>());
 var store = new Store();
@@ -104,6 +114,7 @@ recovery.Close();
 await SetupChecks.RunAsync();
 await CliSetupChecks.RunAsync();
 await ContentChecks.RunAsync();
+await PortableConformanceChecks.RunAsync();
 await AccountSetupChecks.RunAsync();
 var diagnosticService = new Service();
 var diagnosticVm = new AiFrontViewModel(new[] { provider }, new Store(), new Context(), diagnosticService);
@@ -144,8 +155,8 @@ sealed class Store : ISettingsStore
 }
 sealed class Context : IContextSource
 {
-    public string Json = "{}"; public TaskCompletionSource<ContextSnapshot>? Pending;
-    public Task<ContextSnapshot> CaptureAsync(CancellationToken cancellationToken = default) => Pending?.Task ?? Task.FromResult(new ContextSnapshot(Json));
+    public string Json = "{}"; public string Guidance = ""; public TaskCompletionSource<ContextSnapshot>? Pending;
+    public Task<ContextSnapshot> CaptureAsync(CancellationToken cancellationToken = default) => Pending?.Task ?? Task.FromResult(new ContextSnapshot(Json, Guidance));
 }
 sealed class Service : IProviderService
 {

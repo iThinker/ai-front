@@ -23,7 +23,7 @@ public static class AssistantContentNormalizer
     /// <summary>Returns null while a possible conversational response envelope is incomplete; completed data is never discarded.</summary>
     public static ChatMessage? Normalize(string text, string userMessage, string format = "markdown", bool completed = true)
     {
-        ArgumentNullException.ThrowIfNull(text);
+        if (text is null) throw new ArgumentNullException(nameof(text));
         if (Encoding.UTF8.GetByteCount(text) > MaximumBytes)
             throw new ArgumentException("Assistant content exceeds the size limit.", nameof(text));
         var conversational = format == "markdown" && !explicitDataRequest.IsMatch(userMessage);

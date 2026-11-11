@@ -85,8 +85,8 @@ public sealed class ClaudeCodeSession : IChatSession
 
     public async Task SendAsync(string requestId, ChatRequest request, Action<ChatEvent> onEvent, CancellationToken cancellationToken = default)
     {
-        ArgumentNullException.ThrowIfNull(request);
-        ArgumentNullException.ThrowIfNull(onEvent);
+        if (request is null) throw new ArgumentNullException(nameof(request));
+        if (onEvent is null) throw new ArgumentNullException(nameof(onEvent));
         if (!optedIn) { onEvent(new(requestId, "error", "Experimental CLI transport is not enabled.")); return; }
         var (payload, validationError) = CliProcess.BuildPayload(requestId, request);
         if (validationError != null) { onEvent(new(requestId, "error", validationError)); return; }
@@ -183,7 +183,7 @@ internal static class CliProcess
         return Process.Start(info) ?? throw new InvalidOperationException();
     }
     internal static string Get(JsonElement value, string name) => value.ValueKind == JsonValueKind.Object && value.TryGetProperty(name, out var child) && child.ValueKind == JsonValueKind.String ? child.GetString() ?? "" : "";
-    internal static void Kill(Process process) { try { if (!process.HasExited) process.Kill(true); } catch { } }
+    internal static void Kill(Process process) => ProcessCompatibility.KillTree(process);
     internal static async Task DrainAsync(StreamReader reader, CancellationToken token) { var buffer = new char[4096]; while (await reader.ReadAsync(buffer, token) != 0) { } }
     internal static async Task<string?> ReadLineBoundedAsync(StreamReader reader, int limit, CancellationToken token)
     {

@@ -9,11 +9,11 @@ static class CliSetupCatalog
 
     static IReadOnlyList<ProviderDescriptor> CreateProviders()
     {
-        var windows = OperatingSystem.IsWindows();
-        var platform = windows ? "Windows PowerShell" : OperatingSystem.IsMacOS() ? "macOS Terminal" : "Linux terminal";
+        var windows = PlatformCompatibility.IsWindows;
+        var platform = windows ? "Windows PowerShell" : PlatformCompatibility.IsMacOS ? "macOS Terminal" : "Linux terminal";
         var terminalHelp = windows
             ? "Open the Start menu, type PowerShell, then open Windows PowerShell."
-            : OperatingSystem.IsMacOS()
+            : PlatformCompatibility.IsMacOS
                 ? "Press Command + Space, type Terminal, then press Return to open it."
                 : "Open your application menu, search for Terminal, then open it.";
         ProviderDescriptor Describe(string id, string name, string command, string install, string account, IReadOnlyList<string> loginArguments, string loginHelp, params ProviderLink[] links) =>
@@ -57,7 +57,7 @@ static class CliSetupCatalog
     internal static IReadOnlyList<string> DefaultPaths(string providerId, string home, string localAppData)
     {
         var command = Command(providerId);
-        if (OperatingSystem.IsWindows())
+        if (PlatformCompatibility.IsWindows)
         {
             var name = command + ".exe";
             return providerId switch
@@ -68,7 +68,7 @@ static class CliSetupCatalog
                 _ => new[] { Path.Combine(home, ".local", "bin", name) }
             };
         }
-        var brew = OperatingSystem.IsMacOS() && RuntimeInformation.OSArchitecture == Architecture.Arm64 ? "/opt/homebrew/bin" : "/usr/local/bin";
+        var brew = PlatformCompatibility.IsMacOS && RuntimeInformation.OSArchitecture == Architecture.Arm64 ? "/opt/homebrew/bin" : "/usr/local/bin";
         return new[] { Path.Combine(home, ".local", "bin", command), Path.Combine(brew, command), Path.Combine("/usr/local/bin", command), Path.Combine("/usr/bin", command) }.Distinct().ToArray();
     }
 }

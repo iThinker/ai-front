@@ -123,6 +123,21 @@ try
     var pending = session.SendAsync("cancel", new("hello", 1), cancelled.Add);
     await Task.Delay(100); session.Cancel("cancel"); await pending.WaitAsync(TimeSpan.FromSeconds(3));
     Assert(cancelled.Count == 1 && cancelled[0].Kind == "cancelled", "cancel kills hanging process");
+    await File.WriteAllTextAsync(script, "#!/bin/sh\n" + preflight + "cat >/dev/null\nsleep 20 &\necho $! > \"$0.child\"\nwait\n");
+    var descendantEvents = new List<ChatEvent>();
+    var descendantSession = new ClaudeCodeSession(script, true);
+    var descendantPending = descendantSession.SendAsync("descendant", new("hello", 1), descendantEvents.Add);
+    var descendantMarker = script + ".child";
+    var descendantDeadline = System.Diagnostics.Stopwatch.StartNew();
+    while (!File.Exists(descendantMarker) && descendantDeadline.Elapsed < TimeSpan.FromSeconds(3)) await Task.Delay(10);
+    Assert(File.Exists(descendantMarker), "fixture descendant started");
+    using (var descendant = System.Diagnostics.Process.GetProcessById(int.Parse(await File.ReadAllTextAsync(descendantMarker))))
+    {
+        descendantSession.Cancel("descendant");
+        await descendantPending.WaitAsync(TimeSpan.FromSeconds(3));
+        await descendant.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(3));
+        Assert(descendant.HasExited && descendantEvents.Single().Kind == "cancelled", "cancel terminates owned descendants");
+    }
     var captureCount = 0;
     var json = "{\"hp\":1}";
     var fake = new DeferredSession();

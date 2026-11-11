@@ -1,1 +1,14 @@
-<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable></PropertyGroup><ItemGroup><ProjectReference Include="../GameChat.Cli/GameChat.Cli.csproj" /></ItemGroup></Project>
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../GameChat.Cli/GameChat.Cli.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(PortableLibraries)' == 'true'">
+    <ProjectReference Update="../../src/AIFront.Core/AIFront.Core.csproj;../../src/AIFront.Providers.Cli/AIFront.Providers.Cli.csproj;../GameChat.Cli/GameChat.Cli.csproj" SetTargetFramework="TargetFramework=netstandard2.1" SkipGetTargetFrameworkProperties="true" AdditionalProperties="TargetFramework=netstandard2.1" />
+  </ItemGroup>
+</Project>

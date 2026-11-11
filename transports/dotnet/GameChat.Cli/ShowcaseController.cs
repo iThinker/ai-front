@@ -70,7 +70,8 @@ public sealed class ShowcaseController
     {
         var scope = Scope(snapshot);
         var guidance = snapshot.Guidance ?? "";
-        return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(scope.Length + ":" + scope + guidance)));
+        using var sha = SHA256.Create();
+        return BitConverter.ToString(sha.ComputeHash(Encoding.UTF8.GetBytes(scope.Length + ":" + scope + guidance))).Replace("-", "");
     }
 
     public bool Approve()

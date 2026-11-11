@@ -18,7 +18,7 @@ public sealed class CliProviderService : IProviderService
             return DescribePath(NormalizePath(savedPath), ExecutablePathStatus.Saved, "Saved path");
         if (!Providers.Any(p => p.Id == providerId))
             return new("", ExecutablePathStatus.Unavailable, "Unsupported provider");
-        var name = CliSetupCatalog.Command(providerId) + (OperatingSystem.IsWindows() ? ".exe" : "");
+        var name = CliSetupCatalog.Command(providerId) + (PlatformCompatibility.IsWindows ? ".exe" : "");
         foreach (var directory in (Environment.GetEnvironmentVariable("PATH") ?? "").Split(Path.PathSeparator).Take(256))
         {
             var fullDirectory = NormalizePath(directory);
@@ -42,7 +42,7 @@ public sealed class CliProviderService : IProviderService
     static ProviderPath DescribePath(string path, ExecutablePathStatus status, string source)
     {
         var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-        var comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+        var comparison = PlatformCompatibility.IsWindows ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
         var display = path;
         if (home.Length > 0 &&
             (path.Equals(home, comparison) ||
@@ -68,8 +68,8 @@ public sealed class CliProviderService : IProviderService
         {
             if (!Path.IsPathFullyQualified(path) || !File.Exists(path))
                 return false;
-            return OperatingSystem.IsWindows() ? Path.GetExtension(path).Equals(".exe", StringComparison.OrdinalIgnoreCase)
-                : (File.GetUnixFileMode(path) & (UnixFileMode.UserExecute | UnixFileMode.GroupExecute | UnixFileMode.OtherExecute)) != 0;
+            return PlatformCompatibility.IsWindows ? Path.GetExtension(path).Equals(".exe", StringComparison.OrdinalIgnoreCase)
+                : PlatformCompatibility.IsExecutable(path);
         }
         catch { return false; }
     }

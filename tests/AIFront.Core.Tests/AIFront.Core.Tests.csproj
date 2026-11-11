@@ -6,6 +6,7 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
+    <None Include="../fixtures/aifront-scenarios.json" Link="aifront-scenarios.json" CopyToOutputDirectory="PreserveNewest" />
     <ProjectReference Include="../../src/AIFront.Core/AIFront.Core.csproj" />
     <ProjectReference Include="../../src/AIFront.Providers.Cli/AIFront.Providers.Cli.csproj" />
     <ProjectReference Include="../AIFront.CliFixture/AIFront.CliFixture.csproj" ReferenceOutputAssembly="false" />
@@ -16,4 +17,11 @@
     </ItemGroup>
     <Copy SourceFiles="@(CliFixtureFiles)" DestinationFolder="$(OutDir)CliFixture" />
   </Target>
+  <PropertyGroup Condition="'$(PortableLibraries)' == 'true'">
+    <DefineConstants>$(DefineConstants);PORTABLE_LIBRARIES</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(PortableLibraries)' == 'true'">
+    <ProjectReference Include="../../transports/dotnet/GameChat.Cli/GameChat.Cli.csproj" SetTargetFramework="TargetFramework=netstandard2.1" SkipGetTargetFrameworkProperties="true" AdditionalProperties="TargetFramework=netstandard2.1" />
+    <ProjectReference Update="../../src/AIFront.Core/AIFront.Core.csproj;../../src/AIFront.Providers.Cli/AIFront.Providers.Cli.csproj;../GameChat.Cli/GameChat.Cli.csproj" SetTargetFramework="TargetFramework=netstandard2.1" SkipGetTargetFrameworkProperties="true" AdditionalProperties="TargetFramework=netstandard2.1" />
+  </ItemGroup>
 </Project>
