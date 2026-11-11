@@ -2,13 +2,17 @@
 
 Reviewed: 2026-11-10. Scope: Grok consumer subscription. **Verdict: Unverified. Evidence: docs only.** Follow the [research framework](../research/provider-framework.md).
 
-No public delegated consumer-subscription inference route was established from the Grok and xAI developer documentation. The key-based developer API is a separate paid entitlement and conflicts with the no-manual-key/shared-billing boundary.
+No public delegated consumer-subscription inference route was established from the Grok and xAI developer documentation. The documented key-based developer API has its own billing and conflicts with the no-manual-key/shared-billing boundary; this does not describe every bundled entitlement.
 
 Developer API uses bearer keys, model discovery and streaming Responses as detailed below. Consumer OAuth, reconnect and account quotas are unknown. API tool execution and retention must be evaluated separately from consumer privacy settings; native HTTPS support does not establish distributed-client permission. Personal local, OSS, paid, hosted and downstream consumer-plan rights remain unverified.
 
 - **Next check:** Confirm whether xAI publishes account authorization for third-party general chat and whether each deployment is eligible.
 - **Reopen trigger:** xAI publishes a third-party consumer-plan inference grant with billing and deployment terms.
 - **Owner action:** None now; no paid plan or live test is authorized by this research.
+
+## Cursor and The X Subscription
+
+[Cursor’s X Subscription overview](https://prod.cursor.com/help/the-x-subscription/overview) documents a shared weekly included Grok/Cursor usage pool and individual or team workspace billing. This is a distinct Cursor route, not a direct Grok consumer OAuth grant; see the [Cursor assessment](cursor.md) for client/workload qualification. Third-party models in Cursor use prepaid credits from first use. Workspace payer, automatic top-ups, model routing and generic-app hosting must be assessed separately. Switching eligible accounts is optional and permanent, so this research does not recommend switching.
 
 ## Existing route evidence
 
