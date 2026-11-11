@@ -12,6 +12,7 @@ First apply the [research framework](../research/provider-framework.md) and pres
 4. **Normalization:** route all assistant content through the [shared response contract](content.md). Declare explicit structured/plain content when it must be preserved. Add a narrow documented rule with fixtures if a new envelope genuinely needs extraction; do not add provider-name branches to frontend widgets.
 5. **Lifecycle and recovery:** bound input/output/time, cancel only the owned request, reject late events, handle setup/auth/quota/unavailable failures safely and verify retry does not duplicate a user turn.
 6. **Capabilities:** advertise only working behavior. Attachments, model customization, native authentication and richer formats need end-to-end evidence; unavailable options stay hidden or explained.
+7. **Model ownership:** establish whether inference follows a provider/account default, a separately configured bot/agent, or an explicit model. Verify public/private visibility restrictions, omitted-model semantics, metadata scope and whether provider-side edits affect subsequent requests. A website preference or router named Assistant is not evidence of account-default synchronization. Follow [selection guidance](contracts.md#who-manages-model-choice); search UI is optional.
 
 ## Conformance gate
 

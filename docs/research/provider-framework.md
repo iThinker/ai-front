@@ -39,6 +39,7 @@ Track technical evidence separately: **docs only**, **inspected**, **offline tes
 6. **Do not confuse partial output with success.** HTTP success, CLI exit or streamed text can precede a terminal error. Bound raw and extracted output; preserve intentional JSON/code. Cancellation does not prove provider-side termination or billing reversal.
 7. **Test effective isolation.** Denied tool callbacks do not necessarily stop startup hooks. Read-only/ask modes can read private files. Inherited configuration, plugins and telemetry require evidence, not assumptions based on a mode name.
 8. **Qualify the actual user and host.** Region, age, workspace policy, plan and version can affect availability. A browser UI, ARM64 VM or WSL result does not qualify native Windows x64, mobile or console execution. Consumer privacy settings may not apply to a coding/API route.
+9. **Establish who controls model choice.** A website's default bot, a provider router and an API default are different. Verify whether model can be omitted, an account preference is exposed, or a stable bot/agent identifier can hold provider-side configuration. Check public/private access, edit propagation, tool/context behavior and catalog completeness; do not assume a public catalog includes every callable custom bot.
 
 ## Evidence and upkeep
 

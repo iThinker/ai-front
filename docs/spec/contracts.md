@@ -43,6 +43,20 @@ Model IDs and tuning values are not bundled into the frontend. Use documented pr
 
 An optional model-catalog port declares whether explicit selection is required and returns provider-supplied IDs, display names and optional readable cost information. A required selection gates Send; empty/unavailable catalogs offer recovery without inventing a model. Store the selected ID as nonsecret configuration. Reusing the same model preserves the session; changing it follows the documented conversation-reset behavior. A public catalog is not account-entitlement evidence, and missing pricing is not a free-use guarantee.
 
+### Who manages model choice
+
+Prefer provider-managed configuration where the **inference route** supports it. An account's website default, an automatic router and an API model default are different capabilities; never infer one from another.
+
+| Supported route | Frontend behavior |
+| --- | --- |
+| Documented provider/account default | Omit model selection or use the documented selection mechanism. Offer an external management link if available. Do not invent a default alias. |
+| Provider-managed bot/agent | Connect its nonsecret identifier once; let the owner configure the underlying model on the provider's site. Offer **Manage bot/agent** externally instead of a local model catalog. Qualify visibility, access, mutable behavior, tool permissions and funding first. |
+| Explicit model required | Retain a user-confirmed identifier from supported metadata. A catalog picker or optional search is a fallback, not a universal AI-front requirement. |
+
+This is selection guidance, not a new implemented C# capability. The current Poe adapter implements explicit catalog selection; its [public prompt-bot alternative](../providers/poe.md) is documented but not implemented. A bot name is a user-selected routing target, not a bundled model constant. A pasted bot URL must be validated and converted to that target by its adapter; it must never become an arbitrary inference endpoint. Do not publish a bot or change its visibility automatically. Reopening provider settings does not establish that edits reached API requests, that account defaults synchronize, or that tools/context behavior stayed unchanged. Record how changes are detected and when a fresh conversation is needed.
+
+If a host needs search, keep it small: filter the provider catalog by readable name and exact ID, preserve the saved selection, support keyboard selection and an honest no-results state, and require explicit confirmation. Searching must not send inference or automatically pick the first result. Missing prices remain unknown. No search widget is required or added to the reference app by this guidance.
+
 ## External browser host
 
 Browser authorization is a user-initiated host action. A desktop host opens the provider-built authorization URI through the **user device's default browser handler**, independently of the embedded view. The view requests connection by provider/account; it must not supply an arbitrary URL or receive credentials/identity hints. Successful launch means the OS accepted the request, not that authorization succeeded.

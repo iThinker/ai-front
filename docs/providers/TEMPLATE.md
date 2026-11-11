@@ -16,7 +16,7 @@ State where a public consumer-subscription route was sought if none was found. M
 | --- | --- |
 | Authentication | Registration, consent, credential owner/storage, reconnect/revoke and account/workspace isolation; no secrets here |
 | Runtime and distribution | OS/architecture, dependencies, native vs WSL, installation/update and binary/SDK/model licenses; source license is not service permission |
-| Chat and capabilities | Context/history; model discovery/default; assistant extraction, rich/plain/JSON, streaming/terminals, cancellation/errors; unsupported features |
+| Chat and capabilities | Context/history; API vs website model defaults, provider-managed bot/agent and visibility/edit semantics, or explicit catalog selection; assistant extraction, rich/plain/JSON, streaming/terminals, cancellation/errors; unsupported features |
 | Quota and billing | Shared quota, free/trial eligibility, overage/top-up/routing and enforcement of zero developer liability |
 | Tools and privacy | Tools/hooks/config isolation; retention/training/telemetry; sensitive account/file access; evidence or unknown |
 
