@@ -396,13 +396,21 @@ let modelPicker = { provider: "", query: "", selected: "" };
 function prepareModelPicker(s) {
   const provider = `${mode}:${s.candidate?.id || s.activeProvider?.id || ""}`;
   if (provider !== modelPicker.provider)
-    modelPicker = { provider, query: "", selected: s.activeModelId || "" };
+    modelPicker = { provider, query: "", selected: s.candidate?.id === s.activeProvider?.id ? s.activeModelId || "" : "" };
+}
+function modelDescription(value) {
+  const description = String(value || "").slice(0, 2000);
+  if (!description) return "";
+  if (description.length <= 240)
+    return `<div><dt>Description</dt><dd>${esc(description)}</dd></div>`;
+  return `<div><dt>Description</dt><dd><p>${esc(description.slice(0, 200))}…</p><details class="model-description"><summary>Read full description</summary><p>${esc(description)}</p></details></dd></div>`;
 }
 function modelDetails(model) {
   if (!model) return "";
   const detail = (label, value, limit) => value
     ? `<div><dt>${label}</dt><dd>${esc(String(value).slice(0, limit))}</dd></div>` : "";
-  return `<section class="model-details" aria-label="Selected model details" data-testid="model-details"><h2>Selected model</h2><p>${esc(model.displayName)}</p><dl>${detail("Model ID", model.id, 512)}${detail("Publisher", model.publisher, 160)}${detail("Description", model.description, 2000)}${detail("Price", model.priceDescription, 1000)}</dl>${model.priceDescription ? "" : '<p class="muted">Price unavailable. Check with your provider before sending.</p>'}</section>`;
+  const id = model.displayName === model.id ? "" : detail("Model ID", model.id, 512);
+  return `<section class="model-details" aria-label="Selected model details" data-testid="model-details"><h2>Selected model</h2><p>${esc(model.displayName)}</p><dl>${id}${detail("Publisher", model.publisher, 160)}${modelDescription(model.description)}${detail("Price", model.priceDescription, 1000)}</dl>${model.priceDescription ? "" : '<p class="muted">Price unavailable. Check with your provider before sending.</p>'}</section>`;
 }
 function modelResults(s) {
   const models = s.models || [];

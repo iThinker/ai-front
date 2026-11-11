@@ -376,7 +376,7 @@ sealed class FixtureService(string initialScenario) : IProviderService, IAccount
                 $"offline-model-{index}",
                 index == 6 ? "Offline model with an extraordinarily long descriptive name for narrow layout review" : $"Offline model {index}",
                 index == 2 ? null : "Simulated pricing; no charges",
-                index == 6 ? "A long, plain-text model description for checking wrapping at narrow widths. <script>Text is never executable</script> https://example.test/model is provider-supplied text, not an action." : $"Offline model description {index}.",
+                index == 6 ? string.Concat(Enumerable.Repeat("A long, plain-text model description for checking wrapping at narrow widths. <script>Text is never executable</script> https://example.test/model is provider-supplied text, not an action. ", 10)) : $"Offline model description {index}.",
                 index == 6 ? "Example publisher with a very long organization name" : "Example publisher")).ToArray();
             return Task.FromResult<IReadOnlyList<ProviderModel>>(models);
         }
