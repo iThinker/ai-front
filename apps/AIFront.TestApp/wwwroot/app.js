@@ -483,6 +483,7 @@ function accountSetup(s) {
 }
 function render(s) {
   if (composing) return;
+  if (s.candidate || s.activeProvider) prepareModelPicker(s);
   const active = document.activeElement;
   const focus = app.contains(active)
     ? active?.id ||
