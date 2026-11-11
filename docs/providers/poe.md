@@ -6,9 +6,9 @@ Official OAuth with mandatory PKCE issues a user key for external clients; Poe p
 
 OAuth is a public client with registered redirects and PKCE; secure the issued user key and support revocation. Models and streamed Responses are documented below, but native callback behavior, cancellation and key lifecycle remain untested. The key can expose the full point balance to bots; per-bot retention and tool behavior need review. The external application guide supports alternative clients, but the older API terms leave personal local, OSS, paid, hosted and independent SDK deployments unresolved.
 
-- **Next check:** Resolve the API-terms conflict and callback/platform scope with Poe before implementation.
+- **Next check:** Optionally register a free personal local client and inspect OAuth consent, callback, credential revocation and model-catalog access without inference. Resolve the API-terms conflict before commercial or downstream SDK release.
 - **Reopen trigger:** Poe clarifies the external-client/API-terms conflict and confirms the intended paid and downstream SDK deployments.
-- **Owner action:** None now; no paid plan or live test is authorized by this research.
+- **Owner action:** Optional free personal app registration and owner-led OAuth/catalog inspection; no inference or purchase. Paid models require the user’s own eligible subscription or points. This scoped check cannot resolve commercial or downstream SDK terms.
 
 ## Existing route evidence
 

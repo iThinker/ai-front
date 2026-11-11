@@ -11,7 +11,7 @@ Reviewed: 2026-11-10. Verdict: **conditional** personal local/editor investigati
 | ACP subprocess | Same agent, not a new entitlement | Documented editor integration; cached-account unattended auth unresolved |
 | Headless token | Generated Junie token | Documented automation, but manual-token onboarding mismatches AI-front |
 
-[Lite](https://junie.jetbrains.com/docs/junie-lite.html) is available to free accounts without a card, has no fixed published quota, and stops on capacity exhaustion rather than falling back. Its underlying model may change. The [quickstart](https://junie.jetbrains.com/docs/junie-cli-usage.html) documents browser account login and Linux/macOS/Windows; architecture and exact installed version remain untested.
+[Lite](https://junie.jetbrains.com/docs/junie-lite.html) is available to free accounts without a card, has no fixed published quota, and stops on capacity exhaustion rather than falling back. Its underlying model may change. The [quickstart](https://junie.jetbrains.com/docs/junie-cli-usage.html) documents browser account login and Linux/macOS/Windows; the scoped native macOS ARM64 installation is recorded below; other architectures remain untested.
 
 ## Integration and constraints
 
@@ -21,7 +21,7 @@ Legal selection is material: [Junie EAP terms](https://www.jetbrains.com/legal/d
 
 Model selection is discoverable; markdown is ACP's readable default. Identity isolation, credential protection/revocation, bounded prompts/history, assistant-only extraction, rich/plain normalization, terminal errors and cancellation remain untested. Lite's infrastructure/privacy statement must not be generalized to other models or EAP telemetry.
 
-- **Next check:** isolated help/version/config inspection, then owner-led free login only if applicable terms permit the scoped editor experiment.
+- **Next check:** Inspect configuration/startup isolation using the installed version, then owner-led free login only if applicable terms permit the scoped editor experiment.
 - **Reopen trigger:** approved general-host workload, cached-account ACP and verified startup/tool isolation.
 - **Owner action:** optional free JetBrains registration; no card/purchase. Install cannot establish downstream rights.
 

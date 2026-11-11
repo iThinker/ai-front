@@ -1,5 +1,7 @@
 # Delegated access for a reusable game SDK
 
+Historical game-SDK research, retained for context. Use the current [provider catalog](../providers/README.md) and [research framework](provider-framework.md) for route verdicts and evaluation; approved-JSON language below is not the current AI-front flow.
+
 Checked 2026-11-08. The SDK may let each player authorize a provider to spend that player's entitlement without a developer-funded inference key. Provider authorization, billing, commercial distribution and embedding across independent games are separate requirements; none follows from login alone.
 
 | Candidate | Documented entitlement and access | Fit and unresolved issues |
@@ -39,4 +41,4 @@ No public delegated consumer-subscription route for arbitrary games was establis
 | Z.ai | [ZCode](https://zcode.z.ai/en/docs/configuration) supports account authorization for its own coding app; its Coding Plan is limited to coding scenarios, while general API usage uses separate prepaid resources. | Its own app's account flow does not establish third-party delegated game access. |
 | MiniMax | [Paid terms](https://platform.minimax.io/protocol/paid-agreement) describe a subscription key for designated workflows and separate pay-as-you-go API keys. | Game use, delegated login and SDK redistribution remain unverified; a manually configured subscription key does not meet the intended login flow. |
 
-[Draft provider questions](../outreach/additional-providers.md) remain unsent.
+Current provider-specific questions and reopen triggers are recorded in the [provider catalog](../providers/README.md). Outreach remains deferred.
