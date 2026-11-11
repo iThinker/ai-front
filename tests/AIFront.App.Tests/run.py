@@ -7,6 +7,7 @@ import socket
 import shutil
 import shlex
 import subprocess
+import sys
 import tempfile
 import time
 import unittest
@@ -743,7 +744,9 @@ class SampleAppTests(unittest.TestCase):
         self.wait_for_answer()
         expect(get("conversation")).to_contain_text("Fixture response")
         get("settings").click()
-        page.get_by_role("button", name="Change model", exact=True).press("Enter")
+        change_model = page.get_by_role("button", name="Change model", exact=True)
+        expect(change_model).to_be_enabled()
+        change_model.press("Enter")
         self.choose_model()
         expect(get("conversation")).to_contain_text("Synthetic Poe context request")
         get("settings").click()
@@ -751,6 +754,99 @@ class SampleAppTests(unittest.TestCase):
         self.sign_in(get("account-sign-in"))
         self.choose_model()
         expect(get("conversation").locator(".message")).to_have_count(0)
+
+    def test_poe_change_model_preserves_failed_work(self):
+        page = self.page
+        get = page.get_by_test_id
+        get("open").click()
+        get("provider-poe").click()
+        self.sign_in(get("account-sign-in"))
+        selected = self.choose_model()
+        self.configure(scenario="error", reset=False)
+        question = "Preserve this failed question"
+        get("draft").fill(question)
+        get("send").press("Enter")
+        expect(get("retry")).to_be_visible()
+        get("draft").fill("Preserve this unsent follow-up")
+        original = json.loads(request(self.url + "/api/state")[1])
+        sent = json.loads(request(self.url + "/api/development")[1])["lastFixtureRequest"]
+        for width in (1280, 320):
+            page.set_viewport_size({"width": width, "height": 900})
+            self.assert_fits_viewport()
+            self.capture(f"poe-model-recovery-{width}")
+            page.get_by_role("button", name="Change model", exact=True).first.press("Enter")
+            expect(get("model")).to_be_visible()
+            self.assert_fits_viewport()
+            self.capture(f"poe-model-recovery-picker-{width}")
+            page.get_by_role("button", name="Back", exact=True).press("Enter")
+            expect(get("draft")).to_have_value("Preserve this unsent follow-up")
+            expect(get("conversation")).to_contain_text(question)
+            expect(get("retry")).to_be_visible()
+        page.get_by_role("button", name="Change model", exact=True).first.press("Enter")
+        get("model").select_option(selected)
+        page.get_by_role("button", name="Open chat", exact=True).press("Enter")
+        expect(get("draft")).to_have_value("Preserve this unsent follow-up")
+        expect(get("retry")).to_be_visible()
+        self.assertEqual(json.loads(request(self.url + "/api/state")[1])["messages"], original["messages"])
+        get("draft").fill("")
+        page.get_by_role("button", name="Change model", exact=True).first.press("Enter")
+        models = json.loads(request(self.url + "/api/state")[1])["models"]
+        different = next(model["id"] for model in models if model["id"] != selected)
+        get("model").select_option(different)
+        page.get_by_role("button", name="Open chat", exact=True).press("Enter")
+        expect(get("draft")).to_have_value(question)
+        expect(get("conversation").locator(".message")).to_have_count(0)
+        expect(get("retry")).to_have_count(0)
+        self.assertEqual(json.loads(request(self.url + "/api/development")[1])["lastFixtureRequest"], sent)
+
+    def test_external_links_use_guarded_native_browser_route(self):
+        page = self.page
+        get = page.get_by_test_id
+        headers = {"Origin": self.url, "X-AIFront-Test": "1"}
+        browser_url = self.url + "/api/development/browser"
+        self.assertEqual(request(browser_url, "PUT", {"fail": False}, headers)[0], 200)
+        get("open").click()
+        get("provider-poe").click()
+        setup_link = page.get_by_role("link", name="Manage usage")
+        expect(setup_link).to_be_visible()
+
+        def activate(link, action):
+            before = len(json.loads(request(browser_url)[1])["urls"])
+            with page.expect_response(lambda response: response.url.endswith("/api/browser/open")) as response:
+                action(link)
+            self.assertTrue(response.value.ok)
+            self.assertEqual(len(json.loads(request(browser_url)[1])["urls"]), before + 1)
+            self.assertEqual(page.url, self.url + "/")
+            self.assertEqual(len(self.context.pages), 1)
+
+        activate(setup_link, lambda link: link.press("Enter"))
+        self.sign_in(get("account-sign-in"))
+        self.choose_model()
+        get("settings").click()
+        activate(page.get_by_role("link", name="Manage usage"), lambda link: link.click())
+        page.get_by_role("button", name="Back to chat", exact=True).click()
+        self.configure(scenario="unsafe", reset=False)
+        get("draft").fill("Show safe links")
+        get("send").click()
+        self.wait_for_answer()
+        link = get("conversation").locator('.assistant a[href="https://example.com/guide"]')
+        for name, action in (("click", lambda item: item.click()), ("Enter", lambda item: item.press("Enter")),
+                             ("middle", lambda item: item.click(button="middle")),
+                             ("platform modifier", lambda item: item.click(modifiers=["Meta" if sys.platform == "darwin" else "Control"]))):
+            with self.subTest(activation=name):
+                activate(link, action)
+        self.assertEqual(request(browser_url, "PUT", {"fail": True}, headers)[0], 200)
+        with page.expect_response(lambda response: response.url.endswith("/api/browser/open")) as response:
+            link.press("Enter")
+        self.assertEqual(response.value.status, 502)
+        expect(page.get_by_role("alert")).to_contain_text("default browser could not open")
+        self.assertEqual(page.url, self.url + "/")
+        self.assertEqual(request(browser_url, "PUT", {"fail": False}, headers)[0], 200)
+        activate(link, lambda item: item.press("Enter"))
+        for url in ("javascript:alert(1)", "file:///tmp/example", "https://user:password@example.com/"):
+            self.assertEqual(request(self.url + "/api/browser/open", "POST", {"url": url}, headers)[0], 400)
+        for invalid_headers in ({}, {**headers, "Origin": "https://foreign.example"}):
+            self.assertEqual(request(self.url + "/api/browser/open", "POST", {"url": "https://example.com/"}, invalid_headers)[0], 403)
 
     def test_poe_model_catalog_recovery(self):
         page = self.page
