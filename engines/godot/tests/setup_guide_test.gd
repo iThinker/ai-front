@@ -27,6 +27,8 @@ func capture(name: String) -> void:
 
 func run() -> void:
 	var sign_in: Dictionary = AIFrontSetupGuide.codex(false).steps[1]
+	var home_path := OS.get_environment("USERPROFILE" if OS.get_name() == "Windows" else "HOME").path_join("My Client/codex")
+	assert(AIFrontSetupGuide.expand_path(AIFrontSetupGuide.display_path(home_path)) == home_path)
 	assert(AIFrontSetupGuide.command(sign_in, "", false).is_empty())
 	assert(AIFrontSetupGuide.command(sign_in, "/Users/example/Library/My Codex/codex", false, "/Users/example") == "~/'Library/My Codex/codex' 'login'")
 	assert(AIFrontSetupGuide.command(sign_in, "/opt/Owner's Codex/codex", false, "/Users/example") == "'/opt/Owner'\\''s Codex/codex' 'login'")
