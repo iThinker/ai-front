@@ -15,13 +15,13 @@ chat.context_source = func():
 chat.open_chat()
 ```
 
-`state` must be a JSON-compatible Dictionary; the root must be an object; state plus guidance is bounded to 16 KiB/eight levels. Native typed dictionaries cannot represent duplicate object keys. Capture occurs on initial setup, reopens and freshly before every explicit send/retry. Invalid capture blocks inference and preserves the question. There is no JSON review or sharing gate. `close_chat()` stops capture and active requests while preserving work for reopening. Freeing the view stops owned processes. The host chooses its own pause policy; the UI and deadline processing continue while the game is paused.
+`state` must be a JSON-compatible Dictionary; the root must be an object; state plus guidance is bounded to 16 KiB/eight levels. Native typed dictionaries cannot represent duplicate object keys; nested arrays are allowed. Capture occurs on initial setup, reopens and freshly before every explicit send/retry. Invalid capture blocks inference and preserves the question. There is no JSON review or sharing gate. `close_chat()` stops capture and active requests while preserving work for reopening. Freeing the view stops owned processes. The host chooses its own pause policy; the UI and deadline processing continue while the game is paused.
 
 The default provider port is `AIFrontCodexProvider`. To add a separately qualified route, supply `provider_ports: Array[AIFrontProviderPort]` before opening. Ports own provider authentication, transport decoding and setup metadata; the presenter owns navigation, history, bounded context, cancellation and response normalization. Credentials must not enter descriptors, setup files, context or view state. Account ports must implement saved-account/sign-in actions using their approved native flow and protected credential storage; opening a provider website is not an implemented account adapter.
 
 ## Codex route
 
-The first real route is the installed official Codex CLI with its existing ChatGPT login, currently exercised on macOS. Set `AIFRONT_CODEX_PATH` or select an absolute executable path. Discovery checks PATH and the standard macOS app bundle. Setup checks version, required isolation flags and exact ChatGPT login mode without inference. API-key/unknown login modes are rejected; model choice remains provider-managed.
+The first real route is the installed official Codex CLI with its existing ChatGPT login, currently exercised on macOS. Set `AIFRONT_CODEX_PATH` or select an absolute executable path. Discovery checks PATH, the standard macOS app bundle and the bounded official Codex plugin app-bundle location. Setup checks version, required isolation flags and exact ChatGPT login mode without inference. API-key/unknown login modes are rejected; model choice remains provider-managed.
 
 Every request rechecks setup and uses the established read-only, ephemeral, ignored-user-config transport flags with shell/tools/hooks/plugins/apps/browser/computer/image execution disabled. Strict ordered event decoding rejects tool events. An allowlisted environment excludes API keys and endpoint overrides. POSIX launches use a fixed shell command with separately passed arguments, isolated 0700 workspace and 0600 UTF-8 prompt input; user messages never become shell code or command-line arguments. Nonblocking pipes prevent game-loop stalls. Completion, Stop, timeout and teardown remove prompt files and stop the owned process tree; startup removes stale owned workspace input. Responses are bounded to 64 KiB, history to 20 turns/64 KiB, displayed messages to 256 KiB and active turns to 120 seconds.
 
@@ -37,7 +37,25 @@ Open this folder in standard Godot. The example provides a game launcher and bou
 godot --headless --editor --path engines/godot --import --quit
 godot --headless --path engines/godot --script res://tests/contract_test.gd
 godot --headless --path engines/godot --script res://tests/process_test.gd
+godot --headless --path engines/godot --script res://tests/conformance_test.gd
 AIFRONT_EVIDENCE=/absolute/evidence godot --path engines/godot --resolution 320x760 --script res://tests/visual_test.gd
 ```
 
 The native contract journey exercises actual controls and presenter state. The process test uses an isolated executable fixture, not a provider. The windowed journey exercises Godot keyboard dispatch (Enter, Shift+Enter and Escape) and captures full screens. OS IME, screen-reader behavior, controller mapping and cross-platform provider execution require separate qualification.
+
+## Export and qualification evidence
+
+Install the official matching Godot 4.7.2 export templates, then:
+
+```sh
+godot --headless --path engines/godot --export-release macOS /absolute/output/AIFront.app
+godot --headless --path engines/godot --export-debug "macOS QA" /absolute/output/AIFront-QA.app
+```
+
+The production preset excludes tests. The separate QA preset includes explicit offline/native-player qualification runners; neither preset bundles .NET or an AI-front runtime. The Windows wrapper resource is included in both.
+
+On 2026-11-11, standard macOS Godot 4.7.2 editor import, three native headless journeys, desktop/320px keyboard and layout journeys, release application smoke and actual exported QA-player desktop/320px journeys passed. The official template archive's SHA-512 matched the published release manifest. The release `.app` passed strict/deep code-signature verification and was zipped locally.
+
+Exactly one authorized Codex request from the actual exported native player succeeded using the existing official client's ChatGPT login. The host captured health 75 during setup, changed to 42 before Send, and the reply identified “Godot AI-front native example” and health 42. Two context captures and one Send were recorded; no retries, API-key fallback, other-provider inference or account changes occurred. Sanitized evidence is under `.local/test-results/godot-native/` in the repository workspace. Technical success does not resolve downstream provider distribution gates.
+
+The plain fallback deliberately implements a conservative subset of Markdown rather than claiming full CommonMark rendering. Unsupported table/math source stays readable. Native OS IME, assistive technologies, controller input, Linux and distribution signing/notarization remain separate qualification work.

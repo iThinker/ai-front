@@ -43,7 +43,7 @@ func run(view: GameChat, host: Node) -> void:
 	for message in chat.state.messages:
 		if message.role == "assistant":
 			reply = message.plainText
-	var success := completed and reply.contains("42") and reply.to_lower().contains("godot") and host.context_captures == 2
+	var success: bool = completed and reply.contains("42") and reply.to_lower().contains("godot") and host.context_captures == 2
 	_save({"sends": 1, "success": success, "route": "official Codex CLI / existing ChatGPT login", "prompt": question, "contextCaptures": host.context_captures, "openHealth": 75, "sendHealth": 42, "reply": reply, "error": chat.state.error})
 	await get_tree().process_frame
 	await RenderingServer.frame_post_draw

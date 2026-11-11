@@ -174,7 +174,10 @@ func _confirm(force: bool = false) -> void:
 	state.isCheckingSetup = true
 	_pending_setup = true
 	_setup_attempt += 1
-	_candidate.check_setup(state.candidatePath, _setup_attempt)
+	if _candidate.descriptor().setupKind == "account" and _config.get("providerId") == _candidate.descriptor().id and not str(_config.get("connectionId", "")).is_empty():
+		_candidate.continue_account(str(_config.connectionId), _setup_attempt)
+	else:
+		_candidate.check_setup(state.candidatePath, _setup_attempt)
 
 func _setup_checked(port: AIFrontProviderPort, ready: bool, error: String, attempt: int) -> void:
 	if not _opened or not _pending_setup or port != _candidate or attempt != _setup_attempt:
@@ -188,18 +191,19 @@ func _setup_checked(port: AIFrontProviderPort, ready: bool, error: String, attem
 			_navigate("setup")
 			state.error = error
 	else:
-		if _active != port or state.candidatePath != _config.get("path", ""):
+		var account := port.current_account()
+		if _active != port or state.candidatePath != _config.get("path", "") or str(account.get("id", "")) != str(_config.get("connectionId", "")):
 			_stop()
 			_clear_conversation()
 		_active = port
 		state.activeProvider = port.descriptor()
 		state.readiness = "ready"
 		state.error = null
-		state.activeAccountLabel = "Offline example account" if port.descriptor().setupKind == "account" else null
+		state.activeAccountLabel = account.get("label") if port.descriptor().setupKind == "account" else null
 		state.models = port.models()
 		state.activeModelId = _config.get("modelId") if _config.get("providerId") == port.descriptor().id else null
 		_validate_model()
-		_config = {"providerId": port.descriptor().id, "path": state.candidatePath, "modelId": state.activeModelId}
+		_config = {"providerId": port.descriptor().id, "path": state.candidatePath, "modelId": state.activeModelId, "connectionId": account.get("id", "")}
 		_save()
 		_navigate("chat")
 		_capture()

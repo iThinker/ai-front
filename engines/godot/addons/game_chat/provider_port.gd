@@ -34,3 +34,6 @@ func continue_account(_account_id: String, attempt: int = 0) -> void:
 func begin_sign_in(_account_id: String = "", attempt: int = 0) -> void:
 	setup_attempt = attempt
 	setup_checked.emit(false, "Native sign-in is not available for this provider route.", setup_attempt)
+
+func current_account() -> Dictionary:
+	return {}
