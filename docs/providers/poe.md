@@ -1,6 +1,6 @@
 # Poe
 
-Reviewed: 2026-11-10. Scope: Sign in with Poe external applications. **Verdict: Conditional. Evidence: documentation, owner-completed authorization and offline OAuth/HTTP/UI checks; live inference unverified.** Follow the [research framework](../research/provider-framework.md).
+Reviewed: 2026-11-10. Scope: Sign in with Poe external applications. **Verdict: Conditional. Evidence: documentation, owner-completed authorization, owner-reported working use, observed insufficient-credits error and offline OAuth/HTTP/UI checks.** Follow the [research framework](../research/provider-framework.md).
 
 Official OAuth with mandatory PKCE issues a user key for external clients; Poe points, including subscription or add-on points, fund requests rather than the original model provider’s plan. The external-client guide conflicts in scope with older API terms; commercial and reusable downstream SDK permission needs clarification.
 
@@ -9,6 +9,8 @@ OAuth is a public client with registered redirects and PKCE; secure the issued u
 - **Next check:** Resolve the API-terms conflict before commercial or downstream SDK release. Any live inference requires explicit owner action.
 - **Reopen trigger:** Poe clarifies the external-client/API-terms conflict and confirms the intended paid and downstream SDK deployments.
 - **Owner action:** The owner completed consent; safe status reports a saved credential with no expiry. No agent-initiated Poe inference or successful live reply was verified. Paid models require the user's eligible subscription or points, and authorization does not resolve commercial/downstream terms.
+
+The owner subsequently reported that it works and their points appear exhausted. The preview's `muse-ember` attempt showed the typed insufficient-credits error. Treat this as owner-reported use and observed failure behavior, not a measured balance or independently captured successful reply. No further live test or purchase is needed for the current UI work.
 
 The owner reported an `assistant` request failure. The shared frontend had replaced all provider errors with a generic message; typed failures now preserve safe recovery categories without exposing raw provider details. Offline request-shape and error-mapping checks passed, but the original rejection's cause is unknown. Do not infer that the catalog entry is unusable or that another model will be free. The reference chat now exposes **Change model** directly and opens usage/help/answer links in the external default browser.
 

@@ -33,6 +33,8 @@ Send accepts an attempt ID, user text, captured context/guidance, bounded comple
 
 Errors may supply a typed `ChatErrorCode`: authentication, model access/availability, credits, rate limits, invalid/oversized requests, provider/network failures or interrupted/oversized responses. The frontend maps these to safe, actionable wording. Adapters classify documented status/codes; they must not forward arbitrary response bodies, exception messages or credentials. Unknown errors use the generic fallback. Verify the category through the complete adapter-to-view path so useful recovery information is not discarded.
 
+View state exposes errors relevant to its current screen. `CanRetry` is true only in Chat for a retained failed turn; invoking retry outside Chat does nothing. Navigating away does not erase the stored chat failure, draft or transcript. Setup, provider-selection and Settings-operation errors remain independent and clear when their cause is resolved.
+
 Exactly one terminal event is accepted. Unknown, duplicate or stale events do not change current state. A session ending without a terminal response becomes an inline failure. Cancel targets one attempt; it must not cancel another conversation or all processes of that provider.
 
 Adapters must bound output, normalize failures for user display and avoid raw stderr, credentials or stack traces in chat. Useful failure categories are setup/authentication, unavailable, quota, network, timeout, cancelled and unknown. A generic safe failure is preferable to guessing an authentication or billing cause. The initial bridge cannot classify every existing CLI failure yet.
