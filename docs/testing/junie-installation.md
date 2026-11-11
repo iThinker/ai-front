@@ -1,23 +1,35 @@
 # Junie installation investigation
 
-Checked 2026-11-10 on macOS (`Darwin arm64`). **Download/inspection only; no Junie version installed or executed.** No login, account creation, terms acceptance, project scan, inference, model download or payment occurred.
+Checked 2026-11-10 on **macOS 27.2, Apple Silicon (`Darwin arm64`)**. Installed official **Junie 26.11.1 (4020.7)** locally and exercised version/help only. No login, registration, terms acceptance, project scan, inference, model download or payment occurred.
 
-## Observed installer boundary
+## Provenance and installation
 
-The [official quickstart](https://junie.jetbrains.com/docs/junie-cli-usage.html) supplies `curl -fsSL https://junie.jetbrains.com/install.sh | bash`. Instead of executing the pipe, downloaded its HTTPS payload to the ignored repository-local location `.local/tools/junie/research/install.sh` and inspected it. SHA-256:
+The [official quickstart](https://junie.jetbrains.com/docs/junie-cli-usage.html) supplies `curl -fsSL https://junie.jetbrains.com/install.sh | bash`. Downloaded and inspected its payload first at ignored `.local/tools/junie/research/install.sh`; SHA-256 `d2bdb9679e739ebf15cea09e8c1154f1dc78974a11c42ff2c773903a720927b2` identifies that inspected script.
+
+The installer hardcodes `~/.local/bin` and `~/.local/share/junie`; normal mode may edit shell profiles. Initial investigation stopped before execution. The subsequently authorized archive fallback used its own [vendor manifest](https://raw.githubusercontent.com/jetbrains-junie/junie/main/update-info.jsonl), selecting [official macOS ARM64 release 4020.7](https://github.com/JetBrains/junie/releases/download/4020.7/junie-release-4020.7-macos-aarch64.zip). The archive's SHA-256 matched the **published** value:
 
 ```text
-d2bdb9679e739ebf15cea09e8c1154f1dc78974a11c42ff2c773903a720927b2
+c4d691e0be61df851b04f91e3955c6286f9a4284184f05c249cc508f76ea3f43
 ```
 
-The script hardcodes installation destinations to `~/.local/bin` and `~/.local/share/junie`; its command flags only expose help and optional local-model setup. Normal installation writes a shim/current link and may edit shell profiles. Its internal one-shot mode avoids shim/PATH changes but still uses the owner's home data directory. It does not provide the requested isolated installation prefix. **Stopped before execution**, as scoped instructions required. No home-directory or shell-profile override was attempted.
+Inspected all 292 archive entries before extraction: no absolute/traversal paths or symlinks. Extracted with Apple's `ditto` into `.local/tools/junie/4020.7`, preserving the signed bundle. `codesign --verify --deep --strict` passed; signer **JetBrains s.r.o.**, Team ID **2ZEFAR8TH3**, native arm64, stapled notarization ticket. `spctl --assess --type execute` accepted it as **Notarized Developer ID**. These establish downloaded binary provenance, not service permission.
 
-The script references the vendor's `jetbrains-junie/junie` GitHub release manifest, verifies published archive SHA-256 when available, and uses Apple's `ditto` to preserve signed macOS bundles. These are inspected installer behaviors, not evidence that a binary signature/hash was verified here. No installed version, native help, ACP help or usable safe launch prefix can be reported. The prepared empty directory is `.local/tools/junie/empty`.
+## Safe inspection and observed limits
 
-## Owner setup, if evaluation resumes
+From the repository root, this prefix reproduces offline help without changing `HOME` or shell profiles:
 
-Use the [official quickstart](https://junie.jetbrains.com/docs/junie-cli-usage.html), review its current installer, and intentionally choose its normal user-level installation or first establish a supported isolated alternative. Do not run an interactive agent in the repository for setup investigation. After installation qualification, launch from an empty directory and choose **Continue with JetBrains account**. An existing account suffices; otherwise register a free account at [JetBrains Account](https://account.jetbrains.com/). Inspect the displayed agreement before accepting it.
+```sh
+junie_binary="$PWD/.local/tools/junie/4020.7/Applications/junie.app/Contents/MacOS/junie"
+cd .local/tools/junie/empty
+sandbox-exec -p '(version 1) (allow default) (deny network*)' "$junie_binary" --help
+```
 
-[Junie Lite](https://junie.jetbrains.com/docs/junie-lite.html) explicitly requires no card and is a standing free baseline, not a paid-plan trial. Its underlying model can change, published fixed quotas are absent, and capacity exhaustion stops requests rather than falling back. Select Lite explicitly; do not add API keys or purchase a plan.
+`--version`, `--help` and `--acp true --help` each exited zero under this network-denied sandbox from the empty directory. The program wrote ordinary process logs under `~/.junie/logs`; no interactive agent was launched. ACP help is the common parser's help, **not an ACP handshake or session test**. Help output is retained at `.local/tools/junie/research/acp-help.txt`.
 
-The purpose of a later scoped test is to establish version/platform, startup/config isolation and whether ACP can use cached browser-account Lite access without manual tokens. Installation alone cannot answer general-chat permission, downstream distribution or effective tool isolation. [Provider gates](../providers/junie.md) remain open; [headless docs](https://junie.jetbrains.com/docs/junie-headless.html) still prescribe a generated token. Any account or inference test requires separate applicable owner authorization.
+The help advertises config/MCP/model/skill/agent discovery controls, JSON streaming, ACP, and `--skip-update-check`. Crucially, `--allowed-tools` says **terminal tools always stay** in noninteractive mode. These flags do not prove a tool-free execution boundary. Cached-account ACP authentication, startup hooks, output/error/cancel behavior and account storage remain untested.
+
+## Owner account setup, if evaluation resumes
+
+After resolving [provider gates](../providers/junie.md), launch the installed entrypoint interactively from an empty directory and choose **Continue with JetBrains account**, following the [official quickstart](https://junie.jetbrains.com/docs/junie-cli-usage.html). Existing accounts suffice; otherwise register at [JetBrains Account](https://account.jetbrains.com/). The owner must review and accept any displayed agreement. Do not add API keys or purchase a plan.
+
+[Junie Lite](https://junie.jetbrains.com/docs/junie-lite.html) is a standing free baseline with **no card required**. Its underlying model may change, fixed quotas are unpublished, and capacity exhaustion stops requests rather than falling back. Select Lite explicitly. A later authorized account test could establish whether cached browser login serves ACP Lite without manual tokens; [headless documentation](https://junie.jetbrains.com/docs/junie-headless.html) still prescribes a generated token. This install cannot establish general-chat permission, downstream distribution or effective isolation. Login/inference remains outside this completed inspection scope.

@@ -1,6 +1,6 @@
 # JetBrains Junie CLI / Lite / ACP
 
-Reviewed: 2026-11-10. Verdict: **conditional** personal local/editor investigation; **unverified** general AI-front distribution. Evidence: **docs only**. Apply the [framework](../research/provider-framework.md).
+Reviewed: 2026-11-10. Verdict: **conditional** personal local/editor investigation; **unverified** general AI-front distribution. Evidence: **docs plus native version/help inspection** (not authenticated or live inference). Apply the [framework](../research/provider-framework.md).
 
 ## Routes and verdict
 
@@ -25,4 +25,4 @@ Model selection is discoverable; markdown is ACP's readable default. Identity is
 - **Reopen trigger:** approved general-host workload, cached-account ACP and verified startup/tool isolation.
 - **Owner action:** optional free JetBrains registration; no card/purchase. Install cannot establish downstream rights.
 
-The scoped [installation investigation](../testing/junie-installation.md) stopped after downloading/inspecting the official installer: no supported isolated prefix was available. No binary, account or inference was tested.
+The scoped [installation investigation](../testing/junie-installation.md) installed signed/notarized macOS ARM64 26.11.1 (4020.7) from the official archive after verifying its published hash. Network-denied version/help checks passed; no account or inference was tested. Native help states noninteractive terminal tools always remain, so full isolation is unresolved.
