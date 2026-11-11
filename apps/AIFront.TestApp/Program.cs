@@ -3,6 +3,8 @@ using System.Text.Json.Serialization;
 using AIFront.Core;
 using AIFront.Providers.Cli;
 using AIFront.Providers.ChatGpt;
+using AIFront.Providers.Poe;
+using AIFront.Desktop;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Logging.AddFilter("Microsoft.AspNetCore", LogLevel.Warning);
@@ -12,13 +14,14 @@ if (!Uri.TryCreate(listen, UriKind.Absolute, out var listenUri) || listenUri.Sch
 builder.WebHost.UseUrls(listen);
 builder.WebHost.ConfigureKestrel(o => o.Limits.MaxRequestBodySize = 64 * 1024);
 builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+builder.Services.AddSingleton<ISystemBrowserLauncher, SystemBrowserLauncher>();
 var app = builder.Build();
-var harness = new Harness(app.Environment.ContentRootPath);
+var harness = new Harness(app.Environment.ContentRootPath, listenUri.Port);
 app.Lifetime.ApplicationStopping.Register(harness.Close);
 app.Use(async (context, next) =>
 {
     var host = context.Request.Host;
-    if (host.Host != "127.0.0.1" || host.Port != context.Connection.LocalPort)
+    if (host.Host is not ("127.0.0.1" or "localhost") || host.Port != context.Connection.LocalPort)
     {
         context.Response.StatusCode = 403;
         return;
@@ -39,19 +42,32 @@ app.Use(async (context, next) =>
 });
 app.UseDefaultFiles();
 app.UseStaticFiles();
-var launchId = Guid.NewGuid().ToString("N");
-app.MapGet("/api/state", () =>
+var manualAttempts = new System.Collections.Concurrent.ConcurrentDictionary<string, string>();
+app.MapGet("/api/state", () => Results.Ok(ResponsePresentation.State(harness.State)));
+app.MapPost("/api/account/start", async (AccountStart input, ISystemBrowserLauncher launcher) =>
 {
-    var state = ResponsePresentation.State(harness.State);
-    state["accountLaunchUrl"] = "/account/launch/" + launchId;
-    return Results.Ok(state);
+    var attempt = await harness.BeginSignInAsync(input.Account, input.Provider);
+    if (attempt == null) return Results.BadRequest(new { error = "Sign-in could not start. Try again." });
+    if (harness.CompleteFixtureAttempt(attempt.AuthorizationUrl)) return Results.Ok(new { started = true });
+    try
+    {
+        await launcher.OpenAsync(new Uri(attempt.AuthorizationUrl));
+        return Results.Ok(new { started = true });
+    }
+    catch
+    {
+        var token = Guid.NewGuid().ToString("N");
+        manualAttempts.Clear();
+        manualAttempts[token] = attempt.AuthorizationUrl;
+        _ = attempt.Completion.ContinueWith(_ => manualAttempts.TryRemove(token, out var ignored), TaskScheduler.Default);
+        return Results.Ok(new { started = false, manualUrl = $"http://localhost:{listenUri.Port}/account/manual/{token}", error = "The default browser could not open. Copy this local link into your external browser, or cancel and retry." });
+    }
 });
-app.MapGet("/account/launch/{id}", async (string id, string provider, string? account, HttpContext context) =>
+app.MapGet("/account/manual/{token}", (string token) => manualAttempts.TryRemove(token, out var address) ? Results.Redirect(address) : Results.Content("This sign-in link has expired. Return to AI-front and try again.", "text/plain", statusCode: 410));
+app.MapGet("/account/poe/callback", async (HttpContext context) =>
 {
-    if (id != launchId || context.Request.Headers["Sec-Fetch-Site"] == "cross-site")
-        return Results.StatusCode(403);
-    var attempt = await harness.BeginSignInAsync(account, provider);
-    return attempt == null ? Results.Content("Sign-in could not start. Return to AI-front and try again.", "text/plain") : Results.Redirect(attempt.AuthorizationUrl);
+    var completed = await harness.CompletePoeCallbackAsync(context.Request.Query.ToDictionary(pair => pair.Key, pair => pair.Value.Select(value => value ?? "").ToArray()));
+    return Results.Content(completed ? "Sign-in completed. Return to AI-front. You can close this tab." : "Sign-in failed or expired. Return to AI-front and try again.", "text/plain");
 });
 app.MapGet("/account/fixture/{id}", (string id, HttpContext context) =>
 {
@@ -62,6 +78,7 @@ app.MapPost("/api/command", async (Command command) =>
 {
     try
     {
+        if (command.Type is "cancel-sign-in" or "back" or "close" or "select" or "providers") manualAttempts.Clear();
         await harness.Command(command);
         return Results.Ok(new { ok = true });
     }
@@ -85,6 +102,7 @@ app.MapPut("/api/development", (DevelopmentInput input) =>
 });
 app.Run();
 
+record AccountStart(string Provider, string? Account);
 record Command(string Type, string? Id, string? Path, string? Text);
 record DevelopmentInput(string Mode, string Scenario, string Context, string Guidance, bool Reset);
 record DevelopmentState(string Mode, string Scenario, string Context, string Guidance, ChatRequest? LastFixtureRequest);
@@ -95,14 +113,19 @@ sealed class Harness : IContextSource
     readonly string root;
     readonly MemorySettings fixtureSettings = new();
     readonly FileSettings installedSettings;
+    readonly string? entryProvider = Environment.GetEnvironmentVariable("AIFRONT_ENTRY_PROVIDER");
     AiFrontViewModel vm;
     bool stopping;
     FixtureService fixture;
+    PoeProviderService? poe;
+    readonly int port;
     string mode = "fixture", scenario = "success", context = "{\"application\":\"AI-front test app\",\"environment\":\"sandbox\",\"status\":\"ready\"}", guidance = "Give a concise answer using the supplied context.";
-    public Harness(string contentRoot)
+    public Harness(string contentRoot, int port)
     {
+        this.port = port;
         root = Path.GetFullPath(Path.Combine(contentRoot, "../.."));
-        installedSettings = new FileSettings(Environment.GetEnvironmentVariable("AIFRONT_SETTINGS_PATH") ?? Path.Combine(root, ".local/aifront/settings.json"));
+        if (entryProvider == "poe") mode = "installed";
+        installedSettings = new FileSettings(Environment.GetEnvironmentVariable("AIFRONT_SETTINGS_PATH") ?? Path.Combine(root, entryProvider == "poe" ? ".local/aifront/poe-settings.json" : ".local/aifront/settings.json"));
         fixture = new FixtureService(scenario);
         vm = Create();
     }
@@ -115,17 +138,26 @@ sealed class Harness : IContextSource
             ["copilot"] = Path.Combine(root, ".local/tools/copilot/bin/copilot"),
             ["claude"] = Path.Combine(root, ".local/tools/claude-inspect/claude")
         });
-        var descriptors = new[] { ChatGptProviderService.Descriptor }.Concat(CliProviderService.Providers).ToArray();
+        var descriptors = new[] { ChatGptProviderService.Descriptor, PoeProviderService.Descriptor }.Concat(CliProviderService.Providers).ToArray();
         IProviderService service = fixture;
         if (mode != "fixture")
         {
             var routes = CliProviderService.Providers.ToDictionary(p => p.Id, _ => (IProviderService)cli);
             routes["chatgpt"] = new ChatGptProviderService();
+            var clientId = Environment.GetEnvironmentVariable("AIFRONT_POE_CLIENT_ID") ?? "";
+            if (string.IsNullOrWhiteSpace(clientId))
+            {
+                var clientIdPath = Path.Combine(root, ".local/poe-auth/client-id.txt");
+                if (File.Exists(clientIdPath)) clientId = File.ReadAllText(clientIdPath).Trim();
+            }
+            routes["poe"] = poe = new PoeProviderService(new HttpClient(), clientId, $"http://localhost:{port}/account/poe/callback");
             service = new CompositeProviderService(routes);
         }
         return new(descriptors, mode == "fixture" ? fixtureSettings : installedSettings, this, service);
     }
     public Task<AccountSignInAttempt?> BeginSignInAsync(string? accountId, string providerId) => vm.BeginSignInAsync(accountId, providerId);
+    public Task<bool> CompletePoeCallbackAsync(IReadOnlyDictionary<string, string[]> query) => poe?.CompleteCallbackAsync(query) ?? Task.FromResult(false);
+    public bool CompleteFixtureAttempt(string address) => mode == "fixture" && address.StartsWith("/account/fixture/", StringComparison.Ordinal) && fixture.CompleteSignIn(address["/account/fixture/".Length..]);
     public bool CompleteFixtureSignIn(string id) => mode == "fixture" && fixture.CompleteSignIn(id);
     static string CodexHostPath()
     {
@@ -155,7 +187,7 @@ sealed class Harness : IContextSource
     }
     public void Configure(DevelopmentInput input)
     {
-        if (input.Mode is not ("fixture" or "installed") || input.Scenario is not ("success" or "error" or "slow" or "invalidsetup" or "rich" or "jsonwrapper" or "jsondata" or "unsafe" or "signinerror" or "signinexpired" or "signinslow") || input.Context == null || input.Guidance == null || input.Context.Length + input.Guidance.Length > 20000) throw new ArgumentException();
+        if (input.Mode is not ("fixture" or "installed") || input.Scenario is not ("success" or "error" or "slow" or "invalidsetup" or "rich" or "jsonwrapper" or "jsondata" or "unsafe" or "signinerror" or "signinexpired" or "signinslow" or "modelerror" or "modelsempty") || input.Context == null || input.Guidance == null || input.Context.Length + input.Guidance.Length > 20000) throw new ArgumentException();
         AiFrontViewModel previous;
         lock (gate)
         {
@@ -199,12 +231,27 @@ sealed class Harness : IContextSource
         {
             case "open":
                 await current.OpenAsync();
+                if (entryProvider == "poe" && mode == "installed" && current.State.Screen == Screen.Providers)
+                {
+                    current.SelectProvider("poe");
+                    var savedAccount = poe == null ? null : (await poe.ListAccountsAsync("poe")).FirstOrDefault(account => account.Connected);
+                    if (savedAccount != null) await current.ContinueAccountAsync(savedAccount.Id);
+                }
                 break;
             case "select":
                 current.SelectProvider(command.Id ?? "");
                 break;
             case "configure-provider":
                 current.ConfigureProvider();
+                break;
+            case "change-model":
+                await current.ChangeModelAsync();
+                break;
+            case "choose-model":
+                await current.ChooseModelAsync(command.Id ?? "");
+                break;
+            case "retry-models":
+                await current.RetryModelsAsync();
                 break;
             case "continue-account":
                 await current.ContinueAccountAsync(command.Id ?? "");
@@ -281,8 +328,14 @@ sealed class FileSettings(string path) : ISettingsStore
         }
     }
 }
-sealed class FixtureService(string initialScenario) : IProviderService, IAccountProviderService, IChatSession
+sealed class FixtureService(string initialScenario) : IProviderService, IAccountProviderService, IModelProviderService, IChatSession
 {
+    public bool RequiresModelSelection(string providerId) => providerId == "poe";
+    public Task<IReadOnlyList<ProviderModel>> GetModelsAsync(ProviderConfig config, CancellationToken cancellationToken = default)
+    {
+        if (Scenario == "modelerror") throw new InvalidOperationException();
+        return Task.FromResult<IReadOnlyList<ProviderModel>>(Scenario == "modelsempty" ? Array.Empty<ProviderModel>() : new[] { new ProviderModel("offline-model", "Offline model", "Simulated; no charges"), new ProviderModel("offline-unknown-price", "Offline model with unknown price") });
+    }
     int attempts;
     readonly List<ProviderAccount> accounts = new();
     string? pendingAccount;
@@ -328,7 +381,7 @@ sealed class FixtureService(string initialScenario) : IProviderService, IAccount
 
     public string Scenario { get; set; } = initialScenario;
     public ChatRequest? LastRequest { get; private set; }
-    public Task<SetupReadiness> CheckAsync(ProviderConfig config, CancellationToken cancellationToken = default) => Task.FromResult(Scenario == "invalidsetup" || config.ProviderId == "chatgpt" && !signedIn ? SetupReadiness.NeedsSetup : SetupReadiness.Ready);
+    public Task<SetupReadiness> CheckAsync(ProviderConfig config, CancellationToken cancellationToken = default) => Task.FromResult(Scenario == "invalidsetup" || config.ProviderId is "chatgpt" or "poe" && !signedIn ? SetupReadiness.NeedsSetup : SetupReadiness.Ready);
     public IChatSession CreateSession(ProviderConfig config) => this;
     public async Task SendAsync(string requestId, ChatRequest request, Action<ChatEvent> onEvent, CancellationToken cancellationToken = default)
     {

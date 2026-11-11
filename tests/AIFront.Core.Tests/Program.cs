@@ -87,6 +87,7 @@ await SetupChecks.RunAsync();
 await CliSetupChecks.RunAsync();
 await ContentChecks.RunAsync();
 await AccountSetupChecks.RunAsync();
+await ModelSetupChecks.RunAsync();
 Console.WriteLine("AIFront core and CLI setup offline checks passed.");
 
 sealed class Store : ISettingsStore

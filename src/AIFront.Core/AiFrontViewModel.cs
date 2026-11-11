@@ -18,6 +18,8 @@ public sealed class AiFrontViewModel
     bool checkingSetup;
     IReadOnlyList<ProviderAccount> accounts = Array.Empty<ProviderAccount>();
     string? activeAccountLabel;
+    ProviderConfig? modelConfig;
+    IReadOnlyList<ProviderModel> models = Array.Empty<ProviderModel>();
     ProviderDescriptor? candidate;
     IChatSession? session;
     CancellationTokenSource? attempt, lifetime;
@@ -64,7 +66,7 @@ public sealed class AiFrontViewModel
         return new(screen, providers, candidate, activeProvider, candidatePath.Path, readiness,
             Array.AsReadOnly(messages.ToArray()), draft, attemptId != null,
             screen == Screen.Setup ? setupError : error, retryText != null && attemptId == null,
-            activeProvider?.AttachmentsSupported ?? false, candidatePath.Status, candidatePath.Source, checkingSetup, candidatePath.DisplayPath, accounts, activeAccountLabel);
+            activeProvider?.AttachmentsSupported ?? false, candidatePath.Status, candidatePath.Source, checkingSetup, candidatePath.DisplayPath, accounts, activeAccountLabel, models, modelConfig != null, config?.ModelId);
     }
     void Publish() => Changed?.Invoke(State);
     public async Task OpenAsync()
@@ -89,6 +91,8 @@ public sealed class AiFrontViewModel
                 saved = saved! with { Path = service.ResolvePath(provider.Id, saved!.Path).Path };
             var savedAccounts = provider?.SetupKind == ProviderSetupKind.Account ? await ((IAccountProviderService)service).ListAccountsAsync(provider.Id, token) : Array.Empty<ProviderAccount>();
             var result = provider == null ? new ProviderSetupResult(SetupReadiness.NeedsSetup) : await service.CheckSetupAsync(saved!, token);
+            if (saved != null && result.ConnectionId != null) saved = saved with { ConnectionId = result.ConnectionId };
+            var needsModel = provider != null && saved != null && string.IsNullOrEmpty(saved.ModelId) && service is IModelProviderService modelService && modelService.RequiresModelSelection(provider.Id);
             lock (gate)
             {
                 if (!opened || version != generation)
@@ -105,8 +109,8 @@ public sealed class AiFrontViewModel
                     activeAccountLabel = savedAccounts.FirstOrDefault(a => a.Id == saved?.ConnectionId)?.Label;
                     candidate = provider;
                     candidatePath = service.ResolvePath(provider.Id, saved!.Path);
-                    session = service.CreateSession(saved!);
-                    screen = Screen.Chat;
+                    session = needsModel ? null : service.CreateSession(saved!);
+                    screen = needsModel ? Screen.Setup : Screen.Chat;
                 }
                 else
                 {
@@ -119,7 +123,9 @@ public sealed class AiFrontViewModel
                     screen = Screen.Providers;
                 }
             }
-            if (provider != null && result.Readiness is SetupReadiness.Ready or SetupReadiness.UnknownAuth)
+            if (needsModel && result.Readiness is SetupReadiness.Ready or SetupReadiness.UnknownAuth)
+                await ConfirmSetupAsync(saved!.Path, null, saved.ConnectionId);
+            else if (provider != null && result.Readiness is SetupReadiness.Ready or SetupReadiness.UnknownAuth)
                 await CaptureAsync(token);
         }
         catch { lock (gate) { if (!opened || version != generation) return; error = "Setup or context could not be checked."; if (config == null) screen = Screen.Providers; } }
@@ -144,6 +150,8 @@ public sealed class AiFrontViewModel
             {
                 setupReturnScreen = screen == Screen.Settings && configure ? Screen.Settings : Screen.Providers;
                 accounts = Array.Empty<ProviderAccount>();
+                modelConfig = null;
+                models = Array.Empty<ProviderModel>();
                 candidatePath = service.ResolvePath(id, id == config?.ProviderId ? config.Path : id == savedConfig?.ProviderId ? savedConfig.Path : null);
                 screen = Screen.Setup;
                 readiness = SetupReadiness.NeedsSetup;
@@ -190,6 +198,32 @@ public sealed class AiFrontViewModel
             Publish();
         }
     }
+    public Task ChangeModelAsync()
+    {
+        ProviderConfig? current;
+        lock (gate) current = config;
+        if (current == null || service is not IModelProviderService modelService || !modelService.RequiresModelSelection(current.ProviderId)) return Task.CompletedTask;
+        SelectProvider(current.ProviderId, true);
+        lock (gate) modelConfig = current with { ModelId = null };
+        return ConfirmSetupAsync(current.Path, null, current.ConnectionId);
+    }
+    public Task ChooseModelAsync(string modelId)
+    {
+        ProviderConfig? pending;
+        lock (gate)
+        {
+            pending = modelConfig;
+            if (pending == null || checkingSetup || !models.Any(model => model.Id == modelId)) return Task.CompletedTask;
+            modelConfig = pending with { ModelId = modelId };
+        }
+        return ConfirmSetupAsync(pending.Path, null, pending.ConnectionId);
+    }
+    public Task RetryModelsAsync()
+    {
+        ProviderConfig? pending;
+        lock (gate) pending = modelConfig;
+        return pending == null ? Task.CompletedTask : ConfirmSetupAsync(pending.Path, null, pending.ConnectionId);
+    }
     public Task ConfirmSetupAsync(string path) => ConfirmSetupAsync(path, null, null);
     async Task ConfirmSetupAsync(string path, int? expectedVersion, string? connectionId)
     {
@@ -212,7 +246,13 @@ public sealed class AiFrontViewModel
         try
         {
             var resolved = service.ResolvePath(selected.Id, string.IsNullOrWhiteSpace(path) ? null : path);
-            var next = new ProviderConfig(selected.Id, resolved.Path, connectionId);
+            ProviderConfig next;
+            lock (gate)
+            {
+                var previous = modelConfig?.ProviderId == selected.Id && modelConfig.ConnectionId == connectionId ? modelConfig
+                    : config?.ProviderId == selected.Id && config.ConnectionId == connectionId ? config : null;
+                next = new ProviderConfig(selected.Id, resolved.Path, connectionId, previous?.ModelId);
+            }
             lock (gate)
             {
                 if (!opened || version != generation)
@@ -237,7 +277,26 @@ public sealed class AiFrontViewModel
                     return;
                 }
             }
+            if (result.ConnectionId != null) next = next with { ConnectionId = result.ConnectionId };
             var nextAccounts = selected.SetupKind == ProviderSetupKind.Account ? await ((IAccountProviderService)service).ListAccountsAsync(selected.Id, token) : Array.Empty<ProviderAccount>();
+            if (service is IModelProviderService modelService && modelService.RequiresModelSelection(selected.Id) && string.IsNullOrEmpty(next.ModelId))
+            {
+                lock (gate)
+                {
+                    if (!opened || version != generation) return;
+                    modelConfig = next;
+                    accounts = nextAccounts;
+                    models = Array.Empty<ProviderModel>();
+                }
+                var available = await modelService.GetModelsAsync(next, token);
+                lock (gate)
+                {
+                    if (!opened || version != generation) return;
+                    models = Array.AsReadOnly(available.ToArray());
+                    if (models.Count == 0) setupError = "No models are available. Check your provider access and try again.";
+                }
+                return;
+            }
             var nextSession = service.CreateSession(next);
             token.ThrowIfCancellationRequested();
             await settings.SaveAsync(next, token);
@@ -255,6 +314,7 @@ public sealed class AiFrontViewModel
                     session = nextSession;
                 activeReadiness = result.Readiness;
                 config = savedConfig = next;
+                modelConfig = null;
                 activeAccountLabel = nextAccounts.FirstOrDefault(a => a.Id == next.ConnectionId)?.Label;
                 accounts = nextAccounts;
                 screen = Screen.Chat;
@@ -276,7 +336,7 @@ public sealed class AiFrontViewModel
         {
             lock (gate)
                 if (opened && version == generation)
-                    setupError = "Setup could not be checked or saved. Check the path and sign-in steps, then try again.";
+                    setupError = modelConfig != null ? "Models could not be loaded. Try again." : "Setup could not be checked or saved. Check the path and sign-in steps, then try again.";
         }
         finally
         {
@@ -681,6 +741,8 @@ public sealed class AiFrontViewModel
     {
         var old = lifetime;
         checkingSetup = false;
+        modelConfig = null;
+        models = Array.Empty<ProviderModel>();
         lifetime = opened ? new CancellationTokenSource() : null;
         return old;
     }

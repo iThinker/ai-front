@@ -317,8 +317,18 @@ function pathHelp(s) {
       <button class="secondary" data-action="discover" data-testid="find-installation" ${setupPending || s.isCheckingSetup ? "disabled" : ""}>Find installation again</button>
     </div>`;
 }
+let manualSignIn = null;
 function accountSetup(s) {
   const provider = s.candidate;
+  if (s.isChoosingModel) {
+    const options = (s.models || [])
+      .map(
+        (model) =>
+          `<option value="${esc(model.id)}">${esc(model.displayName)} · ${esc(model.priceDescription || "Price unavailable; check Poe before sending")}</option>`,
+      )
+      .join("");
+    return `<h1>Choose a ${esc(provider.name)} model</h1><p>Your saved connection is ready. Select a model before opening chat. Loading this list does not verify model access or pricing.</p>${errorBlock(s)}${s.isCheckingSetup ? '<p role="status">Loading models…</p>' : options ? `<label for="model">Model</label><select id="model" data-testid="model"><option value="">Choose a model</option>${options}</select><div class="actions"><button data-action="choose-model" disabled>Open chat</button></div>` : "<p>No models to show.</p>"}<div class="actions"><button class="secondary" data-action="retry-models" ${s.isCheckingSetup ? "disabled" : ""}>Reload models</button><button class="secondary" data-action="back">Back</button></div>`;
+  }
   const notice =
     mode === "fixture"
       ? "Offline sign-in demonstration. No account or provider request is used."
@@ -327,12 +337,12 @@ function accountSetup(s) {
   const accountCards = savedAccounts
     .map((account) => {
       const name = `Continue with ${provider.name} as ${account.label}`;
-      const url = `${s.accountLaunchUrl}?provider=${encodeURIComponent(provider.id)}&account=${encodeURIComponent(account.id)}`;
+
       const resume = account.connected
         ? `<button data-action="continue-account" data-id="${esc(account.id)}" aria-label="Open chat as ${esc(account.label)}">Open chat</button>`
-        : `<a class="button" href="${esc(url)}" aria-label="${esc(name)}" target="_blank" rel="noopener noreferrer">Continue with ${esc(provider.name)}</a>`;
+        : `<button data-action="sign-in" data-id="${esc(account.id)}" aria-label="${esc(name)}">Continue with ${esc(provider.name)}</button>`;
       const reconnect = account.connected
-        ? `<a class="reconnect" href="${esc(url)}" aria-label="Reconnect ${esc(account.label)}" target="_blank" rel="noopener noreferrer">Reconnect</a>`
+        ? `<button class="secondary reconnect" data-action="sign-in" data-id="${esc(account.id)}" aria-label="Reconnect ${esc(account.label)}">Reconnect</button>`
         : "";
       return `<div class="saved-account"><p>${esc(account.label)}${account.connected ? "" : " · sign in again"}</p><div class="account-actions">${resume}${reconnect}</div></div>`;
     })
@@ -342,14 +352,14 @@ function accountSetup(s) {
     : `Continue with ${provider.name}`;
   const action = s.isCheckingSetup
     ? `<p role="status">${actionPending === "continue-account" ? "Checking saved connection…" : "Finish signing in in the browser. This page will continue automatically."}</p>
+       ${manualSignIn ? `<p role="alert">${esc(manualSignIn.error)}</p><label for="manual-sign-in">Local sign-in link</label><input id="manual-sign-in" readonly value="${esc(manualSignIn.manualUrl)}">` : ""}
        <button data-action="cancel-sign-in">${actionPending === "continue-account" ? "Cancel" : "Cancel sign-in"}</button>`
     : `${accountCards ? `<div class="account-list">${accountCards}</div>` : ""}
-       <div class="account-add"><a class="${savedAccounts.length ? "button secondary" : "button"}" data-testid="account-sign-in" href="${esc(s.accountLaunchUrl)}?provider=${encodeURIComponent(provider.id)}"
-          target="_blank" rel="noopener noreferrer">${label}</a></div>`;
+       <div class="account-add"><button class="${savedAccounts.length ? "secondary" : ""}" data-action="sign-in" data-testid="account-sign-in">${label}</button></div>`;
   const guidance = savedAccounts.some((account) => account.connected)
     ? `<li>Open chat with a connected account.</li>
-       <li>Reconnect an expired sign-in, or use another account, in a new browser tab. Return here after approval.</li>`
-    : `<li>Continue to ${esc(provider.name)} in a new browser tab to sign in and review plan permission.</li>
+       <li>Reconnect an expired sign-in, or use another account, in your default browser. Return here after approval.</li>`
+    : `<li>Continue to ${esc(provider.name)} in your default browser to sign in and review plan permission.</li>
        <li>Return here after approval. AI-front will continue automatically.</li>`;
   return `<h1>Connect ${esc(provider.name)}</h1>
     <p>${esc(provider.instructions)}</p>
@@ -435,9 +445,15 @@ function render(s) {
         <button class="secondary" data-action="back">Back to chat</button>
       </div>`;
   }
+  if (s.screen === "Settings" && s.activeModelId) {
+    app.insertAdjacentHTML(
+      "beforeend",
+      `<p>Model: <strong>${esc(s.activeModelId)}</strong></p><button class="secondary" data-action="change-model">Change model</button>`,
+    );
+  }
   if (s.screen === "Chat" && screenChanged) draft = s.draft;
   if (s.screen === "Chat")
-    app.innerHTML = `<div class="chat-head"><div><h1>Chat</h1><span class="muted">${esc(s.activeProvider?.name)}${mode === "fixture" ? " · simulated responses" : " · your account"}</span></div><button class="secondary" data-action="settings" data-testid="settings">Settings</button></div>${mode === "installed" && s.readiness === "UnknownAuth" ? '<p class="notice">Client found. Sign-in could not be verified automatically. If sending fails, sign in through the provider client and retry.</p>' : ""}<div id="conversation" class="conversation" role="log" aria-label="Conversation" aria-live="polite" aria-relevant="additions text" tabindex="0" data-testid="conversation">${s.messages.length ? s.messages.map((m) => `<div class="message ${esc(m.role)}"><strong class="message-role">${m.role === "user" ? "You" : "Assistant"}</strong>${messageContent(m)}</div>`).join("") : '<div class="empty-chat"><h2>What would you like help with?</h2><p>The app’s context is included automatically with each message.</p></div>'}${s.isWaiting ? '<div class="waiting" role="status" data-testid="waiting"><span class="pulse" aria-hidden="true"></span>Waiting for a response…</div>' : ""}</div>${errorBlock(s)}${s.error && mode === "installed" ? '<button class="secondary" data-action="settings">Check provider setup</button>' : ""}<label for="draft">Message</label><textarea id="draft" data-testid="draft" rows="3" placeholder="Ask a question" aria-describedby="composer-help">${esc(draft)}</textarea><div class="actions composer-actions"><button data-action="send" data-testid="send" ${s.isWaiting || sendPending || !draft.trim() ? "disabled" : ""}>${sendPending ? "Sending…" : "Send"}</button>${s.isWaiting ? '<button class="secondary" data-action="stop" data-testid="stop">Stop</button>' : ""}<button class="secondary close" data-action="close">Close</button></div><p id="composer-help" class="muted">Enter to send · Shift+Enter for a new line${s.isWaiting ? " · You can draft your next message while waiting." : ""}</p>`;
+    app.innerHTML = `<div class="chat-head"><div><h1>Chat</h1><span class="muted">${esc(s.activeProvider?.name)}${s.activeModelId ? ` · ${esc(s.activeModelId)}` : ""}${mode === "fixture" ? " · simulated responses" : " · your account"}</span></div><button class="secondary" data-action="settings" data-testid="settings">Settings</button></div>${mode === "installed" && s.readiness === "UnknownAuth" ? '<p class="notice">Client found. Sign-in could not be verified automatically. If sending fails, sign in through the provider client and retry.</p>' : ""}<div id="conversation" class="conversation" role="log" aria-label="Conversation" aria-live="polite" aria-relevant="additions text" tabindex="0" data-testid="conversation">${s.messages.length ? s.messages.map((m) => `<div class="message ${esc(m.role)}"><strong class="message-role">${m.role === "user" ? "You" : "Assistant"}</strong>${messageContent(m)}</div>`).join("") : '<div class="empty-chat"><h2>What would you like help with?</h2><p>The app’s context is included automatically with each message.</p></div>'}${s.isWaiting ? '<div class="waiting" role="status" data-testid="waiting"><span class="pulse" aria-hidden="true"></span>Waiting for a response…</div>' : ""}</div>${errorBlock(s)}${s.error && mode === "installed" ? '<button class="secondary" data-action="settings">Check provider setup</button>' : ""}<label for="draft">Message</label><textarea id="draft" data-testid="draft" rows="3" placeholder="Ask a question" aria-describedby="composer-help">${esc(draft)}</textarea><div class="actions composer-actions"><button data-action="send" data-testid="send" ${s.isWaiting || sendPending || !draft.trim() ? "disabled" : ""}>${sendPending ? "Sending…" : "Send"}</button>${s.isWaiting ? '<button class="secondary" data-action="stop" data-testid="stop">Stop</button>' : ""}<button class="secondary close" data-action="close">Close</button></div><p id="composer-help" class="muted">Enter to send · Shift+Enter for a new line${s.isWaiting ? " · You can draft your next message while waiting." : ""}</p>`;
   if (!screenChanged)
     for (const el of app.querySelectorAll("details"))
       el.open =
@@ -617,8 +633,36 @@ app.addEventListener("click", async (e) => {
   const b = e.target.closest("[data-action]");
   if (!b || b.disabled) return;
   const action = b.dataset.action;
+  if (action === "sign-in") {
+    manualSignIn = null;
+    b.disabled = true;
+    try {
+      const response = await fetch("/api/account/start", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-AIFront-Test": "1" },
+        body: JSON.stringify({
+          provider: state.candidate.id,
+          account: b.dataset.id || null,
+        }),
+        signal: AbortSignal.timeout(15000),
+      });
+      const result = await response.json();
+      if (!response.ok)
+        throw new Error(result.error || "Sign-in could not start. Try again.");
+      if (result.manualUrl) manualSignIn = result;
+      await refresh();
+      if (state) render(state);
+    } catch (error) {
+      connectionError(error.message, "command");
+      if (state) render(state);
+    }
+    return;
+  }
+  if (action === "cancel-sign-in") manualSignIn = null;
   if (action === "send") send();
   else if (action === "select") command("select", { id: b.dataset.id });
+  else if (action === "choose-model")
+    command(action, { id: $("#model").value });
   else if (action === "continue-account") command(action, { id: b.dataset.id });
   else if (action === "confirm") command("confirm", { path: setupPath });
   else {
@@ -730,4 +774,17 @@ development()
   .catch(() =>
     connectionError("Cannot reach the local test app. Reconnecting…", "poll"),
   )
-  .finally(refresh);
+  .finally(async () => {
+    await refresh();
+    if (
+      new URLSearchParams(location.search).get("provider") === "poe" &&
+      state?.screen === "Launcher" &&
+      mode === "installed"
+    )
+      await command("open");
+  });
+
+app.addEventListener("change", (e) => {
+  if (e.target.id === "model")
+    app.querySelector("[data-action=choose-model]").disabled = !e.target.value;
+});

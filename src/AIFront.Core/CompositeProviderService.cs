@@ -1,9 +1,11 @@
 namespace AIFront.Core;
 
-public sealed class CompositeProviderService(IReadOnlyDictionary<string, IProviderService> providers) : IProviderService, IAccountProviderService
+public sealed class CompositeProviderService(IReadOnlyDictionary<string, IProviderService> providers) : IProviderService, IAccountProviderService, IModelProviderService
 {
     IProviderService Provider(string id) => providers.TryGetValue(id, out var provider) ? provider : throw new ArgumentException("Unknown provider.", nameof(id));
     IAccountProviderService Account(string id) => (IAccountProviderService)Provider(id);
+    public bool RequiresModelSelection(string providerId) => Provider(providerId) is IModelProviderService models && models.RequiresModelSelection(providerId);
+    public Task<IReadOnlyList<ProviderModel>> GetModelsAsync(ProviderConfig config, CancellationToken cancellationToken = default) => ((IModelProviderService)Provider(config.ProviderId)).GetModelsAsync(config, cancellationToken);
     public ProviderPath ResolvePath(string providerId, string? savedPath = null) => Provider(providerId).ResolvePath(providerId, savedPath);
     public Task<SetupReadiness> CheckAsync(ProviderConfig config, CancellationToken cancellationToken = default) => Provider(config.ProviderId).CheckAsync(config, cancellationToken);
     public Task<ProviderSetupResult> CheckSetupAsync(ProviderConfig config, CancellationToken cancellationToken = default) => Provider(config.ProviderId).CheckSetupAsync(config, cancellationToken);
