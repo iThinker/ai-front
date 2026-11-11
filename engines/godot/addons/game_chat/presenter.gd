@@ -244,6 +244,9 @@ func _valid_context(value: Variant, depth: int) -> bool:
 func _send(text: String, retry: bool = false) -> void:
 	if state.screen != "chat" or state.readiness != "ready" or state.isCheckingSetup or state.isWaiting or _active == null or not _opened or state.isChoosingModel:
 		return
+	if not state.models.is_empty() and state.activeModelId == null:
+		state.isChoosingModel = true
+		return
 	if text.strip_edges().is_empty() or text.to_utf8_buffer().size() > 16384:
 		state.error = "Enter a message of at most 16 KiB."
 		return

@@ -97,6 +97,15 @@ func run() -> void:
 	var before := captures
 	chat.open_chat()
 	assert(chat.state.draft == "close me" and captures == before + 1)
+	provider.scenario = "invalidsetup"
+	chat.close_chat()
+	chat.open_chat()
+	assert(chat.state.screen == "setup" and chat.state.readiness == "needsSetup")
+	var requests_before: int = provider.requests.size()
+	chat.presenter.command("send", {"text": "must not send with invalid setup"})
+	assert(provider.requests.size() == requests_before)
+	press("Reconnect")
+	assert(chat.state.screen == "chat" and chat.state.readiness == "ready")
 	assert(chat.presenter._normalize('{"response":"Hello"}', "Tell me") == "Hello")
 	assert(chat.presenter._normalize('{"response":"Hello"}', "Give JSON") == '{"response":"Hello"}')
 	assert(chat.presenter._normalize('{"health":42}', "Tell me") == '{"health":42}')

@@ -3,6 +3,7 @@ extends SceneTree
 var port: AIFrontCodexProvider
 var ready := false
 var checked := false
+var setup_error := ""
 var result := ""
 var kind := ""
 
@@ -21,12 +22,14 @@ func run() -> void:
 	assert(executable.is_absolute_path() and FileAccess.file_exists(executable))
 	port = AIFrontCodexProvider.new()
 	root.add_child(port)
-	port.setup_checked.connect(func(success, _error, _attempt): ready = success; checked = true)
+	port.setup_checked.connect(func(success, error, _attempt): ready = success; setup_error = error; checked = true)
 	port.response.connect(func(_id, event_kind, text, _format): kind = event_kind; result = text)
 	OS.set_environment("AIFRONT_UNSAFE_TEST", "must-not-inherit")
 	port.check_setup(executable, 1)
 	await wait_until(func(): return checked)
-	assert(ready, "Windows Codex fixture readiness failed")
+	if not ready:
+		print("Fixture-only readiness phase: ", port._phase, "; error: ", setup_error, "; diagnostic: ", port._errors.left(4000))
+	assert(ready, "Windows Codex fixture readiness failed: " + setup_error)
 	port.send_request(1, {"message": "What is my health?", "context": {"health": 42}, "guidance": "Read-only", "history": []})
 	await wait_until(func(): return not kind.is_empty())
 	assert(kind == "completed" and result == "Health is 42", result)
