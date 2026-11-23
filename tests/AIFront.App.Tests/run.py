@@ -18,17 +18,13 @@ from playwright.sync_api import expect, sync_playwright
 
 ROOT = Path(__file__).resolve().parents[2]
 def find_dotnet():
-    configured = os.environ.get("AIFRONT_DOTNET") or os.environ.get("DOTNET")
-    if configured:
-        return configured
-    installed = shutil.which("dotnet")
+    configured = os.environ.get("AIFRONT_DOTNET") or os.environ.get("DOTNET") or "dotnet"
+    installed = shutil.which(configured)
     if installed:
         return installed
-    editors = Path("/Applications/Unity/Hub/Editor")
-    for sdk in sorted(editors.glob("*/Unity.app/Contents/Resources/Scripting/DotNetSdk/dotnet"), reverse=True):
-        if sdk.is_file():
-            return str(sdk)
-    raise RuntimeError("Install .NET 8 or set AIFRONT_DOTNET to a compatible dotnet executable")
+    raise RuntimeError(
+        f".NET executable not found: {configured}. Install a .NET 8 SDK on PATH or set AIFRONT_DOTNET or DOTNET."
+    )
 
 
 def request(url, method="GET", data=None, headers=None):

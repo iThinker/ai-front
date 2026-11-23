@@ -1,24 +1,24 @@
 # Tools and live testing
 
-The first end-to-end target is the owner's Steam Terraria/tModLoader installation. The owner reports that Codex chat worked, and five live synthetic Codex checks pass, including restored consent and useful advice grounded in game state. The latest UX changes still need in-game verification. This mod is a showcase of the reusable multi-engine SDK.
+This historical showcase targeted Steam Terraria/tModLoader. Five live synthetic Codex checks passed, including restored consent and advice grounded in game state. The latest UX changes still need in-game verification. The mod predates the active native Unity/Godot frontends; its evidence does not qualify them.
 
-## Owner setup
+## Local setup reference
 
-1. Restart **tModLoader through Steam**, using its existing launch option `-tmlsavedirectory "/Users/romant/Documents/Work/game_chat_plugin/.local/terraria-smoke"`. The rebuilt mod is already staged in that profile. Launching vanilla Terraria will not load it. Reloading/restarting is necessary after replacing a mod file.
+1. Build and stage the mod in a disposable tModLoader profile, then restart **tModLoader through Steam**. Set `-tmlsavedirectory "<absolute-path-to-test-profile>"` in Steam launch options. Launching vanilla Terraria will not load it. Reload or restart after replacing a mod file.
 2. Enter a single-player world. Click the **AI Chat** button near the lower-left corner, or use **O**. Neither opens in the main menu or multiplayer. If the button is absent, check Workshop → Manage Mods for Game Chat Terraria Showcase and verify the active profile. The hotkey is editable under Controls → Keybindings → Toggle Game Chat.
 3. Chat should fill the available width and pause single-player gameplay. The composer focuses immediately; **Enter** sends and **Escape** closes. Confirm NPCs and time stop, chat remains responsive, and normal gameplay resumes on close. An existing menu pause should remain intact.
-4. The local profile starts with **Codex**. **Antigravity** and **Copilot** are test choices with their installed paths prefilled. **Settings** contains path editing, Claude and the fixture. Selection is remembered without sending an AI request. No credentials are stored in mod settings.
+4. Configure an eligible official client path before selecting a real provider. **Antigravity** and **Copilot** are historical test choices, subject to their current provider gates. **Settings** contains path editing, Claude and the fixture. Selection is remembered without sending an AI request. No credentials are stored in mod settings.
 5. Game context is included automatically: ask `What should I do next?` or choose a quick question. No JSON review or sharing toggle is needed. A Thinking indicator and elapsed time should appear while waiting, with Stop available. Change health/gear after closing chat and confirm the next reply uses fresh state. Check scrollback, Clear, provider changes and interrupted connection checks using the [manual checklist](manual-testing.md).
 
-The owner has authorized ongoing live Codex tests; do not ask again. Other providers' live requests remain owner-initiated. Diagnostics and gaming tests require explicit live flags and are outside the offline suites.
+Live tests require explicit authorization for the intended provider/account. Diagnostics and gaming tests require explicit live flags and are outside the offline suites. Current provider restrictions still apply; historical technical success is not release permission.
 
-Computer control is already enabled for **Codex Computer Use** under macOS **Privacy & Security → Device Control and Data Access**. Steam's visible window belongs to **Steam Helper**; targeting its main process caused the misleading capture error. The game's unbundled process needed a local app wrapper for capture. Screenshot access does not prove that synthesized input reaches the game's SDL controls; record those tests separately. No additional accessibility setting is currently requested.
+Computer-use capture and synthesized SDL input need separate checks. In the recorded macOS investigation, Steam's visible window belonged to **Steam Helper**; targeting its main process produced a misleading capture error. The game's unbundled process needed a local app wrapper for capture. Screenshot access did not establish synthesized input delivery. Configure operating-system permissions for your own tools rather than assuming a prepared machine.
 
-Claude is under Settings because the owner has no eligible subscription; no Claude purchase is required. [Provider research](../research/free-cli-options.md) records the other options.
+See [provider research](../research/free-cli-options.md) for eligible routes; no subscription purchase is required for offline checks.
 
-## Other installed clients
+## Historical client evidence
 
-- **Antigravity:** CLI 1.5.3 is installed at `.local/tools/antigravity/agy`. Its false unavailable result was caused by help being printed to stderr; the corrected prompt-free capability check passes on the game's runtime. Click its button, then Send to test your account. Preflight does not verify login or inference. See [limitations](../providers/antigravity-cli.md).
-- **Copilot:** CLI 1.0.107 is installed at `.local/tools/copilot/bin/copilot` and its experimental adapter passes offline process tests. Enable Copilot Free if needed, then run `.local/tools/copilot/bin/copilot login --web-flow` from the repository root. Click its provider button to test. Its own CLI may retain sessions; see [limitations](../providers/copilot-cli.md). No Copilot login or inference was performed by the agent.
+- **Antigravity:** CLI 1.5.3 was inspected. Its false unavailable result was caused by help being printed to stderr; the corrected prompt-free capability check passes on the game's runtime. Preflight does not verify login or inference; the current release restriction remains decisive. See [limitations](../providers/antigravity-cli.md).
+- **Copilot:** CLI 1.0.107 and its experimental adapter passed offline process tests. For separately authorized authentication checks, use `copilot login --web-flow` with your installed official client. Its own CLI may retain sessions; see [limitations](../providers/copilot-cli.md). No Copilot login or inference was performed by the agent.
 
 Version/help preflight checks advertised flags only. They do not prove actual player billing, absence of managed hooks, provider distribution rights or game compatibility. The SDK supplies no developer billing credential and will not silently switch to another provider.

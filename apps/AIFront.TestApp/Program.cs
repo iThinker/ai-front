@@ -168,10 +168,7 @@ sealed class Harness : IContextSource
     {
         var cli = new CliProviderService(new Dictionary<string, string>
         {
-            ["codex"] = CodexHostPath(),
-            ["antigravity"] = Path.Combine(root, ".local/tools/antigravity/agy"),
-            ["copilot"] = Path.Combine(root, ".local/tools/copilot/bin/copilot"),
-            ["claude"] = Path.Combine(root, ".local/tools/claude-inspect/claude")
+            ["codex"] = CodexHostPath()
         });
         var descriptors = new[] { ChatGptProviderService.Descriptor, PoeProviderService.Descriptor }.Concat(CliProviderService.Providers).ToArray();
         IProviderService service = fixture;

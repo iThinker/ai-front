@@ -12,4 +12,4 @@ Desktop managed runtimes ordinarily support child processes, but loader document
 
 Factorio's sandboxed mod environment is not selected for a local CLI demonstration without a documented supported process-launch route. Other engines and native integrations remain in scope; these examples do not define the SDK's product boundary.
 
-Local presence check: Steam application is installed; no candidate appeared in the standard Applications listing or default Steam common directory, and no Minecraft or Terraria support directory was listed. Other libraries or installations may exist. No games, saves, accounts or credentials were opened. Compiling or shipping a candidate requires its own recorded evidence; a source example is not proof of a functioning integration.
+Each candidate requires a legitimate matching installation and its own build/runtime evidence. A source example is not proof of a functioning integration.

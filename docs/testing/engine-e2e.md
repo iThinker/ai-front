@@ -21,11 +21,16 @@ The test examples provide synthetic host state and injectable offline providers.
 | Real provider | One short synthetic-context question per engine using existing Codex login | Native UI → official CLI → completed normalized reply identifying the engine/context; no API-key fallback |
 | Wider platforms | Repeat process, browser, storage and player checks on each advertised OS/backend/architecture | Native target evidence; emulation and unsupported routes labeled explicitly |
 
-Use isolated nonsecret settings and synthetic data. Never copy authentication files into a test profile, reset the owner's reference-app session or send a live request merely by opening UI. The standing Codex authorization covers focused tests with the existing login. Other live providers, purchases and distribution decisions still need owner action.
+Use isolated nonsecret settings and synthetic data. Never copy authentication files into a test profile, reset unrelated reference-app sessions or send a live request merely by opening UI. Live providers, purchases and distribution decisions require applicable explicit authorization.
 
 ## Test execution and artifacts
 
 The [local offline runner](../../scripts/qa_native_engines.py) reuses the existing engine journeys and writes a unique result directory plus JSON summary. It sends no real AI requests and uses isolated test settings. Its current shell fixtures require a POSIX host; Windows has a [separate native handoff](native-windows-evidence.md).
+
+Install `godot` on PATH or pass `--godot` with its executable/app path. Unity
+journeys require an explicitly supplied built player. Unity build helpers use
+`UNITY_EDITOR`, `--unity-editor`, or `Unity` on PATH. These tools must exist even
+for a native-runner dry run.
 
 ```sh
 python3 scripts/qa_native_engines.py --engine godot
@@ -56,7 +61,7 @@ Windows Godot evidence is headless, not a Windows export or visual/input qualifi
 
 1. Import the packaged plugin into a fresh game project using its engine guide, wire the documented context callback and bind one host button to open chat. Verify the game stays usable while chat is closed and input focus returns on Close.
 2. Use the offline example first. Enter a question, try the documented error/slow fixture, navigate Settings/Back and change a model; confirm the draft survives and no duplicate actions or unrelated error banners appear. Check normal/narrow windows and display scaling.
-3. For a real installed client, follow the displayed terminal/install/sign-in/location steps. Copy commands for paths with spaces and verify them visually before running. Cancelled or incomplete sign-in must not send a message. Codex tests may use the existing authorized login; other provider usage needs separate authorization.
+3. For a real installed client, follow the displayed terminal/install/sign-in/location steps. Copy commands for paths with spaces and verify them visually before running. Cancelled or incomplete sign-in must not send a message. Use only an explicitly authorized provider/account for live checks.
 4. Exercise a real OS IME, screen reader and the game's controller/input conventions. Automated keyboard events and screenshots do not establish those native behaviors. Review pause/multiplayer policy in the host rather than assuming the plugin can pause every game safely.
 5. Before distribution, check a clean user account, signed/notarized release builds, platform-specific process availability, project licensing and each provider's permitted deployment. No marketplace publication or universal platform support is implied by local success.
 

@@ -1,13 +1,14 @@
-# Cursor CLI installation and owner sign-in
+# Cursor CLI installation and sign-in
 
-Inspected 2026-11-10 on macOS ARM64. Official CLI **2026.11.10-731fb78** is installed locally; account authentication and inference are untested. See the [provider assessment](../providers/cursor.md) for entitlement, workload and deployment limits. Installing this client does not qualify a general AI-front adapter.
+Inspected 2026-11-10 on macOS ARM64. Official CLI **2026.11.10-731fb78** was inspected; account authentication and inference were outside that inspection. See the [provider assessment](../providers/cursor.md) for entitlement, workload and deployment limits. Installing this client does not qualify a general AI-front adapter.
 
-## Owner authentication
+## Authentication reference
 
-In Terminal, run:
+After extracting the inspected release into the repository-local layout below, run from the repository root:
 
 ```sh
-cd /Users/romant/Documents/Work/game_chat_plugin/.local/tools/cursor/empty
+mkdir -p .local/tools/cursor/empty
+cd .local/tools/cursor/empty
 ../2026.11.10-731fb78/cursor-agent login
 ```
 
@@ -27,7 +28,7 @@ The [official installation page](https://prod.cursor.com/docs/cli/installation) 
 
 `https://downloads.cursor.com/lab/2026.11.10-731fb78/darwin/arm64/agent-cli-package.tar.gz`
 
-The archive was extracted with its leading `dist-package` component removed into `.local/tools/cursor/2026.11.10-731fb78/`. Its unchanged launcher is `cursor-agent`. The installer and archive are retained alongside it. No global shim, shell profile modification or `HOME` override was used. The standard installer would replace user-level `agent` and `cursor-agent` shims; manual extraction avoided those changes.
+The archive was extracted with its leading `dist-package` component removed into `.local/tools/cursor/2026.11.10-731fb78/`. Its unchanged launcher is `cursor-agent`. No global shim, shell profile modification or `HOME` override was used. The standard installer would replace user-level `agent` and `cursor-agent` shims; manual extraction avoided those changes.
 
 Archive SHA-256: `ad92a8c07ea17778ec7d20fd8736e1334b895fa48cbe9c8b82c29a989c39b14a`. This is a **local integrity record**, not a comparison against a provider-published checksum: the inspected installer supplies no checksum/signature verification. The bundled ARM64 Node executable has a Node.js Foundation Developer ID signature (`HX7739G8FX`), and `codesign --verify --strict` passed. The separate `cursor-agent-sea` file is unsigned. These findings do not establish a Cursor signature over the whole package.
 

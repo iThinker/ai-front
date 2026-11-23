@@ -16,3 +16,9 @@ The historical companion and game integrations used different boundaries. Their 
 
 Report vulnerabilities privately through the repository owner's GitHub profile; do not include real credentials or private conversations in an issue.
 
+Before publication, review the exact files and Git history being shared; ignore
+rules do not remove previously committed data. Keep credentials, local agent/editor
+configuration, logs, screenshots, conversations and operational handoffs outside
+version control. Use synthetic accounts and context in evidence. See the
+[release audit](docs/release/public-readiness.md) for scope and remaining gates.
+

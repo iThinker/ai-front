@@ -1,4 +1,4 @@
-# Owner installation and account shortlist
+# Installation and account evaluation shortlist
 
 Reviewed 2026-11-10. This list prioritizes the next useful evidence, not all researched services. [Provider dossiers](../providers/README.md) retain restrictions and alternatives. No purchase, inference request or commercial approval follows from installing or signing in.
 
@@ -6,14 +6,14 @@ Reviewed 2026-11-10. This list prioritizes the next useful evidence, not all res
 
 | Priority | Install / account | What the next check establishes | Limit |
 | --- | --- | --- | --- |
-| 1. Junie Lite | **Already installed**: official Junie 26.11.1 (4020.7), macOS ARM64. Use an existing JetBrains account or register a free one; no card required | Whether ordinary browser login supplies the documented free tier and can later authenticate a scoped ACP/editor session without pasted tokens | General-host permissions remain unresolved. Observed help says terminal tools remain in noninteractive mode; login does not make it safe to embed in arbitrary apps |
-| 2. Poe | **Authorization completed.** Run the local probe and chat preview for the shared app | Saved credential reuse and explicit model selection through the documented external-client route | No paid-model test on a free account. Paid models require the user's subscription/add-on points; commercial/downstream API-terms scope still needs reconciliation |
+| 1. Junie Lite | Inspected official Junie 26.11.1 (4020.7), macOS ARM64. Use an existing JetBrains account or register a free one; no card required | Whether ordinary browser login supplies the documented free tier and can later authenticate a scoped ACP/editor session without pasted tokens | General-host permissions remain unresolved. Observed help says terminal tools remain in noninteractive mode; login does not make it safe to embed in arbitrary apps |
+| 2. Poe | Configure a public client registration, then run the local probe and chat preview | Saved credential reuse and explicit model selection through the documented external-client route | No paid-model test on a free account. Paid models require the user's subscription/add-on points; commercial/downstream API-terms scope still needs reconciliation |
 | 3. Cursor | Create/use a free account at [Cursor](https://cursor.com/). A desktop install is not needed for the planned SDK authentication/catalog investigation | Official SDK browser login, selected user/workspace, account model catalog and available plan/credit controls | SDK user keys are documented to use the user's plan/pools. Free-account capability and included-only enforcement still need an actual check; no upgrade, prepaid purchase or account merger |
 
 ### Junie: owner steps
 
 1. Open [JetBrains Account](https://account.jetbrains.com/) and create a free account if needed. The provider documents [Junie Lite](https://junie.jetbrains.com/docs/junie-lite.html) as a standing no-card tier, not a trial.
-2. In Terminal, from this repository's root, start the installed official client in a fresh empty directory:
+2. In Terminal, from this repository's root, start an official client installed at the documented local path in a fresh empty directory:
 
    ```sh
    junie_binary="$PWD/.local/tools/junie/4020.7/Applications/junie.app/Contents/MacOS/junie"
@@ -28,7 +28,7 @@ The [installation record](junie-installation.md) includes the vendor hash, JetBr
 
 ### Poe: owner steps
 
-The owner completed OAuth authorization. Safe status shows a saved credential with no expiry. Run **AI-front: Poe sign-in probe** and **AI-front: Poe chat preview**, then use **Open chat** on the probe or open <http://127.0.0.1:5192/?provider=poe>. See [the probe guide](poe-authentication.md) for callbacks, recovery and verification limits.
+After completing OAuth authorization with your own account, run **AI-front: Poe sign-in probe** and **AI-front: Poe chat preview**, then use **Open chat** on the probe or open <http://127.0.0.1:5192/?provider=poe>. See [the probe guide](poe-authentication.md) for callbacks, recovery and verification limits.
 
 Select a text model explicitly. The public catalog is neither authentication nor entitlement proof, and missing pricing does not mean free. No agent-initiated Poe inference or successful live reply was verified. Any live model request requires explicit owner action; paid models use the user's eligible Poe points. The [dossier](../providers/poe.md) retains the API-terms conflict and release gates.
 
@@ -38,9 +38,10 @@ Select a text model explicitly. The public catalog is neither authentication nor
 2. Check the account's plan and billing workspace. Report whether it is Free or an existing paid plan; do not copy API keys or credentials.
 3. A later small SDK test can invoke its documented browser login and list account-specific models without inference. [The SDK's Usage and billing section](https://prod.cursor.com/docs/sdk/typescript) explicitly shares plan/pool behavior with other Cursor surfaces; [the dossier](../providers/cursor.md) records prepaid/overage/subagent and deployment limits. This is now an authentication/runtime candidate, not an unresolved assumption that all SDK usage needs separate API billing.
 
-The official CLI is now installed for a separate client investigation. From the repository root:
+For the inspected CLI extraction layout, run from the repository root:
 
 ```sh
+mkdir -p .local/tools/cursor/empty
 cd .local/tools/cursor/empty
 ../2026.11.10-731fb78/cursor-agent login
 ../2026.11.10-731fb78/cursor-agent status
@@ -50,12 +51,12 @@ Finish the browser login before running status. The CLI and SDK keep separate au
 
 ## Existing setups and later options
 
-- **ChatGPT/Codex and GitHub Copilot:** already installed/connected in the recorded environments. No reinstall needed. Existing evidence and scoped live permissions remain in [progress](../PROGRESS.md); direct ChatGPT, Codex CLI, and Copilot SDK are different routes.
-- **Meta Muse Code and Mistral Vibe Code:** tell us if you already have an eligible account. Official programmable client routes are worth further inspection; environment-key precedence, privacy/tools, free-mode/overage and deployment scope need answers before new subscriptions are justified.
+- **ChatGPT/Codex and GitHub Copilot:** consult the recorded [qualification evidence](windows-vm.md#windows-validation-evidence). Direct ChatGPT, Codex CLI and Copilot SDK are different routes; install and authenticate only the route being evaluated.
+- **Meta Muse Code and Mistral Vibe Code:** use an eligible account only after the applicable gates clear. Official programmable client routes are worth further inspection; environment-key precedence, privacy/tools, free-mode/overage and deployment scope need answers before new subscriptions are justified.
 - **Qwen Code:** current browser subscription route requires Plus/Pro; do not buy it to answer policy questions or expect the discontinued free OAuth quota.
 - **Hugging Face / OpenRouter / Puter:** optional later user-credit alternatives, not access to another provider's subscription. Their account/limit/router questions can be researched before adding more accounts.
 - **Ollama / LM Studio / Apple / Windows local models:** no paid AI plan is intrinsically needed for local computation, but this is a separate hardware-funded path. No model/runtime downloads were made for this task; add them only for a deliberate local-model investigation.
-- **Antigravity, Gemini individual CLI, unapproved coding-plan SDKs, Claude without an eligible plan, and consumer-chat products without an established delegated route:** keep their dossiers; another installation or purchase will not resolve the stated blocker.
+- **Antigravity, Gemini individual CLI, unapproved coding-plan SDKs, Claude routes lacking an eligible plan, and consumer-chat products without an established delegated route:** keep their dossiers; another installation or purchase will not resolve the stated blocker.
 
 ## Capture evidence without secrets
 

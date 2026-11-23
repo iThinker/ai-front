@@ -15,10 +15,10 @@ Start with the [frontend blueprint](frontend-blueprint.md), then the interaction
 | [Platforms](platforms.md) | Internal or host-supplied execution targets and native qualification |
 | [Decisions](decisions.md) | Chosen approaches, alternatives and open decisions |
 | [Test plan](../testing/aifront.md) | Repeatable headless acceptance and evidence |
-| [Windows VM handoff](../testing/windows-vm.md) | Prepared Windows ARM64 sandbox and instructions for its testing agent |
+| [Windows VM qualification](../testing/windows-vm.md) | Historical Windows ARM64 evidence and isolated setup instructions |
 
 The requirements in these documents describe AI-front. Sections explicitly marked **test app only** are not production requirements. The sample implementation is a reference, not a mandate to use .NET, HTML, HTTP or a particular UI toolkit.
 
 Production includes the screen flow, application logic, provider contract, automatic context and credential boundary. The context editor, fake responses, fault injection, loopback server, development status and test endpoints belong only to the test bed.
 
-Unity and Godot are being rebuilt as native implementations of this specification; follow the [engine contract](../engines/contract.md) and [end-to-end test plan](../testing/engine-e2e.md). They use their engines' own runtimes and UI, not the test app or a required AI-front worker. Other engine bindings and mods remain historical. This work does not itself authorize marketplace publication or qualify every provider/platform.
+Unity and Godot are active native implementations of this specification; follow the [engine contract](../engines/contract.md) and [end-to-end evidence and limits](../testing/engine-e2e.md). They use their engines' own runtimes and UI, not the test app or a required AI-front worker. [Unreal/Roblox expansion](../engines/expansion.md) and [store preparation](../release/publishing.md) are active investigations; existing Unreal code and other mods remain historical until migrated and qualified. Preparation does not itself authorize marketplace publication or qualify every provider/platform.

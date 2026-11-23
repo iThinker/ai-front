@@ -8,3 +8,8 @@ Keep credentials out of frontend state and settings. Public contract changes mus
 
 Document public APIs and user-visible behavior, not implementation details. Before pushing, run the focused tests and `git diff --check`. Use ordinary Git commits; no paid CI or required GitHub feature is assumed.
 
+Keep machine-specific tool paths in environment variables or ignored local settings.
+Review `git diff --cached` and the [publication checklist](docs/release/public-readiness.md)
+before sharing a release. Never upload the whole working directory: ignored files
+can contain accounts, drafts, private evidence and local backups.
+

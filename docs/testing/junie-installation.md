@@ -20,7 +20,7 @@ From the repository root, this prefix reproduces offline help without changing `
 
 ```sh
 junie_binary="$PWD/.local/tools/junie/4020.7/Applications/junie.app/Contents/MacOS/junie"
-cd .local/tools/junie/empty
+cd "$(mktemp -d)"
 sandbox-exec -p '(version 1) (allow default) (deny network*)' "$junie_binary" --help
 ```
 

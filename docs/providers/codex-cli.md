@@ -18,7 +18,7 @@ macOS and Windows ARM64 live observed; bounded JSONL turns, assistant extraction
 
 - **Next check:** Review general-chat workload and downstream distribution permission before expanding the existing adapter.
 - **Reopen trigger:** Official embedding guidance or written clarification for the target host and workload.
-- **Owner action:** Existing installation/account suffices. Further inference cannot answer permission; no additional install recommended.
+- **Owner action:** An existing eligible installation/account suffices. Further inference cannot answer permission; no additional install recommended.
 
 ## Retained route details and evidence
 
@@ -32,7 +32,7 @@ The adapter ignores user configuration, starts in an empty temporary directory, 
 
 ## Windows evidence
 
-On 2026-11-09, the native ARM64 CLI bundled with Codex desktop on Windows (0.167.0-alpha.3.2) reused the owner's ChatGPT login and answered one authorized AI-front context query. The test host supplied its package location through `AIFRONT_CODEX_PATH`; generic CLI discovery does not find the Windows Appx bundle automatically. Native process cancellation passed using an offline fixture. See [Windows validation](../testing/windows-vm.md#windows-validation-evidence).
+On 2026-11-09, the native ARM64 CLI bundled with Codex desktop on Windows (0.167.0-alpha.3.2) reused the test user's ChatGPT login and answered one authorized AI-front context query. The test host supplied its package location through `AIFRONT_CODEX_PATH`; generic CLI discovery does not find the Windows Appx bundle automatically. Native process cancellation passed using an offline fixture. See [Windows validation](../testing/windows-vm.md#windows-validation-evidence).
 
 ## Distribution condition
 

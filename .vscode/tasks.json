@@ -69,29 +69,6 @@
 			"problemMatcher": []
 		},
 		{
-			"label": "AI-front: Review preview",
-			"type": "shell",
-			"command": "${workspaceFolder}/scripts/run-aifront.sh",
-			"args": [
-				"--urls",
-				"http://127.0.0.1:5188"
-			],
-			"windows": {
-				"command": "powershell",
-				"args": [
-					"-NoProfile",
-					"-ExecutionPolicy",
-					"Bypass",
-					"-File",
-					"${workspaceFolder}/scripts/run-aifront.ps1",
-					"-Url",
-					"http://127.0.0.1:5188"
-				]
-			},
-			"isBackground": true,
-			"problemMatcher": []
-		},
-		{
 			"label": "AI-front: Poe sign-in probe",
 			"type": "shell",
 			"command": "${workspaceFolder}/scripts/run-poe-auth.sh",

@@ -18,7 +18,7 @@ See [Claude Code](claude-code.md) for the official-client route. Messages API de
 
 - **Next check:** Clarify permitted noncoding workload and billing controls for unmodified binary hosting, rather than implement third-party OAuth.
 - **Reopen trigger:** New authorized consumer app flow or applicable agreement.
-- **Owner action:** None; owner has no paid Claude entitlement. Do not buy a plan to resolve policy.
+- **Owner action:** None; eligible-plan live qualification remains open. Do not buy a plan to resolve policy.
 
 ## Retained route details and evidence
 

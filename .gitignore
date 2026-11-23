@@ -30,6 +30,33 @@ Recordings/
 /engines/unity/example/*.slnx
 *.unitypackage
 
+# Personal tool configuration and credentials
+.agents/
+.codex/
+.claude/
+.vscode/settings.json
+.vscode/launch.json
+*.code-workspace
+.netrc
+.npmrc
+.pypirc
+auth.json
+credentials.json
+*.credentials.json
+*.pem
+*.key
+*.p12
+*.pfx
+*.keystore
+export_credentials.cfg
+
+# Local source transfers and packaged artifacts
+*.bundle
+*.zip
+*.tgz
+*.tar
+*.tar.gz
+
 
 # Godot editor cache and Unreal build output
 .godot/

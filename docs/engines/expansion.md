@@ -1,15 +1,35 @@
 # Engine expansion
 
-This is a feasibility survey, not a market-share ranking. No comparable current adoption dataset was established. The provider, consent, and entitlement obstacles remain common across engines, regardless of extension mechanism.
+Reviewed 2026-11-15. **Unreal is the next recommended native target; Roblox remains conditional on a different, approved player-account route.** Unity and Godot already have native implementations. This is a product-fit shortlist, not a market-share ranking; no comparable current adoption dataset was established. The owner's request reopens Unreal/Roblox investigation and store preparation; other engines below are recommendations, not newly implemented plugins.
 
-| Engine or platform | Integration route | Status and next consideration |
+## Current targets
+
+| Engine | Implementation and evidence | Next decision |
 | --- | --- | --- |
-| Unity | [Package Manager packages](https://docs.unity3d.com/Manual/Packages.html) | Source-only in-game panel/session and offline demo tested in EditMode and PlayMode. Legacy companion launcher is labelled separately. Real provider access remains open. |
-| Godot | [Editor plugins](https://docs.godotengine.org/en/stable/tutorials/plugins/editor/making_plugins.html) and GDScript | Source addon and offline demo; real provider and target qualification remain. |
-| Unreal Engine | [Runtime plugin](https://dev.epicgames.com/documentation/en-us/unreal-engine/plugins-in-unreal-engine) and [UMG](https://dev.epicgames.com/documentation/unreal-engine/umg-best-practices-in-unreal-engine) | Source foundation; compile and test with a licensed local engine installation before claiming support. |
-| GameMaker | [Extensions](https://manual.gamemaker.io/monthly/en/The_Asset_Editors/Extensions.htm) | Candidate after a provider flow is validated; native extension options differ by target. |
-| Defold | [Native extensions](https://defold.com/manuals/extensions/) and Lua | Candidate; native builds use the configured build service, which sends extension code to it. |
-| Cocos Creator | [Native plugins](https://docs.cocos.com/creator/3.6/manual/en/advanced-topics/native-plugins/brief.html) | Candidate; validate JavaScript/native bindings and target-specific auth. |
-| Roblox | [Feasibility survey](roblox.md) | Published experiences cannot use the prioritized player-installed CLI through documented runtime APIs; player-funded account and transport remain unqualified. |
+| Unity | Native UI Toolkit frontend; shared compatible managed code runs inside Unity. macOS ARM64 Mono/IL2CPP import, UI, process and scoped live Codex evidence are [recorded](../../engines/unity/QUALIFICATION.md). | Resolve the [Asset Store executable-dependency restriction](../release/asset-store.md), provider distribution permission and remaining release checks. |
+| Godot | Standard-Godot GDScript addon and native UI; macOS import/export/UI/live evidence plus limited Windows ARM64 evidence are [recorded](../../engines/godot/README.md). | Prepare the [current Godot store route](../release/publishing.md), choose a project license and qualify the claimed release targets. |
+| Unreal Engine | Historical C++/UMG source exists, but it retains obsolete consent/review behavior and lacks the current provider/setup/settings flow. No Unreal installation was found on this Mac. | Use a native C++ controller and UMG frontend, retaining useful module/session seams. First establish a pinned editor/toolchain and clean plugin build/import before migrating the frontend. See [native preparation and limits](unreal.md). |
+| Roblox | Published experiences lack the documented player-local CLI route. Server HTTP, Studio localhost and Roblox-provided AI are distinct capabilities. No complete permitted external-player-entitlement route was established. | Resolve account return, entitlement, funding and AI policy before writing a player adapter. A Studio assistant would serve creators and would be a separate product. See [route assessment](roblox.md). |
 
-No listed integration establishes a usable player subscription login or commercial distribution permission. Verify those per provider and target before investing in additional adapters.
+## Additional engines worth considering
+
+Recommended order after Unreal: **GameMaker**, then **RPG Maker MZ** for contextual RPG assistance. **Defold** is a smaller but technically clean native-extension candidate; **Cocos Creator** is useful if its native desktop audience is a priority. These recommendations are engineering judgments from the documented extension mechanisms, not proof of account integration or demand.
+
+| Engine | Plausible AI-front implementation | First experiment and distribution consideration |
+| --- | --- | --- |
+| GameMaker | GML UI/controller plus platform-specific in-process extension; Windows DLL and macOS dylib are documented. | Prove fresh context and cancellable offline transport in an exported desktop game. Ship a local extension package initially; recheck marketplace enrollment separately. The current release notes remove IDE Marketplace integration even though older manual text still describes it. [Extension editor](https://manual.gamemaker.io/lts/en/The_Asset_Editors/Extensions.htm), [2026.0 release notes](https://releases.gamemaker.io/release-notes/2026/0). |
+| RPG Maker MZ | JavaScript plugin with native engine windows, Plugin Manager integration and carefully selected map/quest/player context. | Validate the actual desktop runtime's provider transport and lifecycle before claiming it; JavaScript plugin support alone does not prove process/auth access. A downloadable plugin is possible; no official store seller program was qualified here. [Official plugin guide](https://rpgmakerweb.com/blog/using-plugins-in-mz). |
+| Defold | Lua/GUI frontend plus a C/C++ native extension. | Test cancellation, input/focus and desktop export. Native extension builds normally send source to Defold's configured build server; self-hosting is documented. No provider credentials belong in build inputs. The Asset Portal is an established discovery channel. [Native extensions](https://defold.com/manuals/extensions/), [Asset Portal](https://defold.com/assets/). |
+| Cocos Creator | TypeScript UI/controller plus a native C++ plugin for a selected desktop target. | Prove the JS/native bridge, thread handoff and account/client lifecycle. Native and browser exports require separate providers/qualification. [Native plugin system](https://docs.cocos.com/creator/3.8/manual/en/advanced-topics/native-plugins/brief.html). |
+| Construct 3 | SDK v2 JavaScript/TypeScript addon; native wrapper extension for supported desktop exporters. | Desktop is worth testing: Construct documents native DLL/dylib/so wrapper extensions. Detect missing wrapper support before dispatch; browser exports need a different route. No console support is inferred. [Addon SDK](https://www.construct.net/en/make-games/manuals/addon-sdk), [wrapper extensions](https://www.construct.net/en/make-games/manuals/addon-sdk/guide/wrapper-extensions). |
+| GDevelop | Events/JavaScript extension with engine UI. | First establish a permitted account transport for the chosen export. Extension support does not establish browser-to-local-process access or credential storage. Community extension submission is documented. [Extension creation](https://wiki.gdevelop.io/gdevelop5/extensions/create/), [JavaScript in extensions](https://wiki.gdevelop.io/gdevelop5/events/js-code/javascript-in-extensions/). |
+
+## Architecture and evidence boundaries
+
+Share the [portable contracts](../spec/README.md), normalization cases and journey fixtures. Reuse source only when the engine's runtime actually supports it. Unity's managed core is not a reason to add a CLR, companion or local web app to every engine. Native ports are appropriate for Unreal, Godot and other runtimes; an in-process platform extension is distinct from an extra AI-front executable.
+
+The key reusable behavior is automatic, bounded, read-only context freshly captured before each attempt; usable first setup; safe text fallback; explicit Send/Stop/Retry; screen-local recovery; and preserved drafts. Context capture failure blocks the request without stale fallback. The host's editor and developer controls stay outside the player's pane.
+
+An extension API establishes technical extensibility only. Provider workload/distribution permission, personal entitlement, credential lifecycle and zero developer inference liability must pass the [provider framework](../research/provider-framework.md) independently. Desktop client support does not carry over to browser, mobile, console or hosted game servers. No new provider calls, installs or target qualifications support this survey.
+
+Sources above were opened or checked on 2026-11-15; the Cocos reference is version 3.8, GameMaker uses the LTS manual with 2026.0 release-note counterevidence, and Construct's wrapper page reports a 2025-07-23 update. Other pages did not establish a single applicable implementation version. Recheck exact engine versions and export runtimes before starting each port.

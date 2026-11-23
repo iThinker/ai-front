@@ -2,13 +2,15 @@
 
 Reviewed: YYYY-MM-DD. Scope: exact product/route. Verdict: candidate / conditional / blocked / mismatch / unverified. Evidence: docs only / inspected / offline / native / live observed. Follow the [research framework](../research/provider-framework.md).
 
+**Decision:** Intended user journey/workload/deployment, question that changes the next action, and smallest evidence needed. Reuse existing findings; explain any reopened decision.
+
 ## Routes and verdict
 
 | Route | User entitlement and payer | Deployment/workload permission | Verdict and evidence |
 | --- | --- | --- | --- |
 | Account API / official client / host API / developer API / other | Included plan vs credits; user/org/developer; fallback | Personal local, OSS, private/free, paid, hosted, downstream SDK; unknowns explicit | Scoped decision, dated source and actual test scope |
 
-State where a public consumer-subscription route was sought if none was found. Missing documentation is not a universal prohibition.
+For a negative finding, bound the search: relevant direct account, official client/SDK, host API, intermediary and local route families checked or excluded; specific official surfaces, date, inaccessible sources and unsearched gaps. Missing documentation is not a universal prohibition. Use the framework rather than repeating its checklist here.
 
 ## Integration and constraints
 
@@ -22,8 +24,8 @@ State where a public consumer-subscription route was sought if none was found. M
 
 ## Evidence and next check
 
-Link official sources near claims with reviewed/effective dates when available. Distinguish fact, inference and unknown. Preserve existing offline/native/live evidence and versions; avoid repeated generic checklists. Link the [onboarding gate](../spec/provider-onboarding.md) when implementation is relevant.
+Keep compact provenance beside verdict-changing claims: official source/section, review/effective date, version or commit when available, brief supporting text and counterevidence/conflicts. Mark unavailable metadata explicitly. Distinguish fact, inference and unknown. Preserve existing offline/native/live evidence and exact revisions; avoid repeated generic checklists. Link the [onboarding gate](../spec/provider-onboarding.md) when implementation is relevant.
 
-- **Next check:** concrete question and method; an install/login only when it helps.
+- **Next check:** concrete question, obtainable evidence/method and decision it changes; an install/login only when documentation cannot answer it and the scoped test is justified.
 - **Reopen trigger:** the change or approval that would alter a blocked/mismatched/unknown verdict.
 - **Owner action:** none / existing account / install / free registration / paid plan required (do not purchase). State what testing can and cannot prove.

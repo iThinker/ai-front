@@ -6,7 +6,7 @@ Reviewed: 2026-11-10. **Verdict: Blocked for assessed third-party frontend acces
 
 | Dimension | Finding |
 | --- | --- |
-| Entitlement and payer | Owner’s Google account returned one reply; exact allowance, credit/overage and configuration-based payer were not established. No developer key supplied. |
+| Entitlement and payer | A user Google-account route returned one reply; exact allowance, credit/overage and configuration-based payer were not established. No developer key supplied. |
 | Deployment/workload | Clause 6 restricts third-party access/service connection to non-Google products. No personal-local, OSS, private-free, paid, hosted or downstream exception was established for this arrangement. Blocking is a policy assessment, not technical impossibility. |
 | Primary permission source | [Additional Terms clause 6](https://antigravity.google/terms); reviewed today, not a legal approval. |
 
@@ -46,4 +46,4 @@ On 2026-11-08, the configured local 1.5.3 CLI returned its version on stdout and
 
 Run offline fixtures with `dotnet run --project transports/dotnet/TestsAntigravity`. They do not make provider requests.
 
-On 2026-11-09, CLI 1.5.4 was installed under the interactive user's account in the Windows 11 ARM64 test VM. Its native ARM64 executable has a valid Google signature and matches the official release manifest's SHA512. After owner sign-in, exactly one authorized AI-front request answered correctly from automatic synthetic context. Rich/plain rendering, provider switching and reopening passed; preflight still honestly reports UnknownAuth. This limited [Windows evidence](../testing/windows-vm.md#windows-validation-evidence) does not establish billing, effective tool isolation or permission to release the integration. No further live checks followed the terms finding.
+On 2026-11-09, CLI 1.5.4 was installed under the interactive user's account in the Windows 11 ARM64 test VM. Its native ARM64 executable has a valid Google signature and matches the official release manifest's SHA512. After user sign-in, exactly one authorized AI-front request answered correctly from automatic synthetic context. Rich/plain rendering, provider switching and reopening passed; preflight still honestly reports UnknownAuth. This limited [Windows evidence](../testing/windows-vm.md#windows-validation-evidence) does not establish billing, effective tool isolation or permission to release the integration. No further live checks followed the terms finding.

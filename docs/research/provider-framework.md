@@ -4,6 +4,10 @@ Assess an **access route and deployment**, not a provider name in isolation. Ret
 
 ## Review before installing or implementing
 
+Start with the decision the evidence must change: the intended user journey, workload and deployment, the competing routes, and the smallest unanswered question. Research documentation before proposing UI, an adapter or an owner test; state what would justify that next action and what it cannot establish. Reuse an existing finding unless changed evidence or scope warrants reopening it.
+
+Before a negative provider-wide conclusion, check relevant route families separately: direct account inference, official client/SDK, host model API, intermediary/user-credit service and local execution. Not every family applies; record those checked, excluded or still unsearched. A missing consumer API does not rule out an official client, and an available coding client does not establish general-chat permission.
+
 | Dimension | Required finding |
 | --- | --- |
 | Product and route | Exact consumer/coding/enterprise product; direct account API, official CLI/SDK, host API, aggregator, local model or private mechanism; documented version |
@@ -43,7 +47,9 @@ Track technical evidence separately: **docs only**, **inspected**, **offline tes
 
 ## Evidence and upkeep
 
-Use primary documentation, terms and official repositories. Record review dates, effective dates/sections when available, short relevant excerpts, and exact test revisions. Keep source conflicts and unavailable pages visible. Preserve historical technical successes alongside later restrictions rather than rewriting one as the other.
+Use primary documentation, terms and official repositories. For each verdict-changing claim, retain a compact provenance record: source link and specific section, review/effective date, applicable version or pinned commit when available, brief supporting text, and relevant counterevidence or source conflict. State when a version/effective date is unavailable rather than inventing one. Record exact test revisions separately; a passing test cannot fill a permission or funding evidence gap. Preserve historical technical successes alongside later restrictions rather than rewriting one as the other.
+
+For a negative search result, record the bounded scope: products/routes and official documentation, terms or repositories checked, date, relevant search terms when useful, inaccessible sources and remaining gaps. Conclude only that no suitable route was established within that scope. Name the next obtainable evidence and how it would change the decision; do not send the owner to an install or paid account to answer a documentation question.
 
 Each dossier follows the [provider template](../providers/TEMPLATE.md), ends with a concrete next check and **reopen trigger**, and is linked from the [catalog](../providers/README.md). Older research reports link forward to current dossiers. Avoid duplicating an entire dossier in comparisons.
 

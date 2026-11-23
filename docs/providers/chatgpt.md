@@ -20,4 +20,4 @@ The [Platform API credit program](https://developers.openai.com/api/docs/guides/
 
 - **Next check:** Review one intended host against eligibility and user credit controls.
 - **Reopen trigger:** Changed eligibility or host-specific access approval.
-- **Owner action:** Existing account; no install needed. A focused direct-route inference test establishes runtime behavior, not distribution approval.
+- **Owner action:** Use an eligible account; no additional installation needed for the direct route. A focused direct-route inference test establishes runtime behavior, not distribution approval.

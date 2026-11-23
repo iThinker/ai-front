@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import shlex
+import shutil
 import signal
 import subprocess
 import sys
@@ -12,26 +13,30 @@ import tempfile
 from datetime import datetime, timezone
 
 ROOT = Path(__file__).resolve().parents[1]
-GODOT = ROOT / '.local/tools/godot/Godot.app/Contents/MacOS/Godot'
 FIXTURE = ROOT / 'engines/unity/example/Tools/codex-offline-fixture.sh'
 
 
-def executable(path):
-    path = path.expanduser().resolve()
+def executable(value):
+    path = Path(value).expanduser()
+    resolved = shutil.which(value) if not os.path.dirname(value) else None
+    path = Path(resolved).resolve() if resolved else path.resolve()
     if path.suffix == '.app':
         contents = path / 'Contents/MacOS'
         candidates = sorted(p for p in contents.iterdir() if p.is_file() and os.access(p, os.X_OK)) if contents.is_dir() else []
         if len(candidates) != 1:
             raise ValueError(f'Expected one executable in {contents}; specify the executable directly')
         return candidates[0]
+    if not path.is_file() or not os.access(path, os.X_OK):
+        raise ValueError(f'Executable not found or not executable: {path}; install it on PATH or pass its path')
     return path
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--engine', choices=('godot', 'unity', 'all'), default='all')
-    parser.add_argument('--godot', type=Path, default=GODOT, help='Godot executable or app')
-    parser.add_argument('--unity-player', type=Path, help='Built Unity player executable or app (required for unity or all)')
+    parser.add_argument('--godot', default='godot',
+                        help='Godot executable on PATH, path or app (default: godot)')
+    parser.add_argument('--unity-player', help='Built Unity player executable or app (required for unity or all)')
     parser.add_argument('--output-dir', type=Path, default=ROOT / '.local/test-results/native-offline')
     parser.add_argument('--dry-run', action='store_true', help='Print commands without running engines')
     args = parser.parse_args()

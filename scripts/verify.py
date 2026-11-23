@@ -5,6 +5,7 @@ import argparse
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -14,10 +15,16 @@ import xml.etree.ElementTree as ET
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--unity", action="store_true")
-    parser.add_argument("--unity-editor", default=os.environ.get("UNITY_EDITOR"))
+    parser.add_argument("--unity-editor", default=os.environ.get("UNITY_EDITOR", "Unity"),
+                        help="Unity executable on PATH or a path (default: UNITY_EDITOR or Unity)")
     args = parser.parse_args()
+    editor = shutil.which(args.unity_editor) if args.unity else None
+    if args.unity and not editor:
+        parser.error("Install Unity on PATH, set UNITY_EDITOR or pass --unity-editor with its executable path.")
     root = Path(__file__).resolve().parents[1]
     subprocess.run([sys.executable, "-m", "unittest", "discover", "-s", "companion/tests", "-v"],
+                   cwd=root, check=True)
+    subprocess.run([sys.executable, "-m", "unittest", "discover", "-s", "tests/tooling", "-v"],
                    cwd=root, check=True)
     for folder in (root / "engines/unity/com.ithinker.gamechat", root / "engines/unity/example/Packages"):
         for pattern in ("*.json", "*.asmdef"):
@@ -26,13 +33,6 @@ def main():
     subprocess.run(["git", "diff", "--check"], cwd=root, check=True)
     if not args.unity:
         return
-    editor = args.unity_editor
-    if not editor and sys.platform == "darwin":
-        candidates = sorted(Path("/Applications/Unity/Hub/Editor").glob("*/Unity.app/Contents/MacOS/Unity"))
-        pinned = [path for path in candidates if "6000.6.8f1" in str(path)]
-        editor = str((pinned or candidates)[-1]) if candidates else None
-    if not editor or not Path(editor).is_file():
-        raise SystemExit("Set UNITY_EDITOR or pass --unity-editor with the Unity executable path.")
     results = root / ".local/test-results"
     results.mkdir(parents=True, exist_ok=True)
     report = results / "unity-editmode.xml"

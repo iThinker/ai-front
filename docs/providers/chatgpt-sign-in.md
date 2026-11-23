@@ -18,7 +18,7 @@ Implemented macOS/Windows protected OAuth runtime, account-bound model discovery
 
 - **Next check:** Exercise direct-route terminal success and a usage-limit response with the existing saved connection; retain offline denial/revocation coverage.
 - **Reopen trigger:** Changed plan consent/credits policy, new deployment or approved paid/hosted access.
-- **Owner action:** Existing connected account; no installation or purchase. A successful response cannot approve distribution.
+- **Owner action:** Use an eligible account for scoped evaluation; no purchase recommended. A successful response cannot approve distribution.
 
 ## Retained route details and evidence
 
@@ -43,7 +43,7 @@ macOS uses Keychain. Windows uses current-user DPAPI with atomic encrypted-file 
 
 - macOS: 24 offline protocol/lifecycle scenarios and all 14 browser journeys passed. Synthetic native storage testing covered 16 KiB round-trip, replacement and deletion in an isolated namespace. Desktop and narrow account screens were reviewed.
 - The dependency audit, including transitive packages, reported no known vulnerabilities for the pinned identity-validation dependency.
-- A real Firefox handoff reached OpenAI's **Connect AI-front to ChatGPT** plan-permission screen. The owner subsequently connected their account. Current-account selection and Open chat were exercised with that saved connection without OAuth or a new prompt; no live inference was performed during the reuse fix.
+- A real Firefox handoff reached OpenAI's **Connect AI-front to ChatGPT** plan-permission screen. Current-account selection and Open chat were exercised with a saved connection without repeating OAuth or sending a new prompt; no live inference was performed during the reuse fix.
 - The reuse/navigation follow-up passes 15 Mac browser journeys and three focused Windows journeys, plus core checks and reviewed 1280/390/320px account layouts. [Progress](../PROGRESS.md) distinguishes this from the earlier full Windows run.
 - Windows ARM64: 24 provider cases and isolated DPAPI storage passed on `989ecd3`; core/account lifecycle and all 14 browser journeys passed on `cba877a`. Chromium runs under x64 emulation; the storage/runtime checks are native ARM64. Earlier Codex CLI successes do not qualify this separate direct route's live inference.
 

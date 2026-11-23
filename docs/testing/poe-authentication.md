@@ -1,6 +1,6 @@
 # Poe authorization probe
 
-Updated 2026-11-10. Owner authorization completed; safe status reports a saved credential with no expiry. The [standalone probe](../../apps/AIFront.PoeAuthProbe/README.md) tests official browser authorization and protected local storage. It has **no inference or model-catalog endpoint** and is not a Poe chat adapter.
+Updated 2026-11-10. The [standalone probe](../../apps/AIFront.PoeAuthProbe/README.md) tests official browser authorization and protected local storage. It has **no inference or model-catalog endpoint** and is not a Poe chat adapter.
 
 ## Owner flow
 
@@ -13,7 +13,7 @@ Cancel invalidates the current callback; it cannot reliably close an operating-s
 
 The callback is `http://localhost:5191/callback`. The [official OAuth guide](https://creator.poe.com/docs/external-applications/sign-in-with-poe) documents localhost callback allowance, PKCE, echoed state and an issued API key with nullable expiry. No client secret or manually copied user API key is needed. The owner-supplied public client ID is local configuration, not a credential or a billing key.
 
-For a fresh checkout, set `AIFRONT_POE_CLIENT_ID` to your own public registration and run `dotnet run --project apps/AIFront.PoeAuthProbe` using .NET 8. The process binds IPv4 loopback only. Existing chat previews use other ports and are unaffected. The current owner's public ID is stored in ignored `.local/poe-auth/client-id.txt`; no owner configuration belongs in committed examples.
+For a fresh checkout, set `AIFRONT_POE_CLIENT_ID` to your own public registration and run `dotnet run --project apps/AIFront.PoeAuthProbe` using .NET 8. The process binds IPv4 loopback only. Existing chat previews use other ports and are unaffected. The launcher can also read an ignored `.local/poe-auth/client-id.txt`; keep machine-specific configuration out of committed examples.
 
 ## What was verified
 
@@ -22,9 +22,9 @@ For a fresh checkout, set `AIFRONT_POE_CLIENT_ID` to your own public registratio
 - Offline browser flow: keyboard connect, waiting/cancel, saved reconnect/forget, missing configuration/storage failures, desktop and 320px layout with reachable controls. The browser test intercepted APIs; the middleware checks above exercised the real server separately.
 - Shared protected storage: existing ChatGPT storage names/public API retained, 24 ChatGPT offline scenarios passed, and isolated native synthetic tests covered large records, namespace separation, cross-process lease cancellation/release and deletion. No existing credentials were inspected or changed. Windows native execution was not repeated for this extraction.
 
-Evidence is under ignored `.local/test-results/poe-probe-ui/`. Run the committed protocol suite with `dotnet run --project tests/AIFront.PoeAuthProbe.Tests`. The owner subsequently completed consent and safe status reports a saved credential with no expiry. No agent-initiated Poe inference ran and no successful live reply was verified.
+Evidence is under ignored `.local/test-results/poe-probe-ui/`. Run the committed protocol suite with `dotnet run --project tests/AIFront.PoeAuthProbe.Tests`. Browser consent and saved-connection reuse were observed separately from the offline checks. No agent-initiated Poe inference ran and no successful live reply was verified.
 
-A follow-up reproduced a stopped local server behind a stale Cancel button. The persistent VS Code task and launcher replace the transient launch. Offline UI recovery checks cover failed cancellation, bounded requests, reconnect and delayed stale status replies; a local online Begin → Cancel → rejected late callback also passed without following the Poe URL or exchanging a key. The page was visibly opened in external Firefox with the owner's existing Poe session available.
+A follow-up reproduced a stopped local server behind a stale Cancel button. The persistent VS Code task and launcher replace the transient launch. Offline UI recovery checks cover failed cancellation, bounded requests, reconnect and delayed stale status replies; a local online Begin → Cancel → rejected late callback also passed without following the Poe URL or exchanging a key. The page was visibly opened in external Firefox.
 
 ## Limits and reusable findings
 
@@ -38,6 +38,6 @@ Run both persistent VS Code tasks **AI-front: Poe sign-in probe** and **AI-front
 
 The shared chat supports normalized streaming, bounded context and history, failure recovery, Retry and Stop. A 401 prompts reconnection; 403 indicates model or plan permission, 402 points, and 429 limits. There is no automatic retry, provider fallback or top-up. The native desktop host opens authorization in the operating system's default browser without `window.open`; remote or pure-web deployments need a user-device bridge. The probe callback is `http://localhost:5191/callback`; the reference app callback is `http://localhost:5192/account/poe/callback`.
 
-Use **Change model** beside the current model in Chat or at the top of Settings. Back or choosing the same model keeps the conversation. Choosing a different model starts a new conversation and keeps an unsent question; send it explicitly. Usage/help/assistant links also use the external-browser host. The actual VS Code usage-link handoff was observed in Firefox, and six focused offline browser journeys cover recovery and link activation. The reported `assistant` failure still needs scoped live evidence; do not assume changing models resolves account access or point limits.
+Use **Change model** beside the current model in Chat or at the top of Settings. Back or choosing the same model keeps the conversation. Choosing a different model starts a new conversation and keeps an unsent question; send it explicitly. Usage/help/assistant links also use the external-browser host. The actual VS Code usage-link handoff was observed in Firefox, and six focused offline browser journeys cover recovery and link activation. A previously reported live rejection remains unexplained; do not assume changing models resolves account access or point limits.
 
 Poe protocol, core and desktop suites passed on macOS. Browser coverage comprised a 16/17 full run and four focused cases after correcting a stale Retry test; this is not a final full 17/17 run. On Windows at `5f3ae85`, Poe, core and desktop suites and three focused browser fixtures passed. The OS accepted the browser launch and the fixture URL was reached, but visibility was unconfirmed due to a Windows update. Later `61ac0fd` and `7f1037b` changes received focused macOS checks only. These checks do not establish live inference or production readiness.

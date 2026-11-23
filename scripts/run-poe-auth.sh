@@ -9,15 +9,10 @@ if [ -z "${AIFRONT_POE_CLIENT_ID:-}" ]; then
     echo 'Set AIFRONT_POE_CLIENT_ID or .local/poe-auth/client-id.txt to the public client ID.' >&2
     exit 1
 fi
-dotnet_bin=${AIFRONT_DOTNET:-$(command -v dotnet || true)}
-if [ -z "$dotnet_bin" ]; then
-    for candidate in /Applications/Unity/Hub/Editor/*/Unity.app/Contents/Resources/Scripting/DotNetSdk/dotnet; do
-        if [ -x "$candidate" ]; then dotnet_bin=$candidate; break; fi
-    done
-fi
-if [ -z "$dotnet_bin" ]; then
-    echo 'A .NET 8 SDK is required. Install it or set AIFRONT_DOTNET.' >&2
+dotnet_bin=${AIFRONT_DOTNET:-dotnet}
+if ! command -v "$dotnet_bin" >/dev/null 2>&1; then
+    echo "A .NET 8 SDK is required. Install dotnet on PATH or set AIFRONT_DOTNET to its executable (not found: $dotnet_bin)." >&2
     exit 1
 fi
-export TMPDIR=${AIFRONT_TMPDIR:-/tmp}
+export TMPDIR=${AIFRONT_TMPDIR:-${TMPDIR:-/tmp}}
 exec "$dotnet_bin" run --project "$repo_dir/apps/AIFront.PoeAuthProbe"

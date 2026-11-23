@@ -28,7 +28,7 @@ The experimental `AntigravitySession` and `CopilotSession` also implement `IChat
 
 The transport deliberately does not use `--bare`: the current CLI help says that mode skips OAuth and keychain reads. `--safe-mode` and `--restricted` retain ordinary authentication but cannot suppress every managed policy.
 
-For this workspace's local macOS test binary, the player can authenticate themselves by running `.local/tools/claude-inspect/claude auth login` from the repository root. This binary was downloaded from Anthropic and checksum-verified for read-only version/help inspection; it is not a system-wide installation. Authentication is an explicit owner action. The library does not run that command or read credentials.
+For an authorized Claude authentication check, run `claude auth login` with your installed official client, or use its explicit executable path. Authentication is an account-owner action. The library does not run that command or read credentials.
 
 `CodexSession(absolutePath, experimentalOptIn: true)` implements the same interface using the player-installed Codex CLI. `CodexReadinessCheck.CheckAsync` reports a recognized ChatGPT login without exposing identity. Requests require that mode, use forced ChatGPT authentication and do not hardcode a model. Events contain a completed response rather than incremental text. Offline fixtures and four synthetic live requests on macOS passed; effective tool isolation and distribution remain unverified. See [Codex CLI](../../docs/providers/codex-cli.md) for controls and distribution limits.
 
