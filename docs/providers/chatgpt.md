@@ -14,6 +14,8 @@ Reviewed: 2026-11-10. **Verdict: Conditional: eligible local personal/OSS app; p
 
 See [direct sign-in](chatgpt-sign-in.md) for app-specific PKCE/plan consent, protected account storage, per-account model discovery, terminal Responses streaming and privacy qualification. It does not expose existing ChatGPT conversations. macOS/Windows account reuse is observed; direct inference remains separate from CLI evidence. Linux/browser/mobile are unqualified. [Codex](codex-cli.md) is a separate official-client route with its own authentication and execution risks.
 
+The [2026-11-22 DevKit assessment](chatgpt-sign-in.md#official-devkit-comparison--2026-11-22) confirms that the official SDK uses our existing direct route. Its noncommercial code license does not confer commercial development/testing or service rights. Independently authored native macOS Unity/Godot adapters now implement direct sign-in; their offline/native evidence is separate from live entitlement and other-platform qualification.
+
 The [Platform API credit program](https://developers.openai.com/api/docs/guides/chatgpt-api-credits) can require separately linking an eligible subscriber’s API organization; it is not blanket subscription entitlement. Model/tool feature limits are route-specific; see [plan-use limitations](https://developers.openai.com/siwc/token-sharing-open-source/preview-limitations). Local cancellation does not establish server cancellation or billing reversal.
 
 ## Evidence and next check

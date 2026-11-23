@@ -10,13 +10,17 @@ public sealed class NativeCredentialStore : ICredentialStore
     readonly string windowsPath;
     public NativeCredentialStore(string credentialNamespace, string applicationId = "AI-front")
     {
-        if (string.IsNullOrWhiteSpace(credentialNamespace) || credentialNamespace.Any(c => !char.IsAsciiLetterOrDigit(c) && c != '-' && c != '_'))
+        if (string.IsNullOrWhiteSpace(credentialNamespace) || credentialNamespace.Any(c => !(c is >= 'A' and <= 'Z' or >= 'a' and <= 'z' or >= '0' and <= '9') && c != '-' && c != '_'))
             throw new ArgumentException("A credential namespace containing only ASCII letters, digits, hyphens or underscores is required.", nameof(credentialNamespace));
         if (string.IsNullOrWhiteSpace(applicationId)) throw new ArgumentException("An application ID is required.", nameof(applicationId));
-        var id = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(applicationId)));
+        using var hash = SHA256.Create();
+        var id = BitConverter.ToString(hash.ComputeHash(Encoding.UTF8.GetBytes(applicationId))).Replace("-", "");
         service = "AI-front." + credentialNamespace + "." + id;
         windowsPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AI-front", credentialNamespace, id + ".dat");
     }
+    /// <summary>Whether a protected native credential implementation is available.</summary>
+    public static bool IsSupported => RuntimeInformation.IsOSPlatform(OSPlatform.OSX) || RuntimeInformation.IsOSPlatform(OSPlatform.Windows);
+
     const string Account = "personal-registration";
 
     public async ValueTask<IAsyncDisposable> AcquireAsync(CancellationToken cancellationToken = default)
@@ -35,7 +39,7 @@ public sealed class NativeCredentialStore : ICredentialStore
     public Task<string?> ReadAsync(CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        if (OperatingSystem.IsMacOS())
+        if (RuntimeInformation.IsOSPlatform(OSPlatform.OSX))
         {
             var status = SecKeychainFindGenericPassword(IntPtr.Zero, (uint)service.Length, service, (uint)Account.Length, Account, out var length, out var data, out var item);
             if (status == -25300) return Task.FromResult<string?>(null);
@@ -43,7 +47,7 @@ public sealed class NativeCredentialStore : ICredentialStore
             try { return Task.FromResult<string?>(Marshal.PtrToStringUTF8(data, (int)length)); }
             finally { SecKeychainItemFreeContent(IntPtr.Zero, data); if (item != IntPtr.Zero) CFRelease(item); }
         }
-        if (OperatingSystem.IsWindows())
+        if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
         {
             if (!File.Exists(windowsPath)) return Task.FromResult<string?>(null);
             if (new FileInfo(windowsPath).Length > 8_388_608) throw new InvalidOperationException("Protected credential storage exceeds the supported size.");
@@ -57,7 +61,7 @@ public sealed class NativeCredentialStore : ICredentialStore
     public Task WriteAsync(string value, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        if (OperatingSystem.IsMacOS())
+        if (RuntimeInformation.IsOSPlatform(OSPlatform.OSX))
         {
             var bytes = Encoding.UTF8.GetBytes(value);
             try
@@ -76,7 +80,7 @@ public sealed class NativeCredentialStore : ICredentialStore
             finally { CryptographicOperations.ZeroMemory(bytes); }
             return Task.CompletedTask;
         }
-        if (OperatingSystem.IsWindows())
+        if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
         {
             var bytes = Encoding.UTF8.GetBytes(value);
             try
@@ -89,7 +93,8 @@ public sealed class NativeCredentialStore : ICredentialStore
                 {
                     File.WriteAllBytes(temp, encrypted);
                     cancellationToken.ThrowIfCancellationRequested();
-                    File.Move(temp, windowsPath, true);
+                    if (File.Exists(windowsPath)) File.Replace(temp, windowsPath, null);
+                    else File.Move(temp, windowsPath);
                 }
                 finally { if (File.Exists(temp)) File.Delete(temp); }
             }
@@ -103,8 +108,8 @@ public sealed class NativeCredentialStore : ICredentialStore
     public Task DeleteAsync(CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        if (OperatingSystem.IsWindows()) { File.Delete(windowsPath); return Task.CompletedTask; }
-        if (OperatingSystem.IsMacOS())
+        if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows)) { File.Delete(windowsPath); return Task.CompletedTask; }
+        if (RuntimeInformation.IsOSPlatform(OSPlatform.OSX))
         {
             var status = SecKeychainFindGenericPassword(IntPtr.Zero, (uint)service.Length, service, (uint)Account.Length, Account, out _, out var data, out var item);
             if (status == -25300) return Task.CompletedTask;

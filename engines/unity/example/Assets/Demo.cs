@@ -17,13 +17,16 @@ public sealed class Demo : MonoBehaviour
         Application.runInBackground = true;
         gameObject.AddComponent<NativeFlowCheck>();
         var arguments = Environment.GetCommandLineArgs();
-        bool offline = !arguments.Contains("--aifront-real") && !arguments.Contains("--aifront-cli-fixture") && !arguments.Contains("--aifront-live");
+        bool direct = arguments.Contains("--aifront-direct-fixture");
+        if (direct) Direct = new DirectChatGptFixture();
+        bool offline = !direct && !arguments.Contains("--aifront-real") && !arguments.Contains("--aifront-cli-fixture") && !arguments.Contains("--aifront-live");
         panel.Configure("harbor.adventure", () => new AiFrontContext("{\"area\":\"Harbor\",\"checkpoint\":" + checkpoint + "}",
-            "Help the player find the lighthouse without spoilers."), offline ? DemoProviders.Catalog : null,
-            offline ? new DemoProviders() : arguments.Contains("--aifront-native-process")
+            "Help the player find the lighthouse without spoilers."), direct ? new[] { AIFront.Providers.ChatGpt.ChatGptProviderService.Descriptor } : offline ? DemoProviders.Catalog : null,
+            direct ? Direct.CreateService() : offline ? new DemoProviders() : arguments.Contains("--aifront-native-process")
                 ? new AIFront.Providers.Cli.CliProviderService(processLauncher: new NativeCliProcessLauncher()) : null,
-            arguments.Contains("--aifront-qa") ? System.IO.Path.Combine(Application.temporaryCachePath, "aifront-qa-" + Guid.NewGuid().ToString("N") + ".json") : offline ? System.IO.Path.Combine(Application.temporaryCachePath, "aifront-offline-demo.json") : null);
+            (direct || arguments.Contains("--aifront-qa")) ? System.IO.Path.Combine(Application.temporaryCachePath, "aifront-qa-" + Guid.NewGuid().ToString("N") + ".json") : offline ? System.IO.Path.Combine(Application.temporaryCachePath, "aifront-offline-demo.json") : null, "Harbor Adventure");
     }
+    public DirectChatGptFixture Direct { get; private set; }
     public void AdvanceCheckpoint() => checkpoint++;
     private void OnGUI()
     {
@@ -31,7 +34,7 @@ public sealed class Demo : MonoBehaviour
         GUI.Label(new Rect(20, 20, 420, 30), "Harbor Adventure — checkpoint " + checkpoint);
         if (GUI.Button(new Rect(20, 55, 180, 36), "Advance checkpoint")) AdvanceCheckpoint();
         GUI.Label(new Rect(20, 100, 280, 60), (Environment.GetCommandLineArgs().Contains("--aifront-real") || Environment.GetCommandLineArgs().Contains("--aifront-live") || Environment.GetCommandLineArgs().Contains("--aifront-cli-fixture"))
-            ? "Your installed providers. No request occurs until Send."
+            ? "Your providers. No request occurs until Send."
             : "Developer demo: offline simulated providers. No sign-in or inference.");
     }
 }

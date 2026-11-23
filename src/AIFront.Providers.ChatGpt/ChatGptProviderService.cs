@@ -29,10 +29,14 @@ public sealed class ChatGptProviderService : IProviderService, IAccountProviderS
 
     public ChatGptProviderService(HttpClient? http = null, IChatGptCredentialStore? store = null, string applicationName = "AI-front")
     {
+        if (string.IsNullOrWhiteSpace(applicationName)) throw new ArgumentException("An application name is required.", nameof(applicationName));
         this.http = http ?? new HttpClient(new HttpClientHandler { AllowAutoRedirect = false }) { Timeout = TimeSpan.FromMinutes(3) };
         this.store = store ?? new NativeCredentialStore(applicationName);
         this.applicationName = applicationName;
     }
+
+    /// <summary>Whether the default protected credential store supports this platform.</summary>
+    public static bool IsSupported => Credentials.NativeCredentialStore.IsSupported;
 
     public ProviderPath ResolvePath(string providerId, string? savedPath = null) => new("", ExecutablePathStatus.Unavailable, "ChatGPT account sign-in");
     public async Task<IReadOnlyList<ProviderAccount>> ListAccountsAsync(string providerId, CancellationToken cancellationToken = default)
@@ -73,6 +77,7 @@ public sealed class ChatGptProviderService : IProviderService, IAccountProviderS
             return new(SetupReadiness.Ready, ConnectionId: config.ConnectionId);
         }
         catch (OperationCanceledException) { throw; }
+        catch (ChatGptException error) { return new(SetupReadiness.NeedsSetup, error.Message, config.ConnectionId); }
         catch { return new(SetupReadiness.NeedsSetup, "Your ChatGPT session is unavailable. Continue with ChatGPT to reconnect."); }
     }
 
@@ -110,10 +115,12 @@ public sealed class ChatGptProviderService : IProviderService, IAccountProviderS
             ["state"] = state,
             ["nonce"] = nonce,
             ["code_challenge_method"] = "S256",
-            ["code_challenge"] = Encode(SHA256.HashData(Encoding.ASCII.GetBytes(verifier)))
+            ["code_challenge"] = Encode(Hash(Encoding.ASCII.GetBytes(verifier)))
         };
         if (previous.ClientId == null) query["agent_name_hint"] = applicationName;
         else if (previous.IdToken != null) query["id_token_hint"] = previous.IdToken;
+        if (previous.AccessToken != null && previous.IdToken != null && !HasPermission(previous.Scope))
+            query["prompt"] = "consent";
         var url = Issuer + "/api/accounts/authorize?" + string.Join("&", query.Select(p => Uri.EscapeDataString(p.Key) + "=" + Uri.EscapeDataString(p.Value)));
         var lifetime = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         lifetime.CancelAfter(TimeSpan.FromMinutes(5));
@@ -138,9 +145,9 @@ public sealed class ChatGptProviderService : IProviderService, IAccountProviderS
                     finally { gate.Release(); }
                 }
                 var token = await PostToken(new() { ["grant_type"] = "authorization_code", ["client_id"] = issued, ["code"] = callback.GetValueOrDefault("code") ?? throw Failure(), ["code_verifier"] = verifier, ["redirect_uri"] = redirect, ["resource"] = Resource }, lifetime.Token);
-                var identity = await ValidateIdToken(token.IdToken ?? throw Failure(), issued, nonce, lifetime.Token);
+                var identity = await ValidateIdToken(token.IdToken ?? throw Failure(), issued, nonce, lifetime.Token, receivedAt: token.ReceivedAt);
                 if (previous.Subject != null && identity.Subject != previous.Subject) throw Failure();
-                var updated = previous with { ClientId = issued, Subject = identity.Subject, Email = identity.Email, AccessToken = token.AccessToken, RefreshToken = token.RefreshToken, IdToken = token.IdToken, Scope = token.Scope, Expires = DateTimeOffset.UtcNow.AddSeconds(token.ExpiresIn) };
+                var updated = previous with { ClientId = issued, Subject = identity.Subject, Email = identity.Email, AccessToken = token.AccessToken, RefreshToken = token.RefreshToken, IdToken = token.IdToken, PendingIdToken = null, PendingIdentityReceivedAt = null, Scope = token.Scope ?? "", Expires = token.ReceivedAt.AddSeconds(token.ExpiresIn), EarliestRefresh = token.EarliestRefresh, Nonce = nonce };
                 await gate.WaitAsync(lifetime.Token);
                 try
                 {
@@ -153,9 +160,10 @@ public sealed class ChatGptProviderService : IProviderService, IAccountProviderS
                     EndAccountWork(previous.Id);
                 }
                 finally { gate.Release(); }
-                return HasPermission(token.Scope) ? new(SetupReadiness.Ready, ConnectionId: updated.Id) : new(SetupReadiness.NeedsSetup, "Sign-in succeeded, but permission to use your ChatGPT plan was not granted.", updated.Id);
+                return HasPermission(updated.Scope) ? new(SetupReadiness.Ready, ConnectionId: updated.Id) : new(SetupReadiness.NeedsSetup, "Sign-in succeeded, but permission to use your ChatGPT plan was not granted.", updated.Id);
             }
             catch (OperationCanceledException) { return new(SetupReadiness.NeedsSetup, "ChatGPT sign-in was cancelled or timed out. Try again."); }
+            catch (ChatGptException error) { return new(SetupReadiness.NeedsSetup, error.Message, previous.ClientId == null ? null : previous.Id); }
             catch { return new(SetupReadiness.NeedsSetup, "ChatGPT sign-in could not be verified. Try again.", previous.ClientId == null ? null : previous.Id); }
             finally { listener.Stop(); lifetime.Dispose(); }
         }
@@ -187,10 +195,10 @@ public sealed class ChatGptProviderService : IProviderService, IAccountProviderS
                 }
                 catch { revoked = false; }
             }
-            await SaveProfile(registration with { AccessToken = null, RefreshToken = null, IdToken = null, Scope = "", Expires = default }, CancellationToken.None);
+            await SaveProfile(registration with { AccessToken = null, RefreshToken = null, IdToken = null, PendingIdToken = null, PendingIdentityReceivedAt = null, Scope = "", Expires = default }, CancellationToken.None);
         }
         finally { gate.Release(); }
-        return new(revoked ? null : "Signed out locally. Remote revocation was not confirmed; disconnect AI-front in ChatGPT Settings.");
+        return new(revoked ? null : "Signed out locally. Remote revocation was not confirmed; disconnect this app in ChatGPT Settings.");
     }
 
     async Task<bool> Revoke(string endpoint, Registration registration, CancellationToken ct)
@@ -219,7 +227,7 @@ public sealed class ChatGptProviderService : IProviderService, IAccountProviderS
         using var request = new HttpRequestMessage(HttpMethod.Get, Resource + "/models");
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", await AccessToken(accountId, cancellationToken));
         using var response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
-        if (!response.IsSuccessStatusCode) throw new InvalidOperationException("ChatGPT models could not be loaded. Check your connection and account access.");
+        if (!response.IsSuccessStatusCode) throw await ChatGptException.FromResponse(response, cancellationToken);
         var root = await ReadJson(response, cancellationToken);
         return root.GetProperty("models").EnumerateArray().Where(m => m.GetProperty("visibility").GetString() == "list").Take(256).Select(m => new ChatGptModel(m.GetProperty("slug").GetString()!, m.GetProperty("display_name").GetString()!)).ToArray();
     }
@@ -255,17 +263,61 @@ public sealed class ChatGptProviderService : IProviderService, IAccountProviderS
             await Load(ct);
             var registration = Profile(accountId);
             if (!HasPermission(registration.Scope) || registration.AccessToken == null) throw Failure();
-            if (registration.Expires <= DateTimeOffset.UtcNow.AddMinutes(1))
+            if (registration.Nonce == null && registration.IdToken != null)
             {
-                var token = await PostToken(new() { ["grant_type"] = "refresh_token", ["client_id"] = registration.ClientId!, ["refresh_token"] = registration.RefreshToken ?? throw Failure(), ["resource"] = Resource }, ct);
-                var scope = token.Scope.Length == 0 ? registration.Scope : token.Scope;
-                await SaveProfile(registration with { AccessToken = token.AccessToken, RefreshToken = token.RefreshToken ?? registration.RefreshToken, Scope = scope, Expires = DateTimeOffset.UtcNow.AddSeconds(token.ExpiresIn) }, ct);
+                var originalClaims = JsonSerializer.Deserialize<JsonElement>(Decode(registration.IdToken.Split('.')[1]));
+                registration = registration with { Nonce = String(originalClaims, "nonce") };
+            }
+            if (registration.PendingIdToken != null)
+                registration = await VerifyRefreshedIdentity(registration, ct);
+            var now = DateTimeOffset.UtcNow;
+            if (registration.Expires <= now.AddMinutes(1) && registration.EarliestRefresh <= now)
+            {
+                ct.ThrowIfCancellationRequested();
+                // Once refresh starts, caller cancellation must not lose a server-rotated token.
+                using var refresh = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+                Token token;
+                try
+                {
+                    token = await PostToken(new() { ["grant_type"] = "refresh_token", ["client_id"] = registration.ClientId!, ["refresh_token"] = registration.RefreshToken ?? throw Failure(), ["resource"] = Resource }, refresh.Token);
+                }
+                catch (ChatGptException error) when (error.UnusableRefreshToken)
+                {
+                    await SaveProfile(registration with { AccessToken = null, RefreshToken = null, IdToken = null, PendingIdToken = null, PendingIdentityReceivedAt = null, Scope = "" }, CancellationToken.None);
+                    throw;
+                }
+                var scope = token.Scope ?? registration.Scope;
+                registration = registration with { AccessToken = token.AccessToken, RefreshToken = token.RefreshToken ?? registration.RefreshToken, Scope = scope, Expires = token.ReceivedAt.AddSeconds(token.ExpiresIn), EarliestRefresh = token.EarliestRefresh, PendingIdToken = token.IdToken, PendingIdentityReceivedAt = token.IdToken == null ? null : token.ReceivedAt };
+                await SaveProfile(registration, CancellationToken.None);
+                ct.ThrowIfCancellationRequested();
+                if (registration.PendingIdToken != null)
+                    registration = await VerifyRefreshedIdentity(registration, ct);
                 if (!HasPermission(scope)) throw Failure();
             }
+            if (registration.Expires <= DateTimeOffset.UtcNow)
+                throw new ChatGptException("ChatGPT session renewal is not available yet. Retry later.");
             return Profile(accountId).AccessToken!;
         }
         finally { gate.Release(); }
     }
+    async Task<Registration> VerifyRefreshedIdentity(Registration registration, CancellationToken ct)
+    {
+        ChatGptAccount identity;
+        try
+        {
+            identity = await ValidateIdToken(registration.PendingIdToken!, registration.ClientId!, registration.Nonce, ct, requireNonce: false, receivedAt: registration.PendingIdentityReceivedAt);
+            if (identity.Subject != registration.Subject) throw Failure();
+        }
+        catch (Exception error) when (error is InvalidOperationException or JsonException or FormatException or SecurityTokenException)
+        {
+            await SaveProfile(registration with { AccessToken = null, RefreshToken = null, IdToken = null, PendingIdToken = null, PendingIdentityReceivedAt = null, Scope = "" }, CancellationToken.None);
+            throw;
+        }
+        var updated = registration with { IdToken = registration.PendingIdToken, PendingIdToken = null, PendingIdentityReceivedAt = null, Email = identity.Email ?? registration.Email };
+        await SaveProfile(updated, CancellationToken.None);
+        return updated;
+    }
+
     async Task Load(CancellationToken ct)
     {
         var value = await store.ReadAsync(ct);
@@ -291,16 +343,19 @@ public sealed class ChatGptProviderService : IProviderService, IAccountProviderS
     {
         using var request = new HttpRequestMessage(HttpMethod.Post, Issuer + "/api/accounts/oauth/token") { Content = new FormUrlEncodedContent(form) };
         using var response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct);
-        if (!response.IsSuccessStatusCode) throw Failure();
+        if (!response.IsSuccessStatusCode) throw await ChatGptException.FromResponse(response, ct);
         var root = await ReadJson(response, ct);
+        var receivedAt = DateTimeOffset.UtcNow;
         if (root.GetProperty("token_type").GetString()?.Equals("Bearer", StringComparison.OrdinalIgnoreCase) != true) throw Failure();
         var expiry = root.GetProperty("expires_in").GetInt32();
         if (expiry <= 0) throw Failure();
         var accessToken = root.GetProperty("access_token").GetString();
         if (string.IsNullOrWhiteSpace(accessToken)) throw Failure();
-        return new(accessToken, String(root, "refresh_token"), String(root, "id_token"), String(root, "scope") ?? "", expiry);
+        var earliest = root.TryGetProperty("earliest_refresh_at", out var value) && value.ValueKind == JsonValueKind.Number
+            ? DateTimeOffset.FromUnixTimeSeconds(value.GetInt64()) : default;
+        return new(accessToken, String(root, "refresh_token"), String(root, "id_token"), String(root, "scope"), expiry, earliest, receivedAt);
     }
-    async Task<ChatGptAccount> ValidateIdToken(string jwt, string client, string nonce, CancellationToken ct)
+    async Task<ChatGptAccount> ValidateIdToken(string jwt, string client, string? nonce, CancellationToken ct, bool requireNonce = true, DateTimeOffset? receivedAt = null)
     {
         if (jwt.Length > 65536) throw Failure();
         var parts = jwt.Split('.');
@@ -308,28 +363,37 @@ public sealed class ChatGptProviderService : IProviderService, IAccountProviderS
         var header = JsonSerializer.Deserialize<JsonElement>(Decode(parts[0]));
         var claims = JsonSerializer.Deserialize<JsonElement>(Decode(parts[1]));
         if (header.EnumerateObject().GroupBy(p => p.Name).Any(g => g.Count() != 1) || claims.EnumerateObject().GroupBy(p => p.Name).Any(g => g.Count() != 1)) throw Failure();
-        var keys = await Json(Issuer + "/.well-known/jwks.json", ct);
+        IEnumerable<SecurityKey> keys;
+        try { keys = new JsonWebKeySet((await Json(Issuer + "/.well-known/jwks.json", ct)).GetRawText()).GetSigningKeys(); }
+        catch (OperationCanceledException) { throw; }
+        catch (ChatGptException) { throw; }
+        catch { throw new ChatGptException("ChatGPT identity verification is temporarily unavailable. Retry later; your connection is saved."); }
+        var validationTime = (receivedAt ?? DateTimeOffset.UtcNow).UtcDateTime;
         var handler = new JsonWebTokenHandler { MaximumTokenSizeInBytes = 65536 };
         var validation = await handler.ValidateTokenAsync(jwt, new TokenValidationParameters
         {
             ValidIssuer = Issuer,
             ValidAudience = client,
-            IssuerSigningKeys = new JsonWebKeySet(keys.GetRawText()).GetSigningKeys(),
+            IssuerSigningKeys = keys,
             ValidAlgorithms = [SecurityAlgorithms.RsaSha256],
             TryAllIssuerSigningKeys = false,
             RequireSignedTokens = true,
             RequireExpirationTime = true,
             ValidateLifetime = true,
+            // The protected checkpoint records local receipt time, never a provider-controlled claim.
+            LifetimeValidator = (notBefore, expires, _, _) => expires.HasValue && expires.Value > validationTime
+                && (!notBefore.HasValue || (notBefore.Value <= validationTime && notBefore.Value <= expires.Value)),
             ValidateIssuer = true,
             ValidateAudience = true,
             ValidateIssuerSigningKey = true,
             ClockSkew = TimeSpan.Zero
         });
-        if (!validation.IsValid || String(claims, "nonce") != nonce) throw Failure();
+        var returnedNonce = String(claims, "nonce");
+        if (!validation.IsValid || (nonce != null && (requireNonce || returnedNonce != null) && returnedNonce != nonce)) throw Failure();
         var audiences = claims.GetProperty("aud");
         if (audiences.ValueKind == JsonValueKind.Array && audiences.GetArrayLength() > 1 && String(claims, "azp") != client) throw Failure();
         if (claims.TryGetProperty("azp", out var azp) && azp.GetString() != client) throw Failure();
-        if (claims.TryGetProperty("iat", out var issuedAt) && issuedAt.GetInt64() > DateTimeOffset.UtcNow.AddMinutes(1).ToUnixTimeSeconds()) throw Failure();
+        if (claims.TryGetProperty("iat", out var issuedAt) && issuedAt.GetInt64() > new DateTimeOffset(validationTime).AddMinutes(1).ToUnixTimeSeconds()) throw Failure();
         var subject = String(claims, "sub");
         if (string.IsNullOrWhiteSpace(subject)) throw Failure();
         return new("", subject, String(claims, "email"), client, true);
@@ -338,12 +402,12 @@ public sealed class ChatGptProviderService : IProviderService, IAccountProviderS
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, url);
         using var response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct);
-        response.EnsureSuccessStatusCode();
+        if (!response.IsSuccessStatusCode) throw await ChatGptException.FromResponse(response, ct);
         return await ReadJson(response, ct);
     }
     internal static async Task<JsonElement> ReadJson(HttpResponseMessage response, CancellationToken ct)
     {
-        using var stream = await response.Content.ReadAsStreamAsync(ct);
+        using var stream = await ReadStream(response.Content, ct);
         using var buffer = new MemoryStream();
         var chunk = new byte[8192];
         while (true)
@@ -359,7 +423,7 @@ public sealed class ChatGptProviderService : IProviderService, IAccountProviderS
     {
         while (true)
         {
-            using var client = await listener.AcceptTcpClientAsync(ct);
+            using var client = await AcceptClient(listener, ct);
             using var connection = CancellationTokenSource.CreateLinkedTokenSource(ct);
             connection.CancelAfter(TimeSpan.FromSeconds(5));
             using var stream = client.GetStream();
@@ -390,12 +454,36 @@ public sealed class ChatGptProviderService : IProviderService, IAccountProviderS
         }
     }
     static bool HasPermission(string scope) => scope.Split(' ').Contains(DirectScope);
-    static string Random() => Encode(RandomNumberGenerator.GetBytes(32));
+    static string Random()
+    {
+        var bytes = new byte[32];
+        using var random = RandomNumberGenerator.Create();
+        random.GetBytes(bytes);
+        return Encode(bytes);
+    }
+    static byte[] Hash(byte[] bytes) { using var hash = SHA256.Create(); return hash.ComputeHash(bytes); }
+
+    internal static async Task<Stream> ReadStream(HttpContent content, CancellationToken ct)
+    {
+        ct.ThrowIfCancellationRequested();
+#if NETSTANDARD2_1
+        return await content.ReadAsStreamAsync();
+#else
+        return await content.ReadAsStreamAsync(ct);
+#endif
+    }
+
+    static async Task<System.Net.Sockets.TcpClient> AcceptClient(System.Net.Sockets.TcpListener listener, CancellationToken ct)
+    {
+        using var cancelled = ct.Register(listener.Stop);
+        try { return await listener.AcceptTcpClientAsync(); }
+        catch (Exception) when (ct.IsCancellationRequested) { throw new OperationCanceledException(ct); }
+    }
     internal static string Encode(byte[] value) => Convert.ToBase64String(value).TrimEnd('=').Replace('+', '-').Replace('/', '_');
     internal static byte[] Decode(string value) => Convert.FromBase64String(value.Replace('-', '+').Replace('_', '/') + new string('=', (4 - value.Length % 4) % 4));
     internal static string? String(JsonElement value, string name) => value.TryGetProperty(name, out var property) && property.ValueKind == JsonValueKind.String ? property.GetString() : null;
     static InvalidOperationException Failure() => new("ChatGPT authorization could not be verified. Sign in again.");
     sealed record Vault(string HostId, List<Registration> Profiles);
-    sealed record Registration(string Id, string? ClientId = null, string? Subject = null, string? Email = null, string? AccessToken = null, string? RefreshToken = null, string? IdToken = null, string Scope = "", DateTimeOffset Expires = default, string Revision = "");
-    sealed record Token(string AccessToken, string? RefreshToken, string? IdToken, string Scope, int ExpiresIn);
+    sealed record Registration(string Id, string? ClientId = null, string? Subject = null, string? Email = null, string? AccessToken = null, string? RefreshToken = null, string? IdToken = null, string Scope = "", DateTimeOffset Expires = default, string Revision = "", DateTimeOffset EarliestRefresh = default, string? Nonce = null, string? PendingIdToken = null, DateTimeOffset? PendingIdentityReceivedAt = null);
+    sealed record Token(string AccessToken, string? RefreshToken, string? IdToken, string? Scope, int ExpiresIn, DateTimeOffset EarliestRefresh, DateTimeOffset ReceivedAt);
 }

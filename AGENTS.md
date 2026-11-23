@@ -20,6 +20,8 @@ Optimize total time and rework, not token count alone. Keep reporting concise wi
 
 Keep source readable and self-documenting. Avoid code duplication and redundant comments. Document public APIs and material design decisions; avoid narrating implementation internals. Save intermediate results often enough to resume safely.
 
+Work autonomously in this repository. After completing and validating a coherent change, commit and push it to the current branch's configured upstream without asking again; do not leave completed work uncommitted or unpushed. Include only task-related changes and preserve unrelated edits. If pushing is blocked, retain the local commit and report the concrete blocker. Do not force-push or rewrite shared history without explicit authorization.
+
 The main session owns product, architecture and cross-boundary acceptance; it may inspect, run checks and edit directly as needed. Use subagents for separable substantial implementation and independent review of high-risk UX, lifecycle, integration or research work. Trivial edits need no mandatory delegation.
 
 Give each agent narrow file ownership and a compact handoff containing objective, invariants, relevant documents, allowed files, non-goals, acceptance criteria, required evidence and authorization limits. Prefer Sol for ambiguous coding, UX, lifecycle, integration and review; use Terra for well-defined bounded work with observable acceptance. When overriding model or effort, specify both deliberately. Do not assume a model is superior for every task or that maximum effort cures an unclear task.

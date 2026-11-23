@@ -1,6 +1,6 @@
 # Provider and access-route catalog
 
-Reviewed 2026-11-10. This catalog is research, not a list of approved integrations. Read the [research framework](../research/provider-framework.md) first: permission, funding and technical evidence are separate. **Conditional** names requirements; **blocked** names a published conflict; **mismatch** means the route supplies a different entitlement or billing model; **unverified** means sufficient public evidence was not established. None means “all uses of this provider are impossible.”
+Reviewed 2026-11-10; ChatGPT direct route updated 2026-11-22. This catalog is research, not a list of approved integrations. Read the [research framework](../research/provider-framework.md) first: permission, funding and technical evidence are separate. **Conditional** names requirements; **blocked** names a published conflict; **mismatch** means the route supplies a different entitlement or billing model; **unverified** means sufficient public evidence was not established. None means “all uses of this provider are impossible.”
 
 Each linked dossier covers the applicable workload/deployment, authentication, runtime, chat behavior, privacy, quota, unknowns and the change that would reopen the decision. New records use the [template](TEMPLATE.md). The [account evaluation shortlist](../testing/provider-owner-checks.md) prioritizes meaningful next steps; do not install every product in this catalog.
 
@@ -8,7 +8,7 @@ Each linked dossier covers the applicable workload/deployment, authentication, r
 
 | Product / route | Funding and scoped assessment | Evidence |
 | --- | --- | --- |
-| [ChatGPT](chatgpt.md) / [direct sign-in](chatgpt-sign-in.md) | User plan; conditional local personal/OSS access. Personal local code need not be OSS; paid/hosted and downstream deployments need separate eligibility | Adapter, offline/native checks, connected-account reuse |
+| [ChatGPT](chatgpt.md) / [direct sign-in](chatgpt-sign-in.md) | User plan; conditional local personal/OSS access. Paid/hosted and downstream deployments need separate eligibility; DevKit source has a separate noncommercial license | Independent reference/native macOS adapters use the same documented route; offline/native checks. Direct live inference remains unqualified; CLI connections stay available |
 | [Codex official client](codex-cli.md) | User ChatGPT entitlement; local client experiment, general distributed-host permission remains unverified | Scoped Mac/Windows live replies |
 | [GitHub Copilot CLI/SDK](copilot-cli.md) | User GitHub Copilot entitlement; conditional. SDK, auth mode, tool isolation and distribution need separate checks | CLI Windows live reply; SDK still separate research |
 | [Claude Code](claude-code.md) | User Claude plan through conditionally permitted unmodified-client hosting; preserve required auth options and assess applicable terms | Offline adapter evidence; eligible-plan live qualification remains open |

@@ -6,7 +6,7 @@ signal state_changed(state: Dictionary)
 var context_source: Callable
 var settings_path := ""
 var ports: Array[AIFrontProviderPort] = []
-var state := {"screen": "launcher", "providers": [], "candidate": null, "activeProvider": null, "candidatePath": "", "readiness": "needsSetup", "messages": [], "draft": "", "isWaiting": false, "error": null, "canRetry": false, "attachmentsSupported": false, "candidatePathSource": "", "isCheckingSetup": false, "accounts": [], "models": [], "isChoosingModel": false, "activeModelId": null, "activeAccountLabel": null}
+var state := {"screen": "launcher", "providers": [], "candidate": null, "activeProvider": null, "candidatePath": "", "readiness": "needsSetup", "messages": [], "draft": "", "isWaiting": false, "streamingText": "", "error": null, "canRetry": false, "attachmentsSupported": false, "candidatePathSource": "", "isCheckingSetup": false, "accounts": [], "models": [], "isChoosingModel": false, "isLoadingModels": false, "activeModelId": null, "activeAccountLabel": null}
 var is_running := true
 var _active: AIFrontProviderPort
 var _candidate: AIFrontProviderPort
@@ -20,6 +20,7 @@ var _resuming := false
 var _return_screen := "providers"
 var _opened := false
 var _chat_error: Variant = null
+var _model_error: Variant = null
 var _chat_retry := false
 var _deadline: Timer
 
@@ -38,6 +39,8 @@ func _ready() -> void:
 		add_child(port)
 		port.setup_checked.connect(func(ready, error, attempt): _setup_checked(port, ready, error, attempt))
 		port.response.connect(func(id, kind, text, format): _response(port, id, kind, text, format))
+		port.account_disconnected.connect(func(ok, warning, attempt): _account_disconnected(port, ok, warning, attempt))
+		port.catalog_received.connect(func(id, catalog, error): _catalog_received(port, id, catalog, error))
 		state.providers.append(port.descriptor())
 	if FileAccess.file_exists(settings_path):
 		var stored: Variant = JSON.parse_string(FileAccess.get_file_as_string(settings_path))
@@ -71,6 +74,7 @@ func command(action: String, fields: Dictionary = {}) -> String:
 			_confirm()
 		"continue-account", "sign-in":
 			if _candidate != null and not state.isCheckingSetup:
+				state.error = null
 				state.isCheckingSetup = true
 				_pending_setup = true
 				_setup_attempt += 1
@@ -125,11 +129,18 @@ func command(action: String, fields: Dictionary = {}) -> String:
 			_navigate("chat")
 		"choose-model": _choose_model(str(fields.get("modelId", "")))
 		"retry-models":
-			if _active != null:
-				state.models = _active.models()
-				_validate_model()
+			if _active != null and not state.isLoadingModels:
+				state.isLoadingModels = true
+				_model_error = null
+				state.error = null
+				_active.reload_models(str(_config.get("connectionId", "")))
 		"disconnect":
-			if _save({}):
+			if _active != null and _active.descriptor().setupKind == "account" and not state.isCheckingSetup:
+				_stop()
+				state.isCheckingSetup = true
+				_setup_attempt += 1
+				_active.disconnect_account(str(_config.get("connectionId", "")), _setup_attempt)
+			elif _save({}):
 				_stop()
 				_active = null
 				_config = {}
@@ -192,12 +203,15 @@ func _setup_checked(port: AIFrontProviderPort, ready: bool, error: String, attem
 	_pending_setup = false
 	state.isCheckingSetup = false
 	if not ready:
-		state.readiness = "needsSetup"
+		state.accounts = port.accounts()
+		if _active == null or _resuming:
+			state.readiness = "needsSetup"
 		state.error = error
 		if _resuming:
 			_navigate("setup")
 			state.error = error
 	else:
+		state.accounts = port.accounts()
 		var account := port.current_account()
 		var models := port.models()
 		var previous_model: Variant = _config.get("modelId") if _config.get("providerId") == port.descriptor().id else null
@@ -214,11 +228,14 @@ func _setup_checked(port: AIFrontProviderPort, ready: bool, error: String, attem
 			_stop()
 			_clear_conversation()
 		_config = next_config
+		port.activate_account(str(account.get("id", "")))
 		_active = port
 		state.activeProvider = port.descriptor()
 		state.readiness = "ready"
 		state.error = null
 		state.activeAccountLabel = account.get("label") if port.descriptor().setupKind == "account" else null
+		_model_error = null
+		state.isLoadingModels = false
 		state.models = models
 		state.activeModelId = model
 		_validate_model()
@@ -262,7 +279,7 @@ func _valid_context(value: Variant, depth: int) -> bool:
 func _send(text: String, retry: bool = false) -> void:
 	if state.screen != "chat" or state.readiness != "ready" or state.isCheckingSetup or state.isWaiting or _active == null or not _opened or state.isChoosingModel:
 		return
-	if not state.models.is_empty() and state.activeModelId == null:
+	if (not state.models.is_empty() or _active.descriptor().get("requiresModel", false)) and state.activeModelId == null:
 		state.isChoosingModel = true
 		return
 	if text.strip_edges().is_empty() or text.to_utf8_buffer().size() > 16384:
@@ -285,6 +302,7 @@ func _send(text: String, retry: bool = false) -> void:
 	state.canRetry = false
 	if not retry or state.draft == text:
 		state.draft = ""
+	state.streamingText = ""
 	state.isWaiting = true
 	_request_id += 1
 	var request: Dictionary = context
@@ -297,6 +315,17 @@ func _send(text: String, retry: bool = false) -> void:
 func _response(port: AIFrontProviderPort, id: int, kind: String, text: String, format: String = "markdown") -> void:
 	if port != _active or id != _request_id or not state.isWaiting or not _opened:
 		return
+	if kind == "delta":
+		if (state.streamingText + text).to_utf8_buffer().size() > 65536:
+			_active.cancel()
+			_response(port, id, "error", "The provider response exceeded its safety limit.")
+		else:
+			state.streamingText += text
+			_emit()
+		return
+	if kind == "completed":
+		text = state.streamingText + text
+	state.streamingText = ""
 	state.isWaiting = false
 	_deadline.stop()
 	if kind == "completed" and text.to_utf8_buffer().size() <= 65536:
@@ -332,6 +361,7 @@ func _choose_model(id: String) -> void:
 			_config = next_config
 			state.activeModelId = id
 			state.isChoosingModel = false
+			_model_error = null
 			_navigate("chat")
 			return
 	state.error = "This model is no longer available. Reload the list."
@@ -344,6 +374,7 @@ func _stop() -> void:
 	if state.isWaiting and state.draft.is_empty():
 		state.draft = _last_question
 	state.isWaiting = false
+	state.streamingText = ""
 	_request_id += 1
 
 func _clear_conversation() -> void:
@@ -360,7 +391,7 @@ func _trim_messages() -> void:
 
 func _navigate(screen: String) -> void:
 	state.screen = screen
-	state.error = _chat_error if screen == "chat" else null
+	state.error = (_model_error if state.isChoosingModel else _chat_error) if screen == "chat" else null
 	state.canRetry = _chat_retry if screen == "chat" else false
 
 func _save(config: Dictionary) -> bool:
@@ -400,10 +431,41 @@ func _cancel_setup() -> void:
 
 func _validate_model() -> void:
 	state.activeModelId = _available_model(state.models, state.activeModelId)
-	state.isChoosingModel = not state.models.is_empty() and state.activeModelId == null
+	state.isChoosingModel = (not state.models.is_empty() or (_active != null and _active.descriptor().get("requiresModel", false))) and state.activeModelId == null
 
 func _available_model(models: Array, id: Variant) -> Variant:
 	for model in models:
 		if model.id == id:
 			return id
 	return null
+
+func _account_disconnected(port: AIFrontProviderPort, ok: bool, warning: String, attempt: int) -> void:
+	if port != _active or attempt != _setup_attempt:
+		return
+	state.isCheckingSetup = false
+	if not ok:
+		state.error = warning
+	elif _save({}):
+		_active = null
+		_config = {}
+		state.activeProvider = null
+		state.activeAccountLabel = null
+		state.models = []
+		_clear_conversation()
+		_navigate("providers")
+		state.error = warning if not warning.is_empty() else null
+	_emit()
+
+func _catalog_received(port: AIFrontProviderPort, connection_id: String, catalog: Array, error: String) -> void:
+	if port != _active or connection_id != str(_config.get("connectionId", "")):
+		return
+	state.isLoadingModels = false
+	_model_error = error if not error.is_empty() else null
+	if error.is_empty():
+		var choosing: bool = state.isChoosingModel
+		state.models = catalog
+		_validate_model()
+		state.isChoosingModel = state.isChoosingModel or choosing
+	if state.screen == "chat" and state.isChoosingModel:
+		state.error = _model_error
+	_emit()

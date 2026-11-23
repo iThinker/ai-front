@@ -63,3 +63,7 @@ func begin_sign_in(_account_id: String = "", attempt: int = 0) -> void:
 
 func current_account() -> Dictionary:
 	return {"id": "offline-example", "label": "Offline example account"}
+
+func disconnect_account(_account_id: String, attempt: int = 0) -> void:
+	cancel()
+	account_disconnected.emit(true, "", attempt)

@@ -19,6 +19,6 @@ static class CredentialStoreLease
     }
     sealed class Lease(SemaphoreSlim gate) : IAsyncDisposable
     {
-        public ValueTask DisposeAsync() { gate.Release(); return ValueTask.CompletedTask; }
+        public ValueTask DisposeAsync() { gate.Release(); return default; }
     }
 }

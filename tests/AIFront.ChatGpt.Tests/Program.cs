@@ -51,7 +51,7 @@ await Run("registration, PKCE, catalog, streaming and signout", async () =>
     Assert(fixture.Revoked && !(fixture.Store.Value ?? "").Contains("access-secret"), "revocation clears tokens");
     var returning = await provider.BeginSignInAsync("chatgpt", connection);
     var returningQuery = Query(returning.AuthorizationUrl);
-    Assert(returningQuery["client_id"] == "oaiapp_fixture" && returningQuery["ext_agent_host_id"] == query["ext_agent_host_id"] && !returningQuery.ContainsKey("id_token_hint"), "retained registration without signed-out hint");
+    Assert(returningQuery["client_id"] == "oaiapp_fixture" && returningQuery["ext_agent_host_id"] == query["ext_agent_host_id"] && !returningQuery.ContainsKey("id_token_hint") && !returningQuery.ContainsKey("prompt"), "retained registration without signed-out hint or forced consent");
     returning.Cancel();
     await returning.Completion;
 });
@@ -67,6 +67,24 @@ foreach (var mutation in new[] { "signature", "nonce", "issuer", "audience", "ex
         Assert((await attempt.Completion).Readiness != SetupReadiness.Ready, "untrusted sign-in must not authorize inference");
         Assert((await fixture.Provider.CheckSetupAsync(new("chatgpt", ""))).Readiness != SetupReadiness.Ready, "saved state must not authorize inference");
     });
+
+await Run("declined plan usage requests consent on explicit reconnect", async () =>
+{
+    var fixture = new Fixture { Mutation = "scope" };
+    var attempt = await fixture.Provider.BeginSignInAsync();
+    var initial = Query(attempt.AuthorizationUrl);
+    fixture.Nonce = initial["nonce"];
+    await Callback(initial, "state=" + initial["state"] + "&code=valid&client_id=oaiapp_fixture");
+    var result = await attempt.Completion;
+    Assert(result.Readiness == SetupReadiness.NeedsSetup && result.ConnectionId != null, "identity retained without inference permission");
+    var reconnect = await fixture.Provider.BeginSignInAsync("chatgpt", result.ConnectionId);
+    var returning = Query(reconnect.AuthorizationUrl);
+    Assert(returning["client_id"] == "oaiapp_fixture" && returning["ext_agent_host_id"] == initial["ext_agent_host_id"], "declined registration and host reused");
+    Assert(returning.GetValueOrDefault("prompt") == "consent" && returning["scope"] == initial["scope"] && returning.ContainsKey("id_token_hint"), "explicit re-enable requests full-scope consent");
+    reconnect.Cancel();
+    await reconnect.Completion;
+    Assert(fixture.TokenCalls == 1 && fixture.ResponseCalls == 0, "reconnect URL does not call provider or infer");
+});
 
 await Run("cancelled and stale attempts preserve active registration", async () =>
 {
@@ -90,7 +108,7 @@ await Run("incomplete streams fail after partial text", async () =>
     await fixture.SignIn();
     var events = new List<ChatEvent>();
     await fixture.Provider.CreateSession(new("chatgpt", "", fixture.ConnectionId)).SendAsync("request", new("hello", new("{}"), []), events.Add);
-    Assert(events.Last().Kind == "error" && events.All(e => e.Kind != "completed"), "interrupted stream not success");
+    Assert(events.Last().Kind == "error" && events.Last().ErrorCode == ChatErrorCode.ResponseIncomplete && events.All(e => e.Kind != "completed"), "interrupted stream not success");
 });
 await Run("rotating refresh is serialized across service instances", async () =>
 {
@@ -104,6 +122,204 @@ await Run("rotating refresh is serialized across service instances", async () =>
     Assert(fixture.RefreshCalls == 1 && fixture.Store.Value.Contains("refresh-rotated"), "one refresh with replacement token persisted");
     await another.DisconnectAsync("chatgpt", fixture.ConnectionId);
     Assert((await fixture.Provider.CheckSetupAsync(new("chatgpt", "", fixture.ConnectionId))).Readiness != SetupReadiness.Ready, "stale service cannot use disconnected credentials");
+});
+
+await Run("cancelled refresh persists rotation before returning", async () =>
+{
+    var fixture = new Fixture();
+    await fixture.SignIn();
+    var root = System.Text.Json.Nodes.JsonNode.Parse(fixture.Store.Value!)!;
+    root["Profiles"]![0]!["Expires"] = DateTimeOffset.UtcNow.AddMinutes(-1).ToString("O");
+    fixture.Store.Value = root.ToJsonString();
+    using var cancellation = new CancellationTokenSource();
+    fixture.AfterRefresh = cancellation.Cancel;
+    try { await fixture.Provider.GetModelsAsync(fixture.ConnectionId!, cancellation.Token); }
+    catch (OperationCanceledException) { }
+    Assert(fixture.Store.Value.Contains("refresh-rotated"), "replacement refresh token survives caller cancellation");
+});
+
+await Run("explicit empty refreshed scope disables plan usage", async () =>
+{
+    var fixture = new Fixture();
+    await fixture.SignIn();
+    fixture.Expire();
+    fixture.RefreshScope = "";
+    var events = new List<ChatEvent>();
+    await fixture.Provider.CreateSession(new("chatgpt", "", fixture.ConnectionId)).SendAsync("request", new("hello", new("{}"), []), events.Add);
+    Assert(events.Last().Kind == "error" && fixture.ModelCalls == 0 && fixture.ResponseCalls == 0, "removed grant blocks model and inference calls");
+    var restarted = new ChatGptProviderService(new HttpClient(fixture), fixture.Store);
+    var account = await restarted.GetAccountAsync(fixture.ConnectionId!);
+    Assert(account != null && !account.PlanUsageEnabled && fixture.Store.Value!.Contains("refresh-rotated"), "disabled grant and rotation persist across restart");
+});
+
+await Run("refreshed identity is retained and cancellation resumes verification", async () =>
+{
+    var fixture = new Fixture();
+    await fixture.SignIn();
+    fixture.Expire();
+    fixture.RefreshIdentity = true;
+    using var cancellation = new CancellationTokenSource();
+    fixture.AfterRefresh = cancellation.Cancel;
+    try { await fixture.Provider.GetModelsAsync(fixture.ConnectionId!, cancellation.Token); }
+    catch (OperationCanceledException) { }
+    Assert(fixture.Store.Value!.Contains("refresh-rotated"), "rotation checkpoint retained");
+    var restarted = new ChatGptProviderService(new HttpClient(fixture), fixture.Store);
+    await restarted.GetModelsAsync(fixture.ConnectionId!);
+    var returning = await restarted.BeginSignInAsync("chatgpt", fixture.ConnectionId);
+    Assert(Query(returning.AuthorizationUrl)["id_token_hint"] == fixture.LastRefreshIdentity && !Query(returning.AuthorizationUrl).ContainsKey("prompt"), "granted account retains hint without forced consent");
+    Assert(fixture.RefreshCalls == 1, "restart uses checkpoint without rotating twice");
+    returning.Cancel();
+    await returning.Completion;
+});
+
+foreach (var malformedKeys in new[] { false, true })
+await Run("identity verification outage preserves rotation for restart", async () =>
+{
+    var fixture = new Fixture();
+    await fixture.SignIn();
+    fixture.Expire();
+    fixture.RefreshIdentity = true;
+    fixture.FailKeys = true;
+    fixture.MalformedKeys = malformedKeys;
+    try { await fixture.Provider.GetModelsAsync(fixture.ConnectionId!); throw new Exception("expected JWKS failure"); }
+    catch (ChatGptException) { }
+    Assert(fixture.Store.Value!.Contains("refresh-rotated") && fixture.ModelCalls == 0, "pending identity cannot reach models");
+    fixture.FailKeys = false;
+    var restarted = new ChatGptProviderService(new HttpClient(fixture), fixture.Store);
+    await restarted.GetModelsAsync(fixture.ConnectionId!);
+    Assert(fixture.RefreshCalls == 1 && fixture.ModelCalls == 1, "verification resumes without token reuse");
+});
+
+foreach (var expireAccess in new[] { false, true })
+await Run("aged pending identity resumes at receipt time", async () =>
+{
+    var fixture = new Fixture();
+    await fixture.SignIn();
+    fixture.Expire();
+    fixture.RefreshIdentity = true;
+    fixture.RefreshIdentityLifetimeSeconds = 2;
+    fixture.FailKeys = true;
+    try { await fixture.Provider.GetModelsAsync(fixture.ConnectionId!); throw new Exception("expected JWKS outage"); }
+    catch (ChatGptException) { }
+    await Task.Delay(3100);
+    fixture.FailKeys = false;
+    fixture.RefreshIdentityLifetimeSeconds = 3600;
+    if (expireAccess) fixture.Expire();
+    var restarted = new ChatGptProviderService(new HttpClient(fixture), fixture.Store);
+    await restarted.GetModelsAsync(fixture.ConnectionId!);
+    Assert(fixture.RefreshCalls == (expireAccess ? 2 : 1) && fixture.ModelCalls == 1, "aged checkpoint verifies without losing replacement and renews expired successor");
+});
+
+await Run("refreshed identity may omit authorization nonce", async () =>
+{
+    var fixture = new Fixture();
+    await fixture.SignIn();
+    fixture.Expire();
+    fixture.RefreshIdentity = true;
+    fixture.Mutation = "omit-nonce";
+    await fixture.Provider.GetModelsAsync(fixture.ConnectionId!);
+    Assert(fixture.RefreshCalls == 1 && fixture.ModelCalls == 1, "refresh verifies signature and identity without requiring a new nonce");
+});
+
+foreach (var mutation in new[] { "subject", "nonce", "audience", "signature", "expired", "not-before", "issued-in-future", "missing-expiry" })
+    await Run("refresh rejects changed " + mutation, async () =>
+    {
+        var fixture = new Fixture();
+        await fixture.SignIn();
+        fixture.Expire();
+        fixture.RefreshIdentity = true;
+        fixture.Mutation = mutation;
+        try { await fixture.Provider.GetModelsAsync(fixture.ConnectionId!); throw new Exception("expected identity failure"); }
+        catch (InvalidOperationException) { }
+        Assert(fixture.ModelCalls == 0 && !fixture.Store.Value!.Contains("access-secret") && !fixture.Store.Value.Contains("refresh-rotated"), "untrusted refreshed credentials disabled");
+        Assert(fixture.Store.Value!.Contains("oaiapp_fixture"), "registration survives identity failure");
+    });
+
+await Run("legacy saved identity retains nonce binding on refresh", async () =>
+{
+    var fixture = new Fixture();
+    await fixture.SignIn();
+    fixture.Expire();
+    var root = System.Text.Json.Nodes.JsonNode.Parse(fixture.Store.Value!)!;
+    root["Profiles"]![0]!.AsObject().Remove("Nonce");
+    fixture.Store.Value = root.ToJsonString();
+    fixture.RefreshIdentity = true;
+    fixture.Mutation = "nonce";
+    try { await fixture.Provider.GetModelsAsync(fixture.ConnectionId!); throw new Exception("expected legacy nonce rejection"); }
+    catch (InvalidOperationException) { }
+    Assert(fixture.ModelCalls == 0 && !fixture.Store.Value!.Contains("refresh-rotated"), "legacy token nonce still binds refreshed identity");
+});
+
+await Run("refresh honors earliest time without using expired access", async () =>
+{
+    var fixture = new Fixture();
+    await fixture.SignIn();
+    fixture.Expire();
+    fixture.RefreshEarliest = DateTimeOffset.UtcNow.AddMinutes(10).ToUnixTimeSeconds();
+    await fixture.Provider.GetModelsAsync(fixture.ConnectionId!);
+    fixture.Expire(30);
+    await fixture.Provider.GetModelsAsync(fixture.ConnectionId!);
+    Assert(fixture.RefreshCalls == 1, "early refresh suppressed while access remains valid");
+    fixture.Expire();
+    try { await fixture.Provider.GetModelsAsync(fixture.ConnectionId!); throw new Exception("expected waiting for renewal"); }
+    catch (ChatGptException) { }
+    Assert(fixture.RefreshCalls == 1 && fixture.ModelCalls == 2, "expired access never reaches provider before earliest refresh");
+});
+
+foreach (var code in new[] { "subscription_sharing_user_unavailable", "invalid_client", "invalid_grant" })
+    await Run("refresh recovery " + code, async () =>
+    {
+        var fixture = new Fixture();
+        await fixture.SignIn();
+        fixture.Expire();
+        fixture.RefreshError = code;
+        var before = fixture.Store.Value;
+        try { await fixture.Provider.GetModelsAsync(fixture.ConnectionId!); throw new Exception("expected refresh failure"); }
+        catch (ChatGptException error) { Assert(error.Code == code && !error.Message.Contains("secret diagnostic"), "typed safe error"); }
+        Assert(fixture.ModelCalls == 0 && fixture.RefreshCalls == 1, "one refresh and zero inference");
+        Assert(code == "invalid_grant" ? !fixture.Store.Value!.Contains("refresh-secret") : fixture.Store.Value == before, "only terminal refresh failure clears credentials");
+    });
+
+foreach (var code in new[] { "subscription_sharing_user_not_eligible", "subscription_sharing_usage_limit_exceeded", "subscription_sharing_usage_unavailable", "subscription_sharing_unsupported_capability", "subscription_sharing_route_not_supported", "chatpass_v2_scope_not_authorized" })
+    await Run("structured inference recovery " + code, async () =>
+    {
+        var fixture = new Fixture();
+        await fixture.SignIn();
+        fixture.ResponseError = code;
+        var before = fixture.Store.Value;
+        var events = new List<ChatEvent>();
+        await fixture.Provider.CreateSession(new("chatgpt", "", fixture.ConnectionId)).SendAsync("request", new("hello", new("{}"), []), events.Add);
+        Assert(events.Count == 1 && events[0].Kind == "error" && !events[0].Text.Contains("secret diagnostic"), "safe HTTP error reaches chat");
+        Assert(fixture.ResponseCalls == 1 && fixture.Store.Value == before, "no inference retry or credential removal");
+        var expected = code switch
+        {
+            "subscription_sharing_user_not_eligible" => "eligibility",
+            "subscription_sharing_usage_limit_exceeded" => "app limits",
+            "subscription_sharing_usage_unavailable" => "temporarily unavailable",
+            "subscription_sharing_unsupported_capability" => "not supported",
+            _ => "configuration"
+        };
+        Assert(events[0].Text.Contains(expected), "distinct recovery action");
+        var expectedCode = code switch
+        {
+            "subscription_sharing_user_not_eligible" => ChatErrorCode.ModelAccessDenied,
+            "subscription_sharing_usage_limit_exceeded" => ChatErrorCode.RateLimited,
+            "subscription_sharing_usage_unavailable" => ChatErrorCode.ProviderUnavailable,
+            _ => ChatErrorCode.InvalidRequest
+        };
+        Assert(events[0].ErrorCode == expectedCode, "typed recovery reaches shared frontend");
+    });
+
+await Run("models preserve safe typed HTTP identifiers", async () =>
+{
+    var fixture = new Fixture();
+    await fixture.SignIn();
+    fixture.ModelError = true;
+    try { await fixture.Provider.GetModelsAsync(fixture.ConnectionId!); throw new Exception("expected model denial"); }
+    catch (ChatGptException error)
+    {
+        Assert(error.BodyKind == ChatGptErrorBodyKind.ErrorObject && error.StatusCode == HttpStatusCode.Forbidden && error.Code == "subscription_sharing_unsupported_capability" && error.Parameter == "model" && error.RequestId == "req_fixture", "typed transport boundary");
+    }
 });
 
 await Run("account registrations remain isolated and can be added", async () =>
@@ -130,6 +346,7 @@ foreach (var stream in new[]
 {
     "data: {\"type\":\"response.refusal.delta\",\"delta\":\"Cannot help\"}\n\ndata: {\"type\":\"response.completed\"}\n\n",
     "data: {\"type\":\"response.failed\",\"response\":{\"error\":{\"code\":\"subscription_sharing_usage_limit_exceeded\",\"message\":\"secret diagnostic\"}}}\n\n",
+    "data: {\"type\":\"response.completed\",\"response\":{\"status\":\"incomplete\"}}\n\n",
     "data: " + new string('x', 300000),
     "data: {\"type\":\"response.output_text.delta\",\"delta\":\"" + new string('x', 65537) + "\"}\n\n"
 })
@@ -141,6 +358,12 @@ foreach (var stream in new[]
         await fixture.Provider.CreateSession(new("chatgpt", "", fixture.ConnectionId)).SendAsync("request", new("hello", new("{}"), [], "plain_text"), events.Add);
         var refusal = stream.Contains("refusal.delta");
         Assert(events.Last().Kind == (refusal ? "completed" : "error"), "terminal event");
+        if (!refusal)
+        {
+            var expectedCode = stream.Contains("usage_limit") ? ChatErrorCode.RateLimited
+                : stream.Contains("response.completed") ? ChatErrorCode.ResponseIncomplete : ChatErrorCode.ResponseTooLarge;
+            Assert(events.Last().ErrorCode == expectedCode, "stream recovery reaches shared frontend");
+        }
         Assert(!events.Any(e => e.Text.Contains("secret diagnostic")), "provider diagnostics remain private");
         Assert(fixture.LastRequest.GetProperty("instructions").GetString()!.Contains("Use readable plain text"), "requested presentation retained");
     });
@@ -201,6 +424,19 @@ sealed class Fixture : HttpMessageHandler
     public string? ExpectedRedirect;
     public int TokenCalls;
     public int RefreshCalls;
+    public Action? AfterRefresh;
+    public bool RefreshIdentity;
+    public int RefreshIdentityLifetimeSeconds = 3600;
+    public bool FailKeys;
+    public bool MalformedKeys;
+    public long RefreshEarliest;
+    public string? RefreshScope;
+    public string? RefreshError;
+    public string? LastRefreshIdentity;
+    public string? ResponseError;
+    public bool ModelError;
+    public int ModelCalls;
+    public int ResponseCalls;
     public bool Revoked;
     public bool FailRevocation;
     public bool BlockResponses;
@@ -219,6 +455,12 @@ sealed class Fixture : HttpMessageHandler
         if (result.Readiness != SetupReadiness.Ready) throw new Exception("fixture sign-in");
         ConnectionId = result.ConnectionId;
     }
+    public void Expire(int seconds = -60)
+    {
+        var root = System.Text.Json.Nodes.JsonNode.Parse(Store.Value!)!;
+        root["Profiles"]![0]!["Expires"] = DateTimeOffset.UtcNow.AddSeconds(seconds).ToString("O");
+        Store.Value = root.ToJsonString();
+    }
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
         var path = request.RequestUri!.AbsolutePath;
@@ -231,9 +473,14 @@ sealed class Fixture : HttpMessageHandler
             if (form.Contains("grant_type=refresh_token"))
             {
                 RefreshCalls++;
-                if (!form.Contains("refresh_token=refresh-secret")) throw new Exception("Rotating refresh token was reused.");
+                if (RefreshError != null) return Error(RefreshError);
+                if (!form.Contains("refresh_token=" + (RefreshCalls == 1 ? "refresh-secret" : "refresh-rotated"))) throw new Exception("Rotating refresh token was reused.");
                 await Task.Delay(30, cancellationToken);
-                return Json(new { token_type = "Bearer", access_token = "access-secret", refresh_token = "refresh-rotated", expires_in = 3600 });
+                LastRefreshIdentity = RefreshIdentity ? Jwt() : null;
+                AfterRefresh?.Invoke();
+                var refreshed = new Dictionary<string, object?> { ["token_type"] = "Bearer", ["access_token"] = "access-secret", ["refresh_token"] = "refresh-rotated", ["id_token"] = LastRefreshIdentity, ["expires_in"] = 3600, ["earliest_refresh_at"] = RefreshEarliest };
+                if (RefreshScope != null) refreshed["scope"] = RefreshScope;
+                return Json(refreshed);
             }
             if (ExpectedChallenge != null)
             {
@@ -245,15 +492,23 @@ sealed class Fixture : HttpMessageHandler
         }
         if (path.EndsWith("jwks.json"))
         {
+            if (FailKeys) return MalformedKeys ? new(HttpStatusCode.OK) { Content = new StringContent("broken keys") } : Error("temporary_keys_failure");
             var key = rsa.ExportParameters(false);
             return Json(new { keys = new[] { new { kty = "RSA", kid = "fixture", n = Encode(key.Modulus!), e = Encode(key.Exponent!) } } });
         }
         if (path.EndsWith("openid-configuration")) return Json(new { revocation_endpoint = "https://auth.openai.com/api/accounts/oauth/revoke" });
         if (path.EndsWith("/revoke")) { Revoked = true; return new(FailRevocation ? HttpStatusCode.ServiceUnavailable : HttpStatusCode.OK); }
         if (request.Headers.Authorization?.Parameter != "access-secret") throw new Exception("bearer token missing");
-        if (path == "/v1/models") return Json(new { models = new[] { new { slug = "hidden", display_name = "Hidden", visibility = "hidden" }, new { slug = "remote-first", display_name = "First", visibility = "list" }, new { slug = "remote-second", display_name = "Second", visibility = "list" } } });
+        if (path == "/v1/models")
+        {
+            ModelCalls++;
+            if (ModelError) return Error("subscription_sharing_unsupported_capability", HttpStatusCode.Forbidden);
+            return Json(new { models = new[] { new { slug = "hidden", display_name = "Hidden", visibility = "hidden" }, new { slug = "remote-first", display_name = "First", visibility = "list" }, new { slug = "remote-second", display_name = "Second", visibility = "list" } } });
+        }
         if (path == "/v1/responses")
         {
+            ResponseCalls++;
+            if (ResponseError != null) return Error(ResponseError);
             ResponseStarted.TrySetResult();
             if (BlockResponses) await Task.Delay(Timeout.Infinite, cancellationToken);
             LastRequest = JsonSerializer.Deserialize<JsonElement>(await request.Content!.ReadAsStringAsync(cancellationToken));
@@ -268,10 +523,17 @@ sealed class Fixture : HttpMessageHandler
         {
             ["iss"] = Mutation == "issuer" ? "https://evil.invalid" : "https://auth.openai.com",
             ["aud"] = Mutation == "audience" ? "other" : "oaiapp_fixture",
-            ["sub"] = "subject",
+            ["sub"] = Mutation == "subject" ? "other-subject" : "subject",
             ["nonce"] = Mutation == "nonce" ? "wrong" : Nonce,
             ["exp"] = DateTimeOffset.UtcNow.AddHours(Mutation == "expired" ? -1 : 1).ToUnixTimeSeconds()
         };
+        if (Mutation == "omit-nonce") fields.Remove("nonce");
+        if (RefreshCalls > 0)
+        {
+            fields["email"] = "refreshed@example.invalid";
+            fields["exp"] = DateTimeOffset.UtcNow.AddSeconds(Mutation == "expired" ? -3600 : RefreshIdentityLifetimeSeconds).ToUnixTimeSeconds();
+        }
+        if (Mutation == "missing-expiry") fields.Remove("exp");
         if (Mutation == "not-before") fields["nbf"] = DateTimeOffset.UtcNow.AddHours(1).ToUnixTimeSeconds();
         if (Mutation == "issued-in-future") fields["iat"] = DateTimeOffset.UtcNow.AddHours(1).ToUnixTimeSeconds();
         if (Mutation == "authorized-party") fields["azp"] = "wrong";
@@ -281,6 +543,13 @@ sealed class Fixture : HttpMessageHandler
         var signature = rsa.SignData(Encoding.ASCII.GetBytes(header + "." + claims), HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
         if (Mutation == "signature") signature[0] ^= 1;
         return header + "." + claims + "." + Encode(signature);
+    }
+    static HttpResponseMessage Error(string code, HttpStatusCode status = HttpStatusCode.ServiceUnavailable)
+    {
+        var response = Json(new { error = new { code, param = "model", message = "secret diagnostic" } });
+        response.StatusCode = status;
+        response.Headers.Add("x-request-id", "req_fixture");
+        return response;
     }
     static HttpResponseMessage Json(object value) => new(HttpStatusCode.OK) { Content = new StringContent(JsonSerializer.Serialize(value), Encoding.UTF8, "application/json") };
     static string Encode(byte[] bytes) => Convert.ToBase64String(bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_');

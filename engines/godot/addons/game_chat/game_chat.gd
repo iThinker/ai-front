@@ -3,6 +3,8 @@ class_name GameChat
 extends Control
 
 ## Native AI-front view. The host supplies read-only context and optional provider ports.
+@export var application_id := ""
+@export var application_name := ""
 @export var settings_path := "user://aifront-settings.json"
 
 var context_source: Callable
@@ -73,7 +75,15 @@ func open_chat() -> void:
 		presenter = AIFrontPresenter.new()
 		presenter.context_source = context_source
 		presenter.settings_path = ProjectSettings.globalize_path(settings_path)
-		presenter.ports.assign(provider_ports if not provider_ports.is_empty() else [AIFrontCodexProvider.new()])
+		if provider_ports.is_empty():
+			if ClassDB.class_exists("AIFrontCredentialStore") and OS.get_name() == "macOS" and not application_id.is_empty() and not application_name.is_empty():
+				var direct := AIFrontChatGptProvider.new()
+				direct.application_id = application_id
+				direct.application_name = application_name
+				presenter.ports.append(direct)
+			presenter.ports.append(AIFrontCodexProvider.new())
+		else:
+			presenter.ports.assign(provider_ports)
 		presenter.state_changed.connect(_on_state)
 		add_child(presenter)
 	_send("open")
@@ -148,6 +158,7 @@ func _render() -> void:
 		_label("Choose your provider")
 		for provider in state.get("providers", []):
 			_button(str(provider.name), func(): _send("select", {"providerId": provider.id}))
+		_error()
 		_button("Back", func(): _send("back"))
 	elif screen == "setup":
 		_render_setup()
@@ -174,9 +185,9 @@ func _render_setup() -> void:
 		for account in state.get("accounts", []) if state.get("accounts") is Array else []:
 			_label(str(account.label))
 			if account.get("connected", false):
-				_button("Open chat", func(): _send("continue-account", {"accountId": account.id}))
-			_button("Reconnect", func(): _send("sign-in", {"accountId": account.id}))
-		_button("Use another account", func(): _send("sign-in"))
+				_button("Open chat", func(): _send("continue-account", {"accountId": account.id}), "open-account-" + str(account.id))
+			_button("Reconnect", func(): _send("sign-in", {"accountId": account.id}), "reconnect-account-" + str(account.id))
+		_button("Continue with ChatGPT" if candidate.get("id") == "chatgpt" and state.get("accounts", []).is_empty() else "Use another account", func(): _send("sign-in"))
 	else:
 		var setup: Dictionary = candidate.get("setup") if candidate.get("setup") is Dictionary else {}
 		_label(str(state.get("candidatePathSource", "")))
@@ -202,6 +213,7 @@ func _render_setup() -> void:
 	_button("Back", func(): _send("back"))
 
 func _render_settings() -> void:
+	var active: Dictionary = state.get("activeProvider") if state.get("activeProvider") is Dictionary else {}
 	_label("Settings")
 	_label("Model")
 	_label(_model_label())
@@ -209,20 +221,29 @@ func _render_settings() -> void:
 		_button("Change model", func(): _send("change-model"))
 	_label("Account / client setup")
 	_label(str(state.activeAccountLabel) if state.get("activeAccountLabel") != null else "Your provider's installed client")
+	if state.get("readiness") == "ready" and not str(active.get("usageLabel", "")).is_empty():
+		_label(str(active.usageLabel))
 	_button("Manage account or client", func(): _send("configure-provider"))
+	if not str(active.get("usageUrl", "")).is_empty():
+		_button("Manage usage", func(): _send("open-link", {"url": active.usageUrl}))
 	_label("Provider")
 	_button("Choose provider", func(): _send("providers"))
 	_error()
 	_button("Back", func(): _send("back"))
 	_body.add_child(HSeparator.new())
-	var disconnect := _button("Disconnect local setup", func(): _send("disconnect"))
+	var active_account: bool = state.get("activeProvider") is Dictionary and state.activeProvider.get("setupKind") == "account"
+	var disconnect := _button("Sign out this account" if active_account else "Disconnect local setup", func(): _send("disconnect"))
 	disconnect.flat = true
-	disconnect.tooltip_text = "Forget this frontend's saved setup; the provider client's sign-in is unchanged."
+	disconnect.tooltip_text = "Sign out only this app registration." if active_account else "Forget this frontend's saved setup; the provider client's sign-in is unchanged."
 
 func _render_chat() -> void:
 	var active: Dictionary = state.get("activeProvider") if state.get("activeProvider") is Dictionary else {}
 	_label(str(active.get("name", "Chat")))
 	_button("Settings", func(): _send("settings"))
+	if state.get("readiness") == "ready" and not str(active.get("usageLabel", "")).is_empty():
+		_label(str(active.usageLabel))
+	if not str(active.get("usageUrl", "")).is_empty():
+		_button("Manage usage", func(): _send("open-link", {"url": active.usageUrl}))
 	if not state.get("isChoosingModel", false) and state.get("models") is Array and not state.models.is_empty():
 		_button("Model: " + _model_label(), func(): _send("change-model"))
 	if state.get("isChoosingModel", false):
@@ -234,6 +255,8 @@ func _render_chat() -> void:
 		_label("Checking provider setup…")
 	elif state.get("readiness") != "ready":
 		_label("Provider setup needs attention. Open Settings to check your connection.")
+	if not str(state.get("streamingText", "")).is_empty():
+		_label("Assistant\n" + str(state.streamingText))
 	if state.get("isWaiting", false):
 		_label("Waiting for your provider…")
 		_button("Stop", func(): _send("stop"))
@@ -289,7 +312,10 @@ func _render_models() -> void:
 			selected_visible = true
 	if not _chosen_model.is_empty() and not selected_visible:
 		_label("Your pending model remains selected. Clear search to see it.")
-	_button("Reload models", func(): _send("retry-models"))
+	if state.get("isLoadingModels", false):
+		_label("Loading account models…")
+	var reload := _button("Reload models", func(): _send("retry-models"))
+	reload.disabled = state.get("isLoadingModels", false)
 	_error()
 	_button("Back", func(): _send("back"))
 

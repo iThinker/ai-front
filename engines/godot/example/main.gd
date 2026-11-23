@@ -5,6 +5,16 @@ var health := 75
 var context_captures := 0
 
 func _ready() -> void:
+	var direct_qa := OS.get_environment("AIFRONT_CHATGPT_QA")
+	if not direct_qa.is_empty():
+		var routes := {"protocol": "tests/chatgpt_test.gd", "transport": "tests/chatgpt_transport_test.gd", "teardown": "tests/chatgpt_teardown_test.gd", "ui": "tests/chatgpt_ui_test.gd", "store": "native/store_export_test.gd", "keychain": "tests/chatgpt_keychain_test.gd"}
+		var route := str(routes.get(direct_qa, ""))
+		var runner: Script = load("res://" + route) if not route.is_empty() else null
+		if runner == null:
+			get_tree().quit(2)
+			return
+		add_child(runner.new())
+		return
 	var game := Label.new()
 	game.text = "Example game · health 75 · level 1"
 	game.position = Vector2(24, 24)
@@ -15,11 +25,13 @@ func _ready() -> void:
 	launcher.pressed.connect(func(): chat.open_chat())
 	add_child(launcher)
 	chat = preload("res://addons/game_chat/game_chat.gd").new()
+	chat.application_id = "org.aifront.godot.example"
+	chat.application_name = "AI-front Godot Example"
 	if OS.has_environment("AIFRONT_FIXTURE"):
 		var fixture := preload("res://example/fixture_provider.gd").new()
 		fixture.scenario = OS.get_environment("AIFRONT_FIXTURE")
 		chat.provider_ports.append(fixture)
-	if OS.has_environment("AIFRONT_EXPORT_QA") or OS.has_environment("AIFRONT_LIVE_QA"):
+	if OS.has_environment("AIFRONT_ISOLATED_QA") or OS.has_environment("AIFRONT_EXPORT_QA") or OS.has_environment("AIFRONT_LIVE_QA"):
 		chat.settings_path = "user://export-qa-" + str(OS.get_process_id()) + ".json"
 	chat.context_source = _capture_context
 	add_child(chat)

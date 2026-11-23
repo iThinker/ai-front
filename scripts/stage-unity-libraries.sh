@@ -7,4 +7,5 @@ if ! command -v "$dotnet_path" >/dev/null 2>&1; then
   exit 1
 fi
 TMPDIR="${TMPDIR:-/tmp}" "$dotnet_path" build "$root/src/AIFront.Providers.Cli/AIFront.Providers.Cli.csproj" -c Release -f netstandard2.1 --nologo -v:q
+TMPDIR="${TMPDIR:-/tmp}" "$dotnet_path" build "$root/src/AIFront.Providers.ChatGpt/AIFront.Providers.ChatGpt.csproj" -c Release -f netstandard2.1 --nologo -v:q
 python3 "$root/scripts/stage-unity-libraries.py" "$root" "${1:-$root/.local/unity-aifront-libraries}"

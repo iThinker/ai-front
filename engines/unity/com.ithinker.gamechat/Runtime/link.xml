@@ -1,5 +1,11 @@
 <linker>
   <assembly fullname="AIFront.Core" preserve="all" />
+  <assembly fullname="AIFront.Credentials" preserve="all" />
+  <assembly fullname="AIFront.Providers.ChatGpt" preserve="all" />
+  <assembly fullname="Microsoft.IdentityModel.Abstractions" preserve="all" />
+  <assembly fullname="Microsoft.IdentityModel.Logging" preserve="all" />
+  <assembly fullname="Microsoft.IdentityModel.Tokens" preserve="all" />
+  <assembly fullname="Microsoft.IdentityModel.JsonWebTokens" preserve="all" />
   <assembly fullname="AIFront.Providers.Cli" preserve="all" />
   <assembly fullname="GameChat.Cli" preserve="all" />
   <assembly fullname="Markdig" preserve="all" />

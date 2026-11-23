@@ -49,7 +49,8 @@ def main():
     try:
         if args.engine in ('godot', 'all'):
             godot = executable(args.godot)
-            base = [str(godot), '--headless', '--path', str(ROOT / 'engines/godot')]
+            base = ([str(ROOT / 'scripts/run-godot-quiet.sh')] if sys.platform == 'darwin' else [])
+            base += [str(godot), '--headless', '--path', str(ROOT / 'engines/godot')]
             steps.append(('godot-import', base + ['--editor', '--import', '--quit'], None, 120))
             for name, marker in (
                 ('contract', 'Godot native account/model/context/recovery/lifecycle journey passed'),
@@ -57,6 +58,15 @@ def main():
                 ('conformance', 'Godot shared content/context and setup/retry/path lifecycle conformance passed'),
             ):
                 steps.append(('godot-' + name, base + ['--script', f'res://tests/{name}_test.gd'], marker, 90))
+            if sys.platform == 'darwin':
+                for name, scene, marker in (
+                    ('chatgpt-protocol', 'chatgpt_test', 'Godot direct ChatGPT native protocol/identity/rotation/cancellation checks passed; inference=2'),
+                    ('chatgpt-http', 'chatgpt_transport_test', 'Godot actual HTTPClient incremental UTF8/SSE/open-stream cancellation passed; inference=3'),
+                    ('chatgpt-teardown', 'chatgpt_teardown_test', 'Godot scene teardown persisted rotation/failed-write retry and released detached runtime; inference=0'),
+                ):
+                    steps.append(('godot-' + name, base + ['--scene', f'res://tests/{scene}.tscn'], marker, 90))
+                steps.append(('godot-native-store', base + ['--script', 'res://native/store_test.gd'],
+                              'PASS native Keychain UTF-8 roundtrip, replacement, deletion and instance/process lease isolation', 90))
         if args.engine in ('unity', 'all'):
             player = executable(args.unity_player)
             for name, extra in (('unity-offline', []), ('unity-cli-fixture', ['--aifront-cli-fixture', str(FIXTURE)])):

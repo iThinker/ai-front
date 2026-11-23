@@ -1,5 +1,23 @@
 # Native Unity qualification
 
+## Direct ChatGPT — 2026-11-22
+
+Target: macOS arm64, Unity 6000.6.8f1, native UI Toolkit and the existing Unity Mono/IL2CPP runtimes. Outcome: prefer direct ChatGPT for eligible hosts while preserving saved Codex/Copilot setup. Acceptance covers app-specific protected storage, native browser/loopback return, verified synthetic identity, saved-account reuse, fresh bounded context, explicit stream terminal/recovery, cancellation, draft preservation and complete desktop/320px Settings/error screens. No live inference or distribution permission is established.
+
+The existing shared provider/controller interfaces and composite router are simpler than a separate Unity protocol port. Compatible .NET Standard 2.1 assemblies execute within Unity; the DevKit’s Node/Electron runtime and copied upstream source are unnecessary. The actual host name identifies browser registration, and a stable host/application ID namespaces credentials and frontend settings. OAuth credentials and opaque authorization URLs never enter frontend state or logs. Only macOS exposes the new route; other Unity targets remain outside its qualification.
+
+Offline evidence uses injected synthetic HTTP, memory credentials and a unique disposable Keychain namespace. Native browser return targets only the synthetic local loopback callback; its RSA-signed token and JWKS are generated locally. Each direct journey asserts an expired saved-account refresh with signed refreshed identity, exactly five inference requests, two cancellations, zero inference during sign-in/reuse/open, a fresh changed checkpoint, normalization, required completed terminal, interrupted-stream and usage-limit recovery, Stop/close, drafts across navigation and isolated Keychain replacement/deletion. The final IL2CPP journey also exercises the production native credential store’s asynchronous file lease. No real registrations are read. The source and clean-package Editor tests include queued browser main-thread dispatch, close-before-launch and launch-failure recovery.
+
+Validation of the working candidate based on `f835999`: source and clean-tarball EditMode each passed 17 tests; clean-tarball PlayMode passed its native lifecycle journey. Clean-package Mono and IL2CPP players passed the direct journey, and IL2CPP retained its installed-client fixture Send/Stop/disable flow. Reviewed desktop/320px account, chat, full quota-error/Retry, Settings and disconnected screens. Manual native CUA keyboard input reached provider/setup/saved chat, submitted with Enter, verified the cleared composer, inserted a Shift+Enter newline, closed with Escape while editing and retained the draft on reopen. This reproduced and fixed consumed Enter/Escape events, a separate macOS newline event, narrow error-control overlap and clipped account labels.
+
+Local evidence: `.local/direct-chatgpt/unity/qualified-editmode.xml`, `clean-playmode.xml`, `mono-qualified/`, `mono-refresh-qualified/`, `il2cpp-qualified/`, `il2cpp-refresh-qualified/` and `cli-qualified/`. Source/package hashes are recorded in `evidence-manifest.json`. The current package includes compatible ChatGPT/Credentials and IdentityModel/HTTP/JSON dependencies, dependency notices and IL2CPP linker preservation. Clean tarball import and actual exported-player evidence are required; builds alone do not qualify the route. See the package and example guides to reproduce the synthetic journey.
+
+A focused clean-package Mono export also checked declined-grant reconnect requests consent while an ordinary granted reconnect does not, then cancelled both listeners: zero browser launches, token exchanges or inference. The final package was subsequently restaged for the shared adapter's platform-independent distinction between omitted and explicitly empty refresh scopes; all 54 shared cases pass and all 16 packaged DLL hashes match. The complete native journeys were not repeated for that private parsing change or the host-neutral disconnect warning. The manifest records these exact qualification boundaries.
+
+Remaining limits: owner-authorized live direct inference, real consent/account denial and provider-side revocation, clean-user browser/Keychain prompts, signing/notarization, host-specific service eligibility/distribution, non-macOS targets, native cross-process refresh contention and real IME/accessibility/controller behavior. Synthetic signed identity proves this runtime’s protocol/crypto path, not an account’s entitlement. The prior CLI qualification below remains scoped to its earlier revisions.
+
+## Earlier CLI qualification
+
 2026-11-11, macOS arm64, Unity 6000.6.8f1. This is local technical evidence, not distribution approval. The exported package executes its shared managed libraries inside Unity; the macOS IL2CPP process transport is a normal native dynamic library, with no AI-front helper executable or separately installed runtime.
 
 ## Evidence
@@ -28,6 +46,6 @@ Launch a windowed player with `--aifront-qa <absolute-results-directory>` for th
 
 ## Remaining limits
 
-macOS arm64 is the tested native architecture. The native library also builds x86_64, but that slice is untested. Windows IL2CPP needs its own native process implementation and shows unavailable; Windows/Linux Unity players are not qualified by these Mac results. Copilot is offered only on the managed Mono route and has no new live Unity evidence. Direct ChatGPT/Poe account adapters are not shipped in this Unity integration.
+macOS arm64 is the tested native architecture. The native library also builds x86_64, but that slice is untested. Windows IL2CPP needs its own native process implementation and shows unavailable; Windows/Linux Unity players are not qualified by these Mac results. Copilot is offered only on the managed Mono route and has no new live Unity evidence. Direct ChatGPT is now included on macOS under the separate offline qualification above; Poe is not included.
 
 Clean-machine setup, signing/notarization, public distribution/provider eligibility, native OS IME, controller and screen-reader behavior remain unqualified. Runtime-created panels currently use Unity's basic international text segmentation. The historical companion launcher is retained for compatibility and is not the native AI-front path.

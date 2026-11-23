@@ -41,22 +41,24 @@ class NativePathTests(unittest.TestCase):
         self.assertFalse(self.launched.exists(), "Dry run launched an executable")
         return result
 
-    def assert_selected(self, result, expected):
+    def assert_selected(self, result, expected, engine):
         self.assertEqual(result.returncode, 0, result.stderr)
         commands = result.stdout.splitlines()
         self.assertTrue(commands, result.stderr)
         for command in commands:
-            self.assertEqual(shlex.split(command.split(": ", 1)[1])[0], str(expected.resolve()))
+            arguments = shlex.split(command.split(": ", 1)[1])
+            prefix = [str(RUNNER.parent / 'run-godot-quiet.sh')] if engine == 'godot' and sys.platform == 'darwin' else []
+            self.assertEqual(arguments[:len(prefix) + 1], prefix + [str(expected.resolve())])
 
     def test_explicit_relative_path_wins_over_path(self):
         for engine in ("godot", "unity"):
             with self.subTest(engine=engine):
-                self.assert_selected(self.run_cli(engine, "./engine-client"), self.local_client)
+                self.assert_selected(self.run_cli(engine, "./engine-client"), self.local_client, engine)
 
     def test_bare_command_uses_path(self):
         for engine in ("godot", "unity"):
             with self.subTest(engine=engine):
-                self.assert_selected(self.run_cli(engine, "engine-client"), self.path_client)
+                self.assert_selected(self.run_cli(engine, "engine-client"), self.path_client, engine)
 
     def test_missing_explicit_path_does_not_fall_back_to_path(self):
         self.make_executable(self.bin / "missing-client")
@@ -65,6 +67,19 @@ class NativePathTests(unittest.TestCase):
                 result = self.run_cli(engine, "./missing-client")
                 self.assertEqual(result.returncode, 2, result.stdout)
                 self.assertIn("Executable not found or not executable:", result.stderr)
+
+    @unittest.skipUnless(sys.platform == "darwin", "Direct native journeys are qualified on macOS")
+    def test_macos_direct_journeys_use_scene_and_native_store_entrypoints(self):
+        result = self.run_cli("godot", "./engine-client")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        commands = {name: shlex.split(command) for name, command in
+                    (line.split(": ", 1) for line in result.stdout.splitlines())}
+        for name, scene in (("chatgpt-protocol", "chatgpt_test"),
+                            ("chatgpt-http", "chatgpt_transport_test"),
+                            ("chatgpt-teardown", "chatgpt_teardown_test")):
+            with self.subTest(journey=name):
+                self.assertEqual(commands["godot-" + name][-2:], ["--scene", f"res://tests/{scene}.tscn"])
+        self.assertEqual(commands["godot-native-store"][-2:], ["--script", "res://native/store_test.gd"])
 
 
 if __name__ == "__main__":

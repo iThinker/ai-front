@@ -11,7 +11,7 @@ namespace IThinker.GameChat
     public sealed class InGameChatPanel : MonoBehaviour
     {
 
-        [SerializeField] private string applicationId = "unity.aifront.example";
+        [SerializeField] private string applicationId = "";
         private readonly InGameChat chat = new InGameChat();
         private UIDocument document;
         private VisualElement shell, body;
@@ -23,11 +23,11 @@ namespace IThinker.GameChat
         private bool rendering;
 
         public InGameChat Chat => chat;
-        public void Configure(string hostId, Func<AiFrontContext> context, System.Collections.Generic.IReadOnlyList<AIFront.Core.ProviderDescriptor> providers = null, AIFront.Core.IProviderService service = null, string settingsPath = null)
+        public void Configure(string hostId, Func<AiFrontContext> context, System.Collections.Generic.IReadOnlyList<AIFront.Core.ProviderDescriptor> providers = null, AIFront.Core.IProviderService service = null, string settingsPath = null, string applicationName = null)
         {
-            applicationId = hostId;
+            applicationId = string.IsNullOrWhiteSpace(hostId) ? Application.identifier : hostId;
             chat.CaptureContext = context;
-            chat.Configure(settingsPath ?? Path.Combine(Application.persistentDataPath, applicationId + "-aifront.json"), providers, service);
+            chat.Configure(settingsPath ?? Path.Combine(Application.persistentDataPath, applicationId + "-aifront.json"), providers, service, applicationId, applicationName);
             started = true;
         }
         public void Open()
@@ -46,7 +46,7 @@ namespace IThinker.GameChat
             document.rootVisualElement.RegisterCallback<KeyDownEvent>(e =>
             {
                 if (e.keyCode == KeyCode.Escape && chat.IsOpen) { chat.Close(); e.StopPropagation(); }
-            });
+            }, TrickleDown.TrickleDown);
             Render();
         }
         private void Update() { chat.Update(); }
@@ -122,7 +122,7 @@ namespace IThinker.GameChat
             string error = chat.Error ?? Text(state, "error");
             if (!string.IsNullOrWhiteSpace(error))
             {
-                var recovery = new VisualElement { name = "error" }; recovery.style.marginTop = 10;
+                var recovery = new VisualElement { name = "error" }; recovery.style.marginTop = 10; recovery.style.flexShrink = 0;
                 recovery.Add(Label(error));
                 if (screen == "chat" && Flag("canRetry")) recovery.Add(Button("Retry", () => Action("retry"), "retry"));
                 shell.Add(recovery);
@@ -150,15 +150,19 @@ namespace IThinker.GameChat
             if (Flag("isChoosingModel")) { Models(); return; }
             if (Text(candidate, "setupKind") == "account")
             {
+                bool checking = Flag("isCheckingSetup");
+                int connected = 0;
                 if (chat.State["accounts"] is JArray accounts)
                     foreach (var account in accounts)
                     {
-                        var id = Text(account, "id"); body.Add(Label(Text(account, "label")));
-                        if ((bool?)account["connected"] == true) body.Add(Button("Open chat", () => Action("continue-account", id, "accountId")));
-                        body.Add(Button("Reconnect", () => Action("sign-in", id, "accountId")));
+                        connected++;
+                        var id = Text(account, "id"); body.Add(Label(Text(account, "label").Replace(" · ", "\n")));
+                        if ((bool?)account["connected"] == true) body.Add(Button("Open chat", () => Action("continue-account", id, "accountId"), enabled: !checking));
+                        body.Add(Button("Reconnect", () => Action("sign-in", id, "accountId"), enabled: !checking));
                     }
-                body.Add(Button("Continue with " + Text(candidate, "name"), () => Action("sign-in"), "sign-in"));
-                if (Flag("isCheckingSetup")) body.Add(Button("Cancel sign-in", () => Action("cancel-sign-in")));
+                if (connected > 0) body.Add(Label("Use another account", 16));
+                body.Add(Button(checking ? "Waiting for browser sign-in…" : "Continue with " + Text(candidate, "name"), () => Action("sign-in"), "sign-in", !checking));
+                if (checking) body.Add(Button("Cancel sign-in", () => Action("cancel-sign-in"), "cancel-sign-in"));
             }
             else if (Text(chat.State, "candidatePathStatus") != "unavailable")
             {
@@ -242,14 +246,15 @@ namespace IThinker.GameChat
         {
             body.Add(Label("Settings", 18));
             body.Add(Label(Text(chat.State["activeProvider"], "name")));
+            PlanUsage(chat.State["activeProvider"]);
             if (Text(chat.State, "activeModelId").Length > 0)
             {
                 body.Add(Label("Model: " + Text(chat.State, "activeModelId")));
                 body.Add(Button("Change model", () => Action("change-model")));
             }
             body.Add(Label("Account / client setup", 16));
-            string account = Text(chat.State, "activeAccountLabel"); if (account.Length > 0) body.Add(Label(account));
-            body.Add(Button("Manage account / client", () => Action("configure-provider")));
+            string account = Text(chat.State, "activeAccountLabel"); if (account.Length > 0) body.Add(Label(account.Replace(" · ", "\n")));
+            body.Add(Button(Text(chat.State["activeProvider"], "setupKind") == "account" ? "Change account" : "Manage client", () => Action("configure-provider")));
             body.Add(Label("Provider", 16)); body.Add(Button("Choose provider", () => Action("providers")));
             Links(chat.State["activeProvider"]);
             body.Add(Button("Back", () => Action("back"), "back"));
@@ -262,9 +267,12 @@ namespace IThinker.GameChat
         {
             var provider = chat.State["activeProvider"];
             body.Add(Label(Text(provider, "name"), 18));
-            string account = Text(chat.State, "activeAccountLabel"); if (account.Length > 0) body.Add(Label(account));
+            PlanUsage(provider);
+            string account = Text(chat.State, "activeAccountLabel"); if (account.Length > 0) body.Add(Label(account.Replace(" · ", "\n")));
             string model = Text(chat.State, "activeModelId"); if (model.Length > 0) body.Add(Button(model, () => Action("change-model")));
             body.Add(Button("Settings", () => Action("settings"), "settings"));
+            string usage = Text(provider, "usageUrl");
+            if (usage.Length > 0) body.Add(Button("Manage usage", () => Action("open-link", usage, "url"), "manage-usage"));
             if (chat.State["messages"] is JArray messages)
                 foreach (var message in messages)
                 {
@@ -282,21 +290,30 @@ namespace IThinker.GameChat
             composer.RegisterValueChangedCallback(e => { draft = e.newValue; Action("draft", draft); });
             composer.RegisterCallback<KeyDownEvent>(e =>
             {
-                if ((e.keyCode == KeyCode.Return || e.keyCode == KeyCode.KeypadEnter) && !e.shiftKey && !Flag("isWaiting"))
-                { Send(); e.StopPropagation(); e.PreventDefault(); }
-            });
+                if (!e.shiftKey && (e.keyCode == KeyCode.Return || e.keyCode == KeyCode.KeypadEnter || e.character == '\n' || e.character == '\r'))
+                {
+                    if (e.keyCode != KeyCode.None && !Flag("isWaiting")) Send();
+                    e.StopImmediatePropagation(); e.PreventDefault();
+                }
+            }, TrickleDown.TrickleDown);
             shell.Add(composer);
             shell.Add(Flag("isWaiting") ? Button("Stop", () => Action("stop"), "stop") : Button("Send", Send, "send"));
         }
         private void Send() { if (!string.IsNullOrWhiteSpace(draft)) Action("send", draft); }
         private void Links(JToken provider)
         {
+            string usage = Text(provider, "usageUrl");
             if ((provider as JObject)?["links"] is JArray links)
                 foreach (var link in links)
                 {
-                    string url = Text(link, "url"); body.Add(Button(Text(link, "label"), () => Action("open-link", url, "url")));
+                    string url = Text(link, "url");
+                    if (url != usage) body.Add(Button(Text(link, "label"), () => Action("open-link", url, "url")));
                 }
-            string usage = Text(provider, "usageUrl"); if (usage.Length > 0) body.Add(Button("Manage usage", () => Action("open-link", usage, "url")));
+            if (usage.Length > 0) body.Add(Button("Manage usage", () => Action("open-link", usage, "url"), "manage-usage"));
+        }
+        private void PlanUsage(JToken provider)
+        {
+            if (Text(provider, "id") == "chatgpt") body.Add(Label("Using ChatGPT plan · Your allowance, credits and app limits apply."));
         }
         private static VisualElement Row() { var row = new VisualElement(); row.style.flexDirection = FlexDirection.Row; row.style.alignItems = Align.Center; return row; }
         private static Label Label(string text, int size = 14)

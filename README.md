@@ -19,6 +19,8 @@ Use the [provider template](docs/providers/TEMPLATE.md) for a new investigation.
 
 The [test app](apps/AIFront.TestApp/README.md), core and adapters provide executable evidence for the guidance. They are not the repo's primary product, a required backend, or a claim that every researched route is implemented. Tests default to offline fixtures. Current evidence includes direct ChatGPT account setup, saved-account reuse, normalized rich/plain responses and scoped desktop CLI experiments; each provider guide states its limits.
 
+[Unity](engines/unity/com.ithinker.gamechat/README.md) and [Godot](engines/godot/README.md) now offer direct ChatGPT sign-in on macOS without a provider CLI or additional AI-front runtime. Existing CLI connections remain available. Native/offline evidence, live-account limits and host eligibility are separate; see [engine qualification](docs/testing/engine-e2e.md). macOS Godot tests use a [quiet crash guard](scripts/godot-test/README.md).
+
 With a .NET 8 SDK on PATH (or selected with `AIFRONT_DOTNET`), run `./scripts/run-aifront.sh` and open [the local app](http://127.0.0.1:5187/). Windows uses [run-aifront.ps1](scripts/run-aifront.ps1). See [test instructions](docs/testing/aifront.md) for checks; no provider login is needed for offline tests. Use a separate port and settings file if another session is already running.
 
 ## Layout

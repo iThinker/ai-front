@@ -7,6 +7,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using AIFront.Core;
 using AIFront.Providers.Cli;
+using AIFront.Providers.ChatGpt;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using Newtonsoft.Json.Serialization;
@@ -27,16 +28,20 @@ namespace IThinker.GameChat
         private AiFrontViewModel model;
         private StateChange latestState;
         private bool disposed;
+        private int navigation;
+        /// <summary>External HTTP(S) launch, invoked only by Update on the Unity main thread.</summary>
+        public Action<string> OpenBrowser { get; set; } = Application.OpenURL;
         private static readonly JsonSerializer serializer = JsonSerializer.Create(new JsonSerializerSettings
         {
             ContractResolver = new CamelCasePropertyNamesContractResolver(),
             Converters = { new Newtonsoft.Json.Converters.StringEnumConverter(new CamelCaseNamingStrategy()) }
         });
 
-        public void Configure(string settingsPath, IReadOnlyList<ProviderDescriptor> providers = null, IProviderService service = null)
+        public void Configure(string settingsPath, IReadOnlyList<ProviderDescriptor> providers = null, IProviderService service = null, string applicationId = null, string applicationName = null)
         {
             if (model != null) model.Close();
             disposed = false;
+            navigation++;
             var catalog = providers ?? CliProviderService.Providers.Where(p => p.Id == "codex" || p.Id == "copilot").ToArray();
 #if ENABLE_IL2CPP || (!UNITY_EDITOR && !UNITY_STANDALONE)
             if (service == null)
@@ -50,32 +55,54 @@ namespace IThinker.GameChat
 #endif
             }
 #endif
-            model = new AiFrontViewModel(catalog, new SettingsStore(settingsPath), new ContextSource(this), service ?? new CliProviderService());
+            if (service == null) service = new CliProviderService();
+#if UNITY_EDITOR_OSX || UNITY_STANDALONE_OSX
+            if (providers == null)
+            {
+                applicationId = string.IsNullOrWhiteSpace(applicationId) ? Application.identifier : applicationId;
+                applicationName = string.IsNullOrWhiteSpace(applicationName) ? Application.productName : applicationName;
+                if (string.IsNullOrWhiteSpace(applicationId) || string.IsNullOrWhiteSpace(applicationName))
+                    throw new ArgumentException("The embedding app must supply its stable identity and display name.");
+                var routes = catalog.ToDictionary(p => p.Id, _ => service);
+                routes.Add("chatgpt", new ChatGptProviderService(store: new NativeCredentialStore(applicationId), applicationName: applicationName));
+                service = new CompositeProviderService(routes);
+                catalog = new[] { ChatGptProviderService.Descriptor }.Concat(catalog).ToArray();
+            }
+#endif
+            model = new AiFrontViewModel(catalog, new SettingsStore(settingsPath), new ContextSource(this), service);
             var configured = model;
             model.Changed += state => Interlocked.Exchange(ref latestState, new StateChange(configured, state));
             Apply(model.State);
         }
         public void Open() { IsOpen = true; Command("open"); Changed?.Invoke(); }
-        public void Close() { IsOpen = false; model?.Close(); Changed?.Invoke(); }
+        public void Close() { navigation++; IsOpen = false; model?.Close(); Changed?.Invoke(); }
         public async void Command(string command, string value = null, string field = "text")
         {
             if (model == null) return;
             try
             {
                 Error = null;
+                if (command == "select" || command == "back" || command == "providers" || command == "configure-provider" || command == "settings") navigation++;
                 switch (command)
                 {
                     case "open": await model.OpenAsync(); break;
-                    case "close": model.Close(); break;
+                    case "close": Close(); break;
                     case "select": model.SelectProvider(value); break;
                     case "configure-provider": model.ConfigureProvider(); break;
                     case "confirm": await model.ConfirmSetupAsync(value ?? ""); break;
                     case "continue-account": await model.ContinueAccountAsync(value); break;
                     case "sign-in":
-                        var attempt = await model.BeginSignInAsync(value);
-                        if (attempt != null) OpenLink(attempt.AuthorizationUrl);
+                        var version = navigation;
+                        var owner = model;
+                        var attempt = await owner.BeginSignInAsync(value);
+                        if (attempt != null) pending.Enqueue(() =>
+                        {
+                            if (!IsOpen || model != owner || version != navigation) { attempt.Cancel(); return; }
+                            try { OpenLink(attempt.AuthorizationUrl); }
+                            catch { owner.CancelSignIn(); Error = "The browser could not open. Continue with ChatGPT to try again."; Changed?.Invoke(); }
+                        });
                         break;
-                    case "cancel-sign-in": model.CancelSignIn(); break;
+                    case "cancel-sign-in": navigation++; model.CancelSignIn(); break;
                     case "disconnect": await model.DisconnectAsync(); break;
                     case "change-model": await model.ChangeModelAsync(); break;
                     case "choose-model": await model.ChooseModelAsync(value); break;
@@ -88,16 +115,16 @@ namespace IThinker.GameChat
                     case "send": await model.SendAsync(value ?? ""); break;
                     case "retry": await model.RetryAsync(); break;
                     case "stop": model.Stop(); break;
-                    case "open-link": OpenLink(value); break;
+                    case "open-link": pending.Enqueue(() => { try { OpenLink(value); } catch { Error = "The browser could not open. Try the link again."; Changed?.Invoke(); } }); break;
                 }
             }
             catch (Exception) { Error = "This action could not complete. Your draft is preserved; try again."; Changed?.Invoke(); }
         }
-        private static void OpenLink(string address)
+        private void OpenLink(string address)
         {
             if (!Uri.TryCreate(address, UriKind.Absolute, out var uri) || (uri.Scheme != "http" && uri.Scheme != "https") || !string.IsNullOrEmpty(uri.UserInfo))
                 throw new ArgumentException("Only HTTP(S) links without embedded credentials can open.");
-            Application.OpenURL(uri.AbsoluteUri);
+            OpenBrowser(uri.AbsoluteUri);
         }
         public void Update()
         {
@@ -120,7 +147,7 @@ namespace IThinker.GameChat
             State = next;
             if (!JToken.DeepEquals(oldPresentation, nextPresentation)) Changed?.Invoke();
         }
-        public void Dispose() { disposed = true; IsOpen = false; model?.Close(); model = null; Interlocked.Exchange(ref latestState, null); while (pending.TryDequeue(out _)) { } }
+        public void Dispose() { navigation++; disposed = true; IsOpen = false; model?.Close(); model = null; Interlocked.Exchange(ref latestState, null); while (pending.TryDequeue(out _)) { } }
 
         private sealed class UnavailableClientService : IProviderService
         {
@@ -169,8 +196,8 @@ namespace IThinker.GameChat
                 Directory.CreateDirectory(Path.GetDirectoryName(path));
                 var temporary = path + ".tmp";
                 File.WriteAllText(temporary, JsonConvert.SerializeObject(config));
-                if (File.Exists(path)) File.Delete(path);
-                File.Move(temporary, path);
+                if (File.Exists(path)) File.Replace(temporary, path, null);
+                else File.Move(temporary, path);
                 return Task.CompletedTask;
             }
         }
