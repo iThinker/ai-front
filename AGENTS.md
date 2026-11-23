@@ -20,11 +20,9 @@ Optimize total time and rework, not token count alone. Keep reporting concise wi
 
 Keep source readable and self-documenting. Avoid code duplication and redundant comments. Document public APIs and material design decisions; avoid narrating implementation internals. Save intermediate results often enough to resume safely.
 
-Work autonomously in this repository. After completing and validating a coherent change, commit and push it to the current branch's configured upstream without asking again; do not leave completed work uncommitted or unpushed. Include only task-related changes and preserve unrelated edits. If pushing is blocked, retain the local commit and report the concrete blocker. Do not force-push or rewrite shared history without explicit authorization.
-
 The main session owns product, architecture and cross-boundary acceptance; it may inspect, run checks and edit directly as needed. Use subagents for separable substantial implementation and independent review of high-risk UX, lifecycle, integration or research work. Trivial edits need no mandatory delegation.
 
-Give each agent narrow file ownership and a compact handoff containing objective, invariants, relevant documents, allowed files, non-goals, acceptance criteria, required evidence and authorization limits. Prefer Sol for ambiguous coding, UX, lifecycle, integration and review; use Terra for well-defined bounded work with observable acceptance. When overriding model or effort, specify both deliberately. Do not assume a model is superior for every task or that maximum effort cures an unclear task.
+Give each agent narrow file ownership and a compact handoff containing objective, invariants, relevant documents, allowed files, non-goals, acceptance criteria, required evidence and authorization limits. Choose model and effort deliberately; do not assume one model is superior for every task or that maximum effort cures an unclear task.
 
 ## Acceptance and review
 
@@ -34,7 +32,7 @@ Exercise complete user journeys. For UI changes, inspect actual desktop and narr
 
 Avoid low-value duplicated tests, but add a meaningful regression for a demonstrated bug when appropriate. Assert observable behavior and boundaries rather than mirroring implementation. Run checks relevant to the change; do not pursue test-count goals or broadly rerun runtime suites for documentation changes. Before manual handoff, exercise what automation can establish and give concrete remaining steps with its limits. Use [docs/agent-workflow-review.md](docs/agent-workflow-review.md) for the workflow audit and evaluation criteria.
 
-If available, use `evidence-led-debugging` for observed failures and `evidence-based-completion` for delivery review. Otherwise follow the investigation and acceptance rules here. Personal agent configuration is optional and stays outside version control.
+If available, use `evidence-led-debugging` for observed failures and `evidence-based-completion` for delivery review. Otherwise follow the investigation and acceptance rules here. Personal workflow preferences and agent configuration stay outside version control; tracked guidance must apply to contributors generally.
 
 ## Research, authorization and handoff
 
