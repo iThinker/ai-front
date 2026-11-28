@@ -36,4 +36,8 @@ With a .NET 8 SDK on PATH (or selected with `AIFRONT_DOTNET`), run `./scripts/ru
 | [engines/](engines) | Native Unity/Godot reference frontends; Unreal build preparation and historical binding |
 | [mods/](mods), [companion/](companion) | Historical experiments |
 
-Outreach remains deferred. No paid cloud infrastructure is required for this research. No project license has been selected; third-party notices do not license the original project code. See [public release readiness](docs/release/public-readiness.md) before publishing, and [security boundaries](SECURITY.md), [plan](docs/PLAN.md) and [development guidance](docs/DEVELOPMENT.md) for contribution constraints. Provider service terms and third-party component/model licenses remain separate.
+Outreach remains deferred. No paid cloud infrastructure is required for this research. See [public release readiness](docs/release/public-readiness.md) before publishing, and [security boundaries](SECURITY.md), [plan](docs/PLAN.md) and [development guidance](docs/DEVELOPMENT.md) for contribution constraints.
+
+## License
+
+Original project code and documentation are licensed under the [MIT License](LICENSE). Third-party components retain their own licenses and notices; provider service terms apply separately.

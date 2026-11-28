@@ -14,12 +14,12 @@ The repo's primary deliverable is provider research and portable integration gui
 | 3 | Investigate additional practical candidates | Official SDK/CLI/account routes checked before recommending an install; no extrapolation from API compatibility or source license |
 | 4 | Select small owner tests | [Shortlist](testing/provider-owner-checks.md) states the exact decision, account/payment requirements and limits; no unnecessary purchases or repeated logins |
 | 5 | Turn useful evidence into reusable guidance | Auth/lifecycle/content/platform findings update the blueprint; prototype code only where a concrete unanswered question justifies it |
-| 6 | Maintain and eventually distribute the collection | Recheck volatile claims and changed terms, repair links and scope contradictions; choose project license and public visibility explicitly before publishing |
+| 6 | Maintain and eventually distribute the collection | Recheck volatile claims and changed terms, repair links and scope contradictions; preserve the [MIT license](../LICENSE) and third-party notices, and choose public visibility explicitly before publishing |
 
 ## Current decision-driven work
 
 - Prioritize Unreal's engine/toolchain and first clean plugin build/import before a native C++/UMG migration. Do not grow an unbuildable port or claim the legacy consent UI implements the blueprint. Roblox's Studio tooling is a different product; resolve player entitlement/account return and moderation before implementing a published-experience adapter.
-- Prepare Unity/Godot publisher materials and owner account choices. Resolve Unity's executable dependency rule, provider distribution permission, license/source visibility and remaining native release checks; Fab and Roblox have their own gates. The [publishing checklist](release/publishing.md) distinguishes basic accounts from paid-seller setup.
+- Prepare Unity/Godot publisher materials and owner account choices. Resolve Unity's executable dependency rule, provider distribution permission, package licensing/source visibility and remaining native release checks; Fab and Roblox have their own gates. The [publishing checklist](release/publishing.md) distinguishes basic accounts from paid-seller setup.
 - Reuse an existing eligible client setup when available. Keep direct-account, official-client and SDK evidence distinct.
 - Junie Lite can support a free-account investigation. Record native installation/help findings and resolve noninteractive auth, retained terminal tools and applicable workload terms before treating it as a general frontend.
 - Poe's external-client OAuth adapter and credit-error recovery have scoped evidence. Keep model eligibility and the commercial terms conflict visible; do not buy points or repeat inference for unrelated engine tests.

@@ -2,6 +2,8 @@
 
 Reviewed **2026-11-15** against the official sources linked below. This is an account and release checklist, not store approval or authorization to enroll, accept agreements, upload or publish. The [expansion plan](../engines/expansion-plan.md), [provider framework](../research/provider-framework.md) and [Unity release gates](asset-store.md) remain separate acceptance boundaries.
 
+The owner selected the [MIT License](../../LICENSE) for the project on 2026-11-27. Package/listing terms, third-party licenses and provider permissions still require separate review.
+
 ## Accounts to create or reuse
 
 Use existing owner-controlled accounts where possible. Prepare a consistent publisher name, support email and professional website/contact page before enrollment; do not purchase a plan merely to reserve a publishing identity.
@@ -31,7 +33,7 @@ Store login supports existing GitHub/GitLab accounts or a dedicated account; bro
 
 **Paid assets are not currently available**, according to the [store FAQ](https://docs.godotengine.org/en/stable/community/asset_store/faq.html), “Can I charge money for my assets?” Donation links are supported. The [terms](https://store.godotengine.org/terms/), “Providers of software and assets” and “Financial aspects,” anticipate payments if enabled; they do not establish that paid onboarding has launched. They also require legal capacity, content rights, platform/user license grants and customer support. No specific payout provider/account is recommended now.
 
-The **legacy Asset Library** explicitly accepts free, open-source assets. [Legacy overview](https://docs.godotengine.org/en/stable/community/asset_library/what_is_assetlib.html). Do not carry that statement over as an unsupported blanket public-source requirement for the new store: its website describes a source link “if applicable.” The owner must still select a distributable project license, decide source visibility and reconcile package/repository/listing terms before any release. If choosing the old library for older-editor compatibility, apply its own account/submission rules separately.
+The **legacy Asset Library** explicitly accepts free, open-source assets. [Legacy overview](https://docs.godotengine.org/en/stable/community/asset_library/what_is_assetlib.html). Do not carry that statement over as an unsupported blanket public-source requirement for the new store: its website describes a source link “if applicable.” The owner must still decide source visibility and reconcile package/repository/listing terms before any release. If choosing the old library for older-editor compatibility, apply its own account/submission rules separately.
 
 ## Unreal Engine: Fab publisher, not Epic Games Store or UEFN enrollment
 
@@ -53,7 +55,7 @@ A **Studio plugin is creator-side tooling**; a reusable model/module can be impo
 
 ## Preparation and unresolved release gates
 
-1. Owner chooses publisher identity, individual/company selling entity, project license/source visibility and free/paid strategy. Prepare support/contact/privacy material and accurate AI/client/dependency disclosures locally.
+1. Owner chooses publisher identity, individual/company selling entity, source visibility and free/paid strategy. Prepare support/contact/privacy material and accurate AI/client/dependency disclosures locally.
 2. Reuse the recorded [Unity qualification](../../engines/unity/QUALIFICATION.md) and [Godot install/export evidence](../../engines/godot/README.md) only within their target/revision limits. New engine/platform claims need their own native package import/build/runtime evidence. Native proof does not equal store eligibility.
 3. Resolve Unity executable dependence, Fab standalone-value/full technical review, Godot license/packaging review and Roblox transport/product scope before representing any package as submission-ready. For every advertised provider, separately review workload, user payer, isolation and downstream distribution permission in the [provider dossiers](../providers/README.md).
 4. Once those gates are met, the owner can enroll, supply legal/tax/payment information, validate the exact candidate package, review a concrete listing and authorize submission/publication. Recheck volatile rules at that time and within the [research review interval](../research/provider-framework.md) during active evaluation.

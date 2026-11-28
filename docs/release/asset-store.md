@@ -18,7 +18,7 @@ Other submission obligations include disclosed external services/costs and crede
 | --- | --- |
 | Distribution architecture | In-game integration meeting the executable-dependency rule, documented privacy boundary and provider permission; normal Unity submission review |
 | Provider access | Approved distribution mode for every advertised integration; real-account results, not just mocks |
-| Package | Reproducible source artifact, sample scene, public API documentation, version/changelog, license decision and third-party notices |
+| Package | Reproducible source artifact, sample scene, public API documentation, version/changelog, [MIT license](../../LICENSE) and third-party notices |
 | SDK terms | Code under the Asset Store EULA or Unity-approved terms; obtain the written review required for alternative/additional subscription SDK terms (§1.2.c) |
 | Functionality | First-use setup, saved-provider resume, provider switching/rollback, fresh bounded context, capture failure without stale reuse, normalization/plain fallback, cancellation and explicit screen-local retry |
 | Privacy/security | Credential storage and process boundary review; credentials/private diagnostics absent from logs, exports and host-facing results; no claim that the embedding host cannot inspect its own memory |

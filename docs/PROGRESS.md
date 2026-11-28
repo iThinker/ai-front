@@ -1,6 +1,6 @@
 # AI-front progress and handoff
 
-Updated 2026-11-22. Start with [PRODUCT.md](PRODUCT.md), the [provider framework](research/provider-framework.md), [route catalog](providers/README.md) and [blueprint](spec/README.md). Research and portable guidance are primary; Unity/Godot are active native references. Unreal/Roblox implementation and release gates remain below. The [sanitized archive](PROGRESS-ARCHIVE.md) records earlier technical evidence, not current operating instructions.
+Updated 2026-11-27. Start with [PRODUCT.md](PRODUCT.md), the [provider framework](research/provider-framework.md), [route catalog](providers/README.md) and [blueprint](spec/README.md). Research and portable guidance are primary; Unity/Godot are active native references. Unreal/Roblox implementation and release gates remain below. The [sanitized archive](PROGRESS-ARCHIVE.md) records earlier technical evidence, not current operating instructions.
 
 ## Pending-work completion
 
@@ -30,7 +30,9 @@ Validation on macOS ARM64: app build with an explicit .NET 8 SDK override (zero 
 
 Source privacy cleanup and verification are complete within the [release-readiness scope](release/public-readiness.md). Personal account/session notes and machine identifiers have been removed from public guidance. Private originals remain in ignored local storage. Scripts use installed tools or explicit overrides; offline fixtures remain the default. The optional source-only ZIP in ignored `.local/public-release/` is the 2026-11-20 snapshot, with checksum/manifest and no Git history or private local data identified by that audit. Regenerate and verify it before publishing a later revision.
 
-**No security-critical secret exposure was identified in the scanned history.** Remaining email/path, local VM/session and account/workflow notes are nonsecret privacy disclosures. The owner accepts email and local-path disclosure; the audit does not require rewriting history. This supersedes the earlier blanket publication warning. The source-only ZIP remains optional. No project license is selected, and no publication or history rewrite occurred.
+**No security-critical secret exposure was identified in the scanned history.** Remaining email/path, local VM/session and account/workflow notes are nonsecret privacy disclosures. The owner accepts email and local-path disclosure; the audit does not require rewriting history. This supersedes the earlier blanket publication warning. The source-only ZIP remains optional. No publication or history rewrite occurred during that audit.
+
+The owner selected the [MIT License](../LICENSE) on 2026-11-27 for original project code and documentation, superseding the unresolved license choice. README and release guidance now reflect it; third-party licenses and provider/store permissions remain separate. Verification covers license text, changed documentation links and whitespace; no runtime or native qualification was repeated.
 
 Validation: source/privacy and Git-history scans, independent review, 33 synthetic tooling checks, app build and Core/CLI offline checks passed within the [reported scope](release/public-readiness.md). Historical privacy findings are distinguished from credential risks; remote hosted surfaces were not audited. Native/runtime qualification below was reused, not repeated.
 
@@ -46,7 +48,7 @@ The reference app implements shared normalization/plain fallback, automatic fres
 
 ## Next work
 
-1. **Release:** select a project license and review the [publication boundary](release/public-readiness.md), including unaudited hosted surfaces. History cleanup is optional for the identified nonsecret disclosures. Provider/store distribution gates remain separate.
+1. **Release:** include the [MIT license](../LICENSE) and third-party notices in release packages, and review the [publication boundary](release/public-readiness.md), including unaudited hosted surfaces. History cleanup is optional for the identified nonsecret disclosures. Provider/store distribution gates remain separate.
 2. **Unreal:** obtain a compatible editor/toolchain, run the [preflight](../engines/unreal/preflight-macos.sh), then establish clean build/import before native controller/UMG migration. Existing legacy consent UI is not blueprint-compliant. [Decision](engines/unreal.md).
 3. **Roblox:** the player-local CLI route is blocked; server HTTP and creator-side Studio access do not establish player entitlement. Reopen only on a complete permitted player route or an explicit creator-tool scope change. [Assessment](engines/roblox.md).
 4. **Native follow-ups:** qualify one intended host's real ChatGPT consent/completed reply with current-task authorization, then other platforms and clean-user installation. Unity now uses replacement rather than delete-before-move; fault-injected replacement preservation remains worth checking. Godot's base setup-signal arity is repaired. Shared journey data remains an incomplete parity oracle. [Review](agent-workflow-review.md).

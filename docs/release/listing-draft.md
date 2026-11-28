@@ -1,6 +1,6 @@
 # Listing preparation
 
-Updated 2026-11-15. These are **local draft descriptions**, superseding the companion-based draft. No price, license, publisher identity, release version or store submission is selected. The [account checklist](publishing.md) and [Unity eligibility gate](asset-store.md) must be resolved before using this copy in a public listing.
+Updated 2026-11-27 for the [MIT License](../../LICENSE) selection; technical evidence remains unchanged. These are **local draft descriptions**, superseding the companion-based draft. No price, publisher identity, release version or store submission is selected. The [account checklist](publishing.md) and [Unity eligibility gate](asset-store.md) must be resolved before using this copy in a public listing.
 
 ## Unity draft
 
@@ -24,7 +24,7 @@ The addon uses Godot's runtime and UI. The current Codex route uses the player's
 
 **Current technical evidence:** standard Godot 4.7.2 on macOS ARM64, including clean addon installation, native UI and exported-player checks. Windows ARM64 has headless import/process and scoped live evidence only; windowed input and export are not qualified. See the [engine guide](../../engines/godot/README.md).
 
-**Submission hold:** select a distributable license and source visibility, review provider downstream permission, finish the exact release-package checks and confirm current store rules. The official Asset Store beta currently supports free assets; a paid listing is not prepared.
+**Submission hold:** decide source visibility, review provider downstream permission, finish the exact release-package and license/notice checks and confirm current store rules. The official Asset Store beta currently supports free assets; a paid listing is not prepared.
 
 ## Shared disclosures and materials
 

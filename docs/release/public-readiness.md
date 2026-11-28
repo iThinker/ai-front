@@ -2,7 +2,7 @@
 
 Reviewed 2026-11-20 against the working source based on `16a5926`.
 
-**No security-critical secret exposure was identified in the scanned source or reachable Git history.** History retains nonsecret personal and operational details; those findings alone do not require a history rewrite. The owner accepts disclosure of their email and local paths. The source-only ZIP is an optional clean starting point. No project license has been selected.
+**No security-critical secret exposure was identified in the scanned source or reachable Git history.** History retains nonsecret personal and operational details; those findings alone do not require a history rewrite. The owner accepts disclosure of their email and local paths. The source-only ZIP is an optional clean starting point. The project adopted the [MIT License](../../LICENSE) on 2026-11-27; the audit scope below is unchanged.
 
 This supersedes the initial warning that the existing history was unsafe to publish. That warning conflated privacy cleanup with credential exposure.
 
@@ -51,7 +51,7 @@ privacy choice, not a security remediation required by this audit.
 
 The local deliverable is `.local/public-release/aifront-public-source.zip`, with `SHA256SUMS` and a per-file manifest beside it. It contains the reviewed 2026-11-20 source snapshot and excludes `.git`, ignored configuration, credentials, backups, logs and generated builds. Later completion fixes are recorded in [progress](../PROGRESS.md); regenerate and verify the archive before publication. It is a source snapshot, not an engine binary release. Historical commit identifiers in documents are provenance references and may not exist in new public history.
 
-1. Review the exact release candidate and choose the project license. Third-party notices do not license original project code; no reuse license is implied here.
+1. Review the exact release candidate and include the [MIT License](../../LICENSE) for original project code and documentation. Preserve third-party licenses and notices separately.
 2. Existing Git history can be retained if its described nonsecret disclosures are acceptable. The local audit found no credential-related reason to replace it. Alternatively, use the ZIP to start fresh; rewriting history or changing author email is optional.
 3. Check the destination's issues, pull requests, releases/assets, Actions logs/artifacts, wiki and other hosted metadata before changing its visibility. Those remote surfaces and unreachable local Git objects were not audited. No publication or history rewrite has been performed.
 

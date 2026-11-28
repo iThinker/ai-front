@@ -39,4 +39,4 @@ Streaming/Stop, the optional OS vault and scoped state queries are now implement
 
 An open-source plugin alone does not establish that every commercial game embedding it qualifies for ChatGPT plan usage. Verify the companion/game distribution arrangement with OpenAI before release. Claude integration requires a provider-approved account flow or a separately scoped gamer-owned API-key mode. The available website fallback preserves personal-account login but loses automatic state access and the seamless in-game experience; make that tradeoff visible.
 
-The repository has no new distribution license added automatically: granting licensing rights is an owner decision. Package development can proceed locally, but an open-source distribution and the associated provider eligibility must be settled before public release.
+The owner selected the [MIT License](../LICENSE) on 2026-11-27 for original project code and documentation. Provider eligibility, third-party licenses and store requirements remain separate release constraints.
