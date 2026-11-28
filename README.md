@@ -1,3 +1,11 @@
+# Human Disclaimer
+
+Do not edit this section with AI.
+
+The main goal of the project was to leverage user AI subscription outside vendor apps. Unfortunately it turned out to be not that simple. Most providers just don't have a simple way to do that. And if there is some way, it is usually somehow constrained. Fine for internal use, but not so much for wide audience. See [docs/providers](docs/providers) for more info. Hopefully it becomes for often in the future.
+
+All the work is done via ChatGPT Astra xhigh or max and whatever subagents it used.
+
 # AI-front research and integration guidance
 
 A collection of research, limitations and implementation guidance for developers who want to embed an AI frontend in their application using the user's own subscription or entitlement. The central constraint is **no inference liability for AI-front or the embedding developer**.
